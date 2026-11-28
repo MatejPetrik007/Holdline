@@ -1,4 +1,5 @@
-// Host-side flooding simulator (SPEC 8): the unit engine on the website demo's topology.
+// Host-side flooding simulator (SPEC 8): the unit engine on the fixed topology of the test
+// vectors (taken from the website demo when protocol v1 was written; tools/hl-vectors.mjs).
 // SPDX-License-Identifier: GPL-3.0-only
 //
 //   test_sim <vectors.txt> <repo-root>
