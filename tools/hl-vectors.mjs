@@ -156,11 +156,18 @@ const negative = {
   question_header_tampered: { packet: flip(questionPacket, 10), expect: 'bad_tag' },
 };
 
-// ---- the website demo's topology (site/demo.js), for the flooding simulator
-const demo = readFileSync(join(root, 'site', 'demo.js'), 'utf8');
+// ---- topology for the flooding simulator (firmware/household/core/test/test_sim.cpp)
+// Fixed here on purpose: it was taken from the website demo (site/demo.js) when protocol v1 was
+// written, and the demo has evolved since. The simulator's cases name these node ids.
 const RANGE = { hq: 300, router: 300, client: 160 };
-const nodes = [...demo.matchAll(/\{ id: '(\w+)', name: [^,]+, x: (\d+), y: (\d+), role: '(\w+)', c: '(\w+)' \}/g)].map((m) => ({ id: m[1], x: +m[2], y: +m[3], role: m[4], c: m[5] }));
-if (nodes.length !== 18) throw new Error(`expected 18 demo nodes, parsed ${nodes.length}: site/demo.js changed`);
+const nodes = [
+  ['hq', 600, 300, 'hq', 'PL'], ['castle', 540, 250, 'router', 'PL'], ['bulwary', 522, 380, 'client', 'PL'],
+  ['hospital', 660, 210, 'client', 'PL'], ['bobrek', 590, 80, 'client', 'PL'], ['pastwiska', 720, 110, 'client', 'PL'],
+  ['krasna', 720, 330, 'client', 'PL'], ['bogus', 820, 280, 'client', 'PL'], ['mniszt', 800, 430, 'client', 'PL'],
+  ['markl', 660, 500, 'client', 'PL'], ['ctr', 370, 320, 'router', 'CZ'], ['nam', 400, 200, 'client', 'CZ'],
+  ['chot', 340, 100, 'client', 'CZ'], ['svib', 230, 160, 'client', 'CZ'], ['mosty', 205, 420, 'client', 'CZ'],
+  ['zukov', 430, 440, 'client', 'CZ'], ['stan', 300, 470, 'client', 'CZ'], ['konak', 170, 560, 'client', 'CZ'],
+].map(([id, x, y, role, c]) => ({ id, x, y, role, c }));
 const links = [];
 for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
   const a = nodes[i], b = nodes[j];
