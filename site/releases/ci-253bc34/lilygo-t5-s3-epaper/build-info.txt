@@ -1,0 +1,9 @@
+board=lilygo-t5-s3-epaper
+version=0.0.0-dev
+holdline_commit=253bc345646f48cb2a62159c8b1ccf64a3af28bf
+upstream=v2.8.2.4c89b69 (4c89b6937cc5073fc71fa825dfcca7c9f18becee)
+source_date_epoch=1795906687
+platformio=PlatformIO Core, version 6.2.0
+size=1577936
+sha256=e856e969f630001b28cb0a84ed7707252138275adc825961675a5f1c6471df3c
+factory_sha256=0a3e13a013fc627f986363220fac187564731a40924b11888e45df60cb8037b9

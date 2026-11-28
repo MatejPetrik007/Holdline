@@ -1,6 +1,106 @@
 [
   {
     "name": "holdline",
+    "version": "0.0.0-dev",
+    "board": "diy-s3-eink",
+    "upstream_commit": "4c89b6937cc5073fc71fa825dfcca7c9f18becee",
+    "built_at": "2026-11-28T23:20:52.919Z",
+    "signature_algs": [
+      "ML-DSA-65",
+      "Ed25519"
+    ],
+    "files": [
+      {
+        "name": "firmware.bin",
+        "size": 1457904,
+        "sha256": "9e7d0b02205bd9908daf903e7a29c5044fbd8576163572f38c629c327b1f7120"
+      }
+    ],
+    "note": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
+    "path": "releases/ci-253bc34/diy-s3-eink"
+  },
+  {
+    "name": "holdline",
+    "version": "0.0.0-dev",
+    "board": "heltec-vision-master-e213",
+    "upstream_commit": "4c89b6937cc5073fc71fa825dfcca7c9f18becee",
+    "built_at": "2026-11-28T23:20:52.804Z",
+    "signature_algs": [
+      "ML-DSA-65",
+      "Ed25519"
+    ],
+    "files": [
+      {
+        "name": "firmware.bin",
+        "size": 1461168,
+        "sha256": "ad9a096ec7de35d532a2e6d61923b3e52b83bd659b2e58d8a13dc7a1e556a9b6"
+      }
+    ],
+    "note": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
+    "path": "releases/ci-253bc34/heltec-vision-master-e213"
+  },
+  {
+    "name": "holdline",
+    "version": "0.0.0-dev",
+    "board": "heltec-vision-master-e290",
+    "upstream_commit": "4c89b6937cc5073fc71fa825dfcca7c9f18becee",
+    "built_at": "2026-11-28T23:20:52.693Z",
+    "signature_algs": [
+      "ML-DSA-65",
+      "Ed25519"
+    ],
+    "files": [
+      {
+        "name": "firmware.bin",
+        "size": 1459344,
+        "sha256": "e2a97c3616799b39f85f8037315dc791508801e09006c5ed20dca29f635c7ce2"
+      }
+    ],
+    "note": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
+    "path": "releases/ci-253bc34/heltec-vision-master-e290"
+  },
+  {
+    "name": "holdline",
+    "version": "0.0.0-dev",
+    "board": "heltec-wireless-paper",
+    "upstream_commit": "4c89b6937cc5073fc71fa825dfcca7c9f18becee",
+    "built_at": "2026-11-28T23:20:52.580Z",
+    "signature_algs": [
+      "ML-DSA-65",
+      "Ed25519"
+    ],
+    "files": [
+      {
+        "name": "firmware.bin",
+        "size": 1440848,
+        "sha256": "d010e86d23912602f9a4f85ede943696f029a3632e4cfaec902ada35574cf15b"
+      }
+    ],
+    "note": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
+    "path": "releases/ci-253bc34/heltec-wireless-paper"
+  },
+  {
+    "name": "holdline",
+    "version": "0.0.0-dev",
+    "board": "lilygo-t5-s3-epaper",
+    "upstream_commit": "4c89b6937cc5073fc71fa825dfcca7c9f18becee",
+    "built_at": "2026-11-28T23:20:52.457Z",
+    "signature_algs": [
+      "ML-DSA-65",
+      "Ed25519"
+    ],
+    "files": [
+      {
+        "name": "firmware.bin",
+        "size": 1577936,
+        "sha256": "e856e969f630001b28cb0a84ed7707252138275adc825961675a5f1c6471df3c"
+      }
+    ],
+    "note": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
+    "path": "releases/ci-253bc34/lilygo-t5-s3-epaper"
+  },
+  {
+    "name": "holdline",
     "version": "0.0.1-demo",
     "board": "heltec-wireless-paper",
     "upstream_commit": "DEMO-not-a-real-build",
