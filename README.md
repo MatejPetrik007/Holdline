@@ -30,7 +30,7 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 |---|---|
 | `site/` | Static website (no build step, deployed to GitHub Pages). Content in `site/content/{en,cs,pl}.js`, pin maps in `site/pins.js`, settings in `site/config.js` |
 | `site/channel.json` | Read-only Q&A channel data (written by the workflow) |
-| `site/releases.json`, `site/releases/` | Signed releases (currently one **demo** release of random bytes) |
+| `site/releases.json`, `site/releases/` | Signed releases: a **demo** of random bytes and **test** builds from CI (see [Signed releases](#signed-releases)) |
 | `site/demo.js` | Blackout simulation (cell network vs. Meshtastic managed flooding) |
 | `site/lab.js` | Lab (bottom of the Solar tab): LoRa packet/airtime calculator, chirp visualiser, solar autonomy simulator |
 | `site/extras.js` | Living E-Ink hero, ambient mesh canvas, ⌘K search palette, heading anchors, scroll reveal |
@@ -53,6 +53,15 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 ## Registrations
 
 Registrations from the Form tab (adapted units and self-build / group purchase) contain personal data, so they are **never** posted publicly. They are sent by e-mail to the address in `site/config.js` (`authorityEmail`). Until that is set, the forms show the filled-in data for the visitor to keep.
+
+## Signed releases
+
+Listed in [`site/releases.json`](site/releases.json) and on the website's Releases tab. Each directory holds `firmware.bin`, `manifest.json` and `manifest.sig`; drop the three files on the Verify page, or press its demo button.
+
+| Directory | What |
+|---|---|
+| [`site/releases/ci-253bc34/<board>/`](site/releases/ci-253bc34/) | **Test builds**, version `0.0.0-dev`, from the [Firmware workflow](.github/workflows/firmware.yml) run on commit `253bc34`, one per board: `diy-s3-eink`, `heltec-vision-master-e213`, `heltec-vision-master-e290`, `heltec-wireless-paper`, `lilygo-t5-s3-epaper`. `build-info.txt` is the CI's own record (SHA-256 included). They pin the publisher key above and the **development root keys**, and have not run on hardware: not for deployment. `firmware.bin` is the application image a signed update carries; a first flash needs the factory image from the CI artifact. |
+| [`site/releases/demo-0.0.1/`](site/releases/demo-0.0.1/) | **Demo**: 4096 random bytes, not firmware. Only for trying the verifier. |
 
 ## Signing a release
 

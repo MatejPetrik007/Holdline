@@ -1,0 +1,9 @@
+board=heltec-vision-master-e213
+version=0.0.0-dev
+holdline_commit=253bc345646f48cb2a62159c8b1ccf64a3af28bf
+upstream=v2.8.2.4c89b69 (4c89b6937cc5073fc71fa825dfcca7c9f18becee)
+source_date_epoch=1795906687
+platformio=PlatformIO Core, version 6.2.0
+size=1461168
+sha256=ad9a096ec7de35d532a2e6d61923b3e52b83bd659b2e58d8a13dc7a1e556a9b6
+factory_sha256=7ef5f4259c49401e15addb7958844a6e168a1904ef0abc15f1035c898a526621
