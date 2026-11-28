@@ -20,8 +20,8 @@ An open-hardware, solar-powered [Meshtastic](https://meshtastic.org) LoRa node f
 Compare these with the fingerprints shown on the Verify page:
 
 ```
-ML-DSA-65  a8ebf66b47bc56dc272dc7175afea86c2ed63963e69519a0f68648e17a82c977
-Ed25519    d64075b2f78d0b1c72f3ff26b1d099e05dbf814e0b1bd990900e30b6a521a64c
+ML-DSA-65  5bfb726d48249bf18f6e570ea20da1b68c149f2cc723f5c5d74dce3ea443cff2
+Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 ```
 
 ## Repository layout
