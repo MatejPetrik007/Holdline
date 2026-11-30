@@ -341,6 +341,9 @@ async function runVerify(files, out) {
 }
 
 // ---------- releases ----------
+const LOCALE = { cs: 'cs-CZ', pl: 'pl-PL', en: 'en-GB' };
+const fmtDate = (iso) => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString(LOCALE[lang], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC'; };
+
 async function initReleases() {
   const el = $('#rel-list');
   try {
@@ -348,9 +351,9 @@ async function initReleases() {
     const R = T.ui.releases;
     el.innerHTML = list.map((r) => `<article class="card release">
       <header><h2>${esc(r.name)} <span class="ver">v${esc(r.version)}</span></h2>${/demo/i.test(r.version) ? `<span class="pill warn">DEMO</span>` : ''}</header>
-      ${r.note ? `<p class="small">${esc(r.note)}</p>` : ''}
-      <dl class="meta"><dt>${R.board}</dt><dd><code>${esc(r.board)}</code></dd><dt>${R.commit}</dt><dd><code>${esc(r.upstream_commit)}</code></dd><dt>${R.built}</dt><dd>${esc(r.built_at)}</dd><dt>${R.algs}</dt><dd>${esc((r.signature_algs || []).join(' + '))}</dd></dl>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${R.file}</th><th>${R.size}</th><th>SHA-256</th></tr></thead><tbody>${(r.files || []).map((f) => `<tr><td><a href="${esc(r.path)}/${esc(f.name)}" download>${esc(f.name)}</a></td><td>${f.size.toLocaleString()} B</td><td><code class="hash">${esc(f.sha256)}</code></td></tr>`).join('')}</tbody></table></div>
+      ${(r.notes?.[lang] || r.note) ? `<p class="small">${esc(r.notes?.[lang] || r.note)}</p>` : ''}
+      <dl class="meta"><dt>${R.board}</dt><dd><code>${esc(r.board)}</code></dd><dt>${R.commit}</dt><dd><code>${esc(r.upstream_commit)}</code></dd><dt>${R.built}</dt><dd>${esc(fmtDate(r.built_at))}</dd><dt>${R.algs}</dt><dd>${esc((r.signature_algs || []).join(' + '))}</dd></dl>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${R.file}</th><th>${R.size}</th><th>SHA-256</th></tr></thead><tbody>${(r.files || []).map((f) => `<tr><td><a href="${esc(r.path)}/${esc(f.name)}" download>${esc(f.name)}</a></td><td>${f.size.toLocaleString(LOCALE[lang])} B</td><td><code class="hash">${esc(f.sha256)}</code></td></tr>`).join('')}</tbody></table></div>
       <p class="links"><a href="${esc(r.path)}/manifest.json" download>manifest.json</a> · <a href="${esc(r.path)}/manifest.sig" download>manifest.sig</a> · <a href="#/verify">${R.verify} →</a></p>
     </article>`).join('') || `<p>${R.none}</p>`;
   } catch {

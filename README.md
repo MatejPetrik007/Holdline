@@ -69,8 +69,11 @@ Listed in [`site/releases.json`](site/releases.json) and on the website's Releas
 npm install
 npm run keygen                      # once: keys/private.json (gitignored, keep offline) + site/pubkey.json
 node tools/sign.mjs sign path/to/firmware.bin site/releases/v1.0.0 \
-  --version 1.0.0 --board heltec-wireless-paper --commit <upstream sha>
+  --version 1.0.0 --board heltec-wireless-paper --commit <upstream sha> \
+  --note "..." --note-cs "..." --note-pl "..."
 ```
+
+`--note` goes into the signed manifest; `--note-cs`, `--note-pl` and `--note-en` only into `site/releases.json`, so that the Releases tab shows the note in the reader's language.
 
 Then commit `site/releases/`, `site/releases.json` and (after keygen) `site/pubkey.json`, and update the fingerprints in this README.
 

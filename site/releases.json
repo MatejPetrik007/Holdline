@@ -17,7 +17,12 @@
       }
     ],
     "note": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
-    "path": "releases/ci-253bc34/diy-s3-eink"
+    "path": "releases/ci-253bc34/diy-s3-eink",
+    "notes": {
+      "en": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
+      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline 253bc34 (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
+      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline 253bc34 (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
+    }
   },
   {
     "name": "holdline",
@@ -37,7 +42,12 @@
       }
     ],
     "note": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
-    "path": "releases/ci-253bc34/heltec-vision-master-e213"
+    "path": "releases/ci-253bc34/heltec-vision-master-e213",
+    "notes": {
+      "en": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
+      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline 253bc34 (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
+      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline 253bc34 (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
+    }
   },
   {
     "name": "holdline",
@@ -57,7 +67,12 @@
       }
     ],
     "note": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
-    "path": "releases/ci-253bc34/heltec-vision-master-e290"
+    "path": "releases/ci-253bc34/heltec-vision-master-e290",
+    "notes": {
+      "en": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
+      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline 253bc34 (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
+      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline 253bc34 (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
+    }
   },
   {
     "name": "holdline",
@@ -77,7 +92,12 @@
       }
     ],
     "note": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
-    "path": "releases/ci-253bc34/heltec-wireless-paper"
+    "path": "releases/ci-253bc34/heltec-wireless-paper",
+    "notes": {
+      "en": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
+      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline 253bc34 (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
+      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline 253bc34 (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
+    }
   },
   {
     "name": "holdline",
@@ -97,7 +117,12 @@
       }
     ],
     "note": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
-    "path": "releases/ci-253bc34/lilygo-t5-s3-epaper"
+    "path": "releases/ci-253bc34/lilygo-t5-s3-epaper",
+    "notes": {
+      "en": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
+      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline 253bc34 (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
+      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline 253bc34 (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
+    }
   },
   {
     "name": "holdline",
@@ -117,6 +142,11 @@
       }
     ],
     "note": "DEMO release: random bytes, NOT real firmware. Use it only to try the verifier.",
-    "path": "releases/demo-0.0.1"
+    "path": "releases/demo-0.0.1",
+    "notes": {
+      "en": "DEMO release: random bytes, NOT real firmware. Use it only to try the verifier. Never flash it.",
+      "cs": "UKÁZKOVÉ vydání: náhodné bajty, NE skutečný firmware. Slouží jen k vyzkoušení ověřovače. Nikdy ho nenahrávej do zařízení.",
+      "pl": "Wydanie DEMO: losowe bajty, a NIE prawdziwy firmware. Służy tylko do wypróbowania weryfikatora. Nigdy go nie wgrywaj."
+    }
   }
 ]
