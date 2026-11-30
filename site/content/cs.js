@@ -559,7 +559,6 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <p class="eyebrow">vydání</p>
 <h1>Vydání</h1>
 <p class="lede">Generováno z <code>releases.json</code>. Každé vydání má <code>firmware.bin</code>, <code>manifest.json</code> a <code>manifest.sig</code>, které ověříš na stránce <a href="#/verify">Ověření</a>.</p>
-<div class="callout warn"><p><b>Demo</b> vydání obsahuje náhodné bajty, ne skutečný firmware. Slouží jen k vyzkoušení ověřovače. Nikdy ho nenahrávej.</p></div>
 <div id="rel-list" class="grid" style="grid-template-columns:1fr"><p>…</p></div>`,
   },
 };
