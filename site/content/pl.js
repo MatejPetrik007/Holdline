@@ -559,7 +559,6 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 <p class="eyebrow">wydania</p>
 <h1>Wydania</h1>
 <p class="lede">Generowane z <code>releases.json</code>. Każde wydanie ma <code>firmware.bin</code>, <code>manifest.json</code> i <code>manifest.sig</code>, które sprawdzisz na stronie <a href="#/verify">Weryfikacja</a>.</p>
-<div class="callout warn"><p>Wydanie <b>demo</b> zawiera losowe bajty, a nie prawdziwy firmware. Służy tylko do wypróbowania weryfikatora. Nigdy go nie wgrywaj.</p></div>
 <div id="rel-list" class="grid" style="grid-template-columns:1fr"><p>…</p></div>`,
   },
 };

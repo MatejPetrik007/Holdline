@@ -559,7 +559,6 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <p class="eyebrow">releases</p>
 <h1>Releases</h1>
 <p class="lede">Generated from <code>releases.json</code>. Each release has a <code>firmware.bin</code>, <code>manifest.json</code> and <code>manifest.sig</code> you can check on the <a href="#/verify">Verify page</a>.</p>
-<div class="callout warn"><p>The <b>demo</b> release contains random bytes, not real firmware. It exists so you can try the verifier. Never flash it.</p></div>
 <div id="rel-list" class="grid" style="grid-template-columns:1fr"><p>…</p></div>`,
   },
 };

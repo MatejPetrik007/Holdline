@@ -68,9 +68,11 @@ if (cmd === 'keygen') {
   const relFile = join(root, 'site', 'releases.json');
   const releases = existsSync(relFile) ? JSON.parse(readFileSync(relFile, 'utf8')) : [];
   const base = outDir.replace(/^.*?site\//, '');
-  releases.unshift({ ...manifest, path: base });
+  // Translated notes for the website (Releases tab). The index only: the signed manifest keeps `note`.
+  const notes = Object.fromEntries(['cs', 'pl', 'en'].map((l) => [l, arg(`note-${l}`, undefined)]).filter(([, v]) => v));
+  releases.unshift({ ...manifest, ...(Object.keys(notes).length ? { notes } : {}), path: base });
   writeFileSync(relFile, JSON.stringify(releases, null, 2) + '\n');
   console.log(`Signed ${basename(bin)} -> ${outDir}`);
 } else {
-  console.log('usage: node tools/sign.mjs keygen | sign <firmware.bin> <outDir> [--version --board --commit --note]');
+  console.log('usage: node tools/sign.mjs keygen | sign <firmware.bin> <outDir> [--version --board --commit --note --note-cs --note-pl --note-en]');
 }
