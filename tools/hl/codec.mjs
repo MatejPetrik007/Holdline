@@ -12,8 +12,8 @@ import { createHash, createHmac, createCipheriv, createDecipheriv, hkdfSync } fr
 export const PORTNUM = 300;
 export const VERSION = 1;
 export const HEADER_LEN = 14;
-export const MAX_PAYLOAD = 233;
-export const MAX_CHUNK = MAX_PAYLOAD - HEADER_LEN; // 219
+export const MAX_PAYLOAD = 231; // on the air; see kMaxPayload in firmware/household/core/hl_base.h
+export const MAX_CHUNK = MAX_PAYLOAD - HEADER_LEN; // 217
 export const MAX_PARTS = 8;
 export const MAX_PARTS_ROOT = 24;
 export const ED_SIG_LEN = 64;

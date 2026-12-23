@@ -32,6 +32,9 @@ static void testHash()
 
 static void testHeaderAndDecode()
 {
+    // A full packet must fit in a LoRa frame once Meshtastic has wrapped it (see kMaxPayload).
+    CHECK(16 + 3 + 3 + kMaxPayload + 2 <= 255);
+    CHECK(kHeaderLen + 4 + kQuestionTextMax + kGcmTagLen <= kMaxPayload);
     auto p = V.bytes("alerts.pl_only.packets.0");
     Header h;
     CHECK(parseHeader(B(p), h));
@@ -534,6 +537,26 @@ static void testFaqAndQuestions()
     CHECK(g.unit->ask(Str{"e", 1}, 0, kBatteryUnknown, qid, wait) == Result::Ok);
     CHECK_EQ(qid, 1);
 
+    // Power cut right after an FAQ entry was stored and before anything else was: the entry
+    // is found again at boot, under its own id.
+    Fixture w;
+    w.provision();
+    auto before = w.storage.files;
+    CHECK(w.feed("faq") == Result::Ok);
+    before["faq00"] = w.storage.files["faq00"];
+    w.storage.files = before;
+    w.boot();
+    CHECK_EQ(w.unit->faqCount(), 1);
+    CHECK(w.unit->faqAt(0, q, buf, sizeof(buf)));
+    CHECK_EQ(q.faq_id, V.num("faq.fields.faq_id"));
+    CHECK(w.feed("faq") == Result::Duplicate);
+    // An entry that could not be stored is not counted.
+    Fixture x;
+    x.provision();
+    x.storage.fail_writes = true;
+    CHECK(x.feed("faq") == Result::Storage);
+    CHECK_EQ(x.unit->faqCount(), 0);
+
     // FAQ capacity: 50 entries are kept.
     CHECK_EQ(kFaqCapacity, 50);
 }
@@ -767,7 +790,7 @@ LocalReplyT localCall(LocalLink &link, uint8_t op, uint16_t seq = 0, uint16_t to
     wr16(req.data() + 4, total);
     if (!data.empty())
         memcpy(req.data() + kLocalHeader, data.data(), data.size());
-    uint8_t reply[kMaxPayload];
+    uint8_t reply[kMaxDataPayload];
     size_t n = link.handle(B(req), reply);
     LocalReplyT r{Result::Internal, 0, {}};
     CHECK(n >= kLocalReplyHeader && reply[0] == kLocalMagic && reply[1] == (op | 0x80) && rd16(reply + 3) == seq);
@@ -799,7 +822,7 @@ static void testLocalLink()
     TestHost host;
     host.unit = f.unit;
     LocalLink link(*f.unit, host);
-    uint8_t reply[kMaxPayload];
+    uint8_t reply[kMaxDataPayload];
 
     // Only requests are answered: radio packets, replies and stubs are not local-link requests.
     auto alert = V.bytes("alerts.pl_only.packets.0");

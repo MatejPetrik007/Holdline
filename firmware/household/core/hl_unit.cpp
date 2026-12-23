@@ -223,13 +223,20 @@ void Unit::begin(const RootKey *pinned, size_t n_pinned)
     }
     load_slot_ = -1;
 
-    uint8_t idx[2 + kFaqCapacity * 8];
-    if (storage_.read("faqidx", idx, sizeof(idx), n) && n >= 2 && idx[0] == kFmt && idx[1] <= kFaqCapacity && n == 2 + (size_t)idx[1] * 8) {
-        n_faq_ = idx[1];
-        for (size_t i = 0; i < n_faq_; i++) {
-            faq_[i].faq_id = rd32(idx + 2 + i * 8);
-            faq_[i].published_at = rd32(idx + 6 + i * 8);
-        }
+    // The FAQ index is rebuilt from the stored entries themselves, so that a power cut or a
+    // failed write can never leave an entry filed under another entry's id.
+    for (size_t i = 0; i < kFaqCapacity; i++) {
+        char name[12];
+        faqName(i, name);
+        Header h;
+        Bytes m;
+        Faq f;
+        if (!storage_.read(name, big, kMaxBundle, n) || !unseal(Bytes(big, n), h, m) || m.size <= kEdSigLen ||
+            !decodeFaq(Bytes(m.data, m.size - kEdSigLen), f))
+            continue;
+        faq_[i].faq_id = f.faq_id;
+        faq_[i].published_at = f.published_at;
+        n_faq_ = i + 1;
     }
     loadQuestions();
     limiter_.configure(cfg_.q_min_interval, cfg_.q_max_per_day);
@@ -496,9 +503,7 @@ Result Unit::handleFaq(const Header &h, Bytes body, const KeyEntry &key, Bytes m
             idx = i;
         }
     if (idx == n_faq_) {
-        if (n_faq_ < kFaqCapacity)
-            n_faq_++;
-        else {
+        if (n_faq_ == kFaqCapacity) {
             idx = 0;
             for (size_t i = 1; i < n_faq_; i++)
                 if (faq_[i].published_at < faq_[idx].published_at)
@@ -511,16 +516,10 @@ Result Unit::handleFaq(const Header &h, Bytes body, const KeyEntry &key, Bytes m
     faqName(idx, name);
     if (!writeSealed(name, h, message))
         return Result::Storage;
+    if (idx == n_faq_)
+        n_faq_++;
     faq_[idx].faq_id = f.faq_id;
     faq_[idx].published_at = f.published_at;
-    uint8_t ix[2 + kFaqCapacity * 8];
-    ix[0] = kFmt;
-    ix[1] = (uint8_t)n_faq_;
-    for (size_t i = 0; i < n_faq_; i++) {
-        wr32(ix + 2 + i * 8, faq_[i].faq_id);
-        wr32(ix + 6 + i * 8, faq_[i].published_at);
-    }
-    storage_.write("faqidx", Bytes(ix, 2 + n_faq_ * 8));
 
     uint32_t answered = 0;
     if (f.answers_question_ref != 0)

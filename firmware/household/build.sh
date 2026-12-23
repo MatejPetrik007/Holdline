@@ -52,7 +52,7 @@ holdline_commit=$(git -C "$repo" rev-parse HEAD)
 upstream=$MESHTASTIC_TAG ($MESHTASTIC_COMMIT)
 source_date_epoch=$SOURCE_DATE_EPOCH
 platformio=$(pio --version)
-size=$(stat -c %s "$out/firmware.bin")
+size=$(wc -c < "$out/firmware.bin" | tr -d ' ')
 sha256=$sha
 factory_sha256=$(sha256sum "$out/firmware.factory.bin" | cut -d' ' -f1)
 INFO
