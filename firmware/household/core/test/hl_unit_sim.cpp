@@ -91,7 +91,7 @@ int main(int argc, char **argv)
         Unit &u = *host.unit;
         if (cmd == "local") {
             auto req = unhex(a);
-            uint8_t reply[kMaxPayload];
+            uint8_t reply[kMaxDataPayload];
             size_t n = link->handle(B(req), reply);
             printf("local %s\n", hexOf(reply, n).c_str());
         } else if (cmd == "radio") {

@@ -16,7 +16,9 @@
 
 ## New decisions
 
-**Wire format.** A fixed 14-byte binary header, protobuf bodies, QUESTION fully binary. The header is binary so that a relay classifies a packet from its first bytes; the question is binary because 200 bytes of text, a 12-byte tag and a protobuf envelope do not fit in 219 bytes.
+**Wire format.** A fixed 14-byte binary header, protobuf bodies, QUESTION fully binary. The header is binary so that a relay classifies a packet from its first bytes; the question is binary because 200 bytes of text, a 12-byte tag and a protobuf envelope do not fit in 217 bytes.
+
+**Payload limit 231 bytes, not 233.** With 233, Meshtastic refused every full part (`TOO_LARGE`), so no alert or key bulletin longer than one packet could be sent. Found by running the real Meshtastic code with simulated radios (`mesh-sim` in the authority repository); the earlier tests replaced the radio with a stand-in that has no size limit.
 
 **KEYS uses up to 24 parts.** SPEC 6.1 says at most 8, but a hybrid root signature alone is 3,373 bytes.
 
