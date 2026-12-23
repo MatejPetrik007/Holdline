@@ -12,8 +12,11 @@ namespace hl
 constexpr uint16_t kPortNum = 300;   // Meshtastic port number, private range 256..511
 constexpr uint8_t kVersion = 1;
 constexpr size_t kHeaderLen = 14;
-constexpr size_t kMaxPayload = 233;  // upstream meshtastic_Constants_DATA_PAYLOAD_LEN
-constexpr size_t kMaxChunk = kMaxPayload - kHeaderLen; // 219
+constexpr size_t kMaxDataPayload = 233; // upstream meshtastic_Constants_DATA_PAYLOAD_LEN: the size of the field, wired links only
+// What fits on the air: 255 (LoRa) - 16 (radio header) - 8 (Data message: port number 3, payload tag and
+// length 3, the bitfield Router.cpp adds to everything a node originates 2). One byte more is TOO_LARGE.
+constexpr size_t kMaxPayload = 231;
+constexpr size_t kMaxChunk = kMaxPayload - kHeaderLen; // 217
 constexpr uint8_t kMaxParts = 8;     // ALERT, FAQ, CANCEL
 constexpr uint8_t kMaxPartsRoot = 24; // KEYS over LoRa
 constexpr size_t kEdSigLen = 64;
@@ -22,8 +25,8 @@ constexpr size_t kMldsaSigLen = 3309;
 constexpr size_t kMldsaPubLen = 1952;
 constexpr size_t kGcmTagLen = 12;
 constexpr size_t kQuestionTextMax = 200;
-constexpr size_t kMaxMessage = kMaxParts * kMaxChunk;         // 1752
-constexpr size_t kMaxRootMessage = kMaxPartsRoot * kMaxChunk; // 5256
+constexpr size_t kMaxMessage = kMaxParts * kMaxChunk;         // 1736
+constexpr size_t kMaxRootMessage = kMaxPartsRoot * kMaxChunk; // 5208
 constexpr uint8_t kBatteryUnknown = 0xff;
 
 // ---- policy defaults (firmware/DECISIONS.md); the provisioning bundle can override the question limits
