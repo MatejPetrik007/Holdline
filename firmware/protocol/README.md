@@ -13,7 +13,7 @@ Every key in the vectors is derived from a public seed string. Never use them on
 
 ## 1. Transport
 
-A Holdline packet is the payload of one Meshtastic data packet on port **300** (private application range). The payload limit is 233 bytes (`DATA_PAYLOAD_LEN`). All multi-byte integers are little-endian.
+A Holdline packet is the payload of one Meshtastic data packet on port **300** (private application range). The payload limit is **231 bytes**: the Data payload field holds 233 (`DATA_PAYLOAD_LEN`), but Meshtastic adds a 2-byte `bitfield` to every packet a node originates, and with it 233 bytes no longer fit in a 255-byte LoRa frame. All multi-byte integers are little-endian.
 
 - ALERT, FAQ, CANCEL and KEYS are sent as a **broadcast** on the authority channel.
 - QUESTION is sent to the **node number of a crisis-centre radio**, taken from the key bulletin.
@@ -31,7 +31,7 @@ A Holdline packet is the payload of one Meshtastic data packet on port **300** (
 | 8 | `key_id` | 2 | operational key (ALERT / FAQ / CANCEL), root id (KEYS / BUNDLE), 0 (QUESTION) |
 | 10 | `epoch` | 4 | key epoch (ALERT / FAQ / CANCEL), bulletin serial (KEYS / BUNDLE), `unit_id` (QUESTION) |
 
-Up to 219 bytes of chunk follow. Every part except the last carries exactly 219 bytes, so a message can be split in only one way. The chunks in order form the **message**.
+Up to 217 bytes of chunk follow. Every part except the last carries exactly 217 bytes, so a message can be split in only one way. The chunks in order form the **message**.
 
 KEYS needs more than 8 parts because a hybrid root signature is 3,373 bytes; the limit of 8 in SPEC 6.1 applies to the frequent message types.
 

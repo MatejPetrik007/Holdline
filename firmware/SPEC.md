@@ -127,7 +127,7 @@ Defined in `hardware/addons/README.md`; the firmware must support:
 
 ## 6. Protocol (shared with the authority firmware)
 
-Carried as Meshtastic data packets on the private-application port number (`PRIVATE_APP` / 256, or a Holdline-specific number above 256; decide and document). Payload limit per packet: upstream `DATA_PAYLOAD_LEN`, about 233 bytes; confirm. All multi-byte integers little-endian. Define the schema as a protobuf in `firmware/protocol/holdline.proto` and generate code for both firmwares from it.
+Carried as Meshtastic data packets on the private-application port number (`PRIVATE_APP` / 256, or a Holdline-specific number above 256; decide and document). Payload limit per packet: 231 bytes (upstream `DATA_PAYLOAD_LEN` is 233; 2 bytes go to the `bitfield` Meshtastic adds). All multi-byte integers little-endian. Define the schema as a protobuf in `firmware/protocol/holdline.proto` and generate code for both firmwares from it.
 
 ### 6.1 Common header (every Holdline packet)
 

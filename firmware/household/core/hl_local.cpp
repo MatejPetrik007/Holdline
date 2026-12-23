@@ -10,9 +10,9 @@ LocalLink::~LocalLink()
     delete[] download_;
 }
 
-size_t LocalLink::handle(Bytes in, uint8_t reply[kMaxPayload])
+size_t LocalLink::handle(Bytes in, uint8_t reply[kMaxDataPayload])
 {
-    if (in.size < kLocalHeader || in.size > kMaxPayload || in.data[0] != kLocalMagic || (in.data[1] & 0x80))
+    if (in.size < kLocalHeader || in.size > kMaxDataPayload || in.data[0] != kLocalMagic || (in.data[1] & 0x80))
         return 0;
     const uint8_t op = in.data[1];
     const uint16_t seq = rd16(in.data + 2), total = rd16(in.data + 4);
