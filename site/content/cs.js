@@ -3,7 +3,7 @@ const DISCLAIMER = `<p><b>Upozornění:</b> toto je neoficiální komunitní bui
 export default {
   ui: {
     brand: 'Holdline',
-    nav: { home: 'Úvod', demo: 'Simulace blackoutu', hardware: 'Hardware', build: 'Sestavení FW', solar: 'Solár', lab: 'Laboratoř', openhw: 'Open hardware', access: 'Přístupnost', form: 'Formulář', faq: 'Otázky a odpovědi', verify: 'Ověření', security: 'Bezpečnost', releases: 'Vydání' },
+    nav: { home: 'Úvod', demo: 'Simulace blackoutu', hardware: 'Hardware', build: 'Sestavení FW', solar: 'Solár', lab: 'Laboratoř', openhw: 'Open hardware', access: 'Přístupnost', form: 'Formulář', faq: 'Otázky a odpovědi', verify: 'Ověření', security: 'Bezpečnost', releases: 'Vydání', about: 'O projektu' },
     up: 'ověř upstream',
     copy: 'KOPÍROVAT', copied: 'ZKOPÍROVÁNO',
     pinCols: ['Součástka', 'Signál', 'Pin ESP32-S3', 'K čemu slouží'],
@@ -87,12 +87,28 @@ export default {
   },
 
   pages: {
+    about: `
+<h1>O projektu Holdline</h1>
+<p class="lede">Holdline je návrh projektu. Dodání zařízení státem je zamýšlený model, žádný úřad ho neschválil.</p>
+
+<h2>Kdo za Holdline stojí</h2>
+<div class="founder">
+  <img src="founder.jpg" alt="Matej Petrík" width="480" height="600" loading="lazy">
+  <div>
+    <p><b>Matej Petrík</b>, Founder</p>
+    <p>Studuje politologii a mezinárodní vztahy na FSV UK a bezpečnostní politiku na CEVRO v Praze. Na Úřadu vlády ČR pracoval na bezpečnostní agendě u ministra pro evropské záležitosti. Má i technické zázemí včetně elektrotechnické kvalifikace podle § 6.</p>
+    <p>Je alumnem programů YPALA a Nexteria, organizoval veřejné debaty o bezpečnosti a účastnil se programu Svět 2.0.</p>
+    <p>Holdline vznikl na hackathonu v rámci Cross-Border Dialogue v Českém Těšíně, který vedlo Centrum pro informovanou společnost. Matej pak projekt přenesl dál a rozvíjí ho. Cílem projektu je, aby domácnosti v obci dostaly varování a mohly se spojit s krizovým řízením i tehdy, když vypadne proud, mobilní síť a internet.</p>
+    <p><b>Kontakt:</b> <a href="mailto:founder@holdline.cz">founder@holdline.cz</a> · <a href="https://www.linkedin.com/in/petrikmatej" rel="noopener">LinkedIn</a> · <a href="https://threema.id/NU8HBND2" rel="noopener">Threema</a></p>
+  </div>
+</div>`,
+
     home: `
 <section class="hero">
   <div>
     <p class="eyebrow">open hardware · off-grid · ESP32-S3 + E-Ink</p>
     <h1>Solární mesh uzel, který si postavíš doma.</h1>
-    <p class="lede">Open-hardware LoRa uzel s firmwarem <a href="https://meshtastic.org" rel="noopener">Meshtastic</a> a E-Ink displejem. Každá domácnost ho dostane od státu <b>kompletně složený</b>, takže pájení je jen volitelné: schémata jsou otevřená pro každého, kdo si chce postavit vlastní. Pokud jsi neslyšící, nevidomý nebo hluchoslepý, zaregistruj se pro doplňky jako Braillova klávesnice nebo haptický pásek na kůži. Každé vydání firmwaru si před nahráním ověříš přímo v prohlížeči.</p>
+    <p class="lede">Open-hardware LoRa uzel s firmwarem <a href="https://meshtastic.org" rel="noopener">Meshtastic</a> a E-Ink displejem. V navrhovaném modelu by ho každá domácnost dostala od státu <b>kompletně složený</b>, takže pájení je jen volitelné: schémata jsou otevřená pro každého, kdo si chce postavit vlastní. Pokud jsi neslyšící, nevidomý nebo hluchoslepý, zaregistruj se pro doplňky jako Braillova klávesnice nebo haptický pásek na kůži. Každé vydání firmwaru si před nahráním ověříš přímo v prohlížeči.</p>
     <div class="cta">
       <a class="btn primary" href="#/demo">Podívej se, jak funguje při blackoutu →</a>
       <a class="btn" href="#/hardware#pins">Postav si ho sám</a>
@@ -124,18 +140,6 @@ export default {
     <h2>Jak tu fungují otázky</h2>
     <p>Na cokoli se můžeš zeptat <b>centrální autority</b>, anglicky, česky nebo polsky. Každá otázka se automaticky přeloží do všech tří jazyků a spolu s oficiální odpovědí se zveřejní v <b>kanálu jen pro čtení</b>.</p>
     <p>Uživatelé si na tomto webu nemohou psát mezi sebou; nejsou tu žádná vlákna ani komentáře. Odpovědi tak zůstávají oficiální a kanál bez šumu. <a href="#/faq#ask">Položit otázku →</a></p>
-  </div>
-</div>
-
-<h2>Kdo za Holdline stojí</h2>
-<div class="founder">
-  <img src="founder.jpg" alt="Matej Petrík" width="480" height="600" loading="lazy">
-  <div>
-    <p><b>Matej Petrík</b>, Founder</p>
-    <p>Studuje politologii a mezinárodní vztahy na FSV UK a bezpečnostní politiku na CEVRO v Praze. Na Úřadu vlády ČR pracoval na bezpečnostní agendě u ministra pro evropské záležitosti. Má i technické zázemí včetně elektrotechnické kvalifikace podle § 6.</p>
-    <p>Je alumnem programů YPALA a Nexteria, organizoval veřejné debaty o bezpečnosti a účastnil se programu Svět 2.0.</p>
-    <p>Holdline vznikl na hackathonu v rámci Cross-Border Dialogue v Českém Těšíně, který vedlo Centrum pro informovanou společnost. Matej pak projekt přenesl dál a rozvíjí ho. Cílem projektu je, aby domácnosti v obci dostaly varování a mohly se spojit s krizovým řízením i tehdy, když vypadne proud, mobilní síť a internet.</p>
-    <p><b>Kontakt:</b> <a href="mailto:founder@holdline.cz">founder@holdline.cz</a> · <a href="https://www.linkedin.com/in/petrikmatej" rel="noopener">LinkedIn</a> · <a href="https://threema.id/NU8HBND2" rel="noopener">Threema</a></p>
   </div>
 </div>`,
 
@@ -178,7 +182,7 @@ export default {
     hardware: `
 <p class="eyebrow">open hardware</p>
 <h1>Dojde složený. Otevřený, takže si ho můžeš postavit sám.</h1>
-<p class="lede">Každá domácnost dostane uzel od státu <b>kompletně složený, nahraný a otestovaný</b>. Nic nemusíš pájet. Schémata, zapojení pinů a seznam dílů jsou otevřené, aby si ho kdokoli, kdo chce, mohl postavit, opravit nebo vylepšit doma.</p>
+<p class="lede">V navrhovaném modelu by každá domácnost dostala uzel od státu <b>kompletně složený, nahraný a otestovaný</b>. Nic nemusíš pájet. Schémata, zapojení pinů a seznam dílů jsou otevřené, aby si ho kdokoli, kdo chce, mohl postavit, opravit nebo vylepšit doma.</p>
 <div class="toc"><a href="#/hardware#box">Co dorazí</a><a href="#/hardware#paths">Tři cesty k uzlu</a><a href="#/hardware#boards">Podporované desky</a><a href="#/hardware#pins">Který pin kam</a><a href="#/hardware#bom">Díly a kde koupit</a><a href="#/hardware#connect">Připojení vlastního uzlu</a><a href="#/hardware#sign">Znakový jazyk: díly</a><a href="#/form#build">Postavím si sám: dej vědět</a></div>
 
 <h2 id="box">Co dorazí v krabici</h2>
@@ -202,7 +206,7 @@ export default {
 <h2 id="paths">Tři cesty k uzlu</h2>
 <div class="grid">
   <div class="card"><span class="num">A · VÝCHOZÍ</span><h3>Dojde složený</h3><p>Nemusíš nic dělat: každá registrovaná adresa dostane složený uzel automaticky. Pájení není nikdy potřeba. Termíny doručení zveřejňujeme v <a href="#/faq#channel">kanálu jen pro čtení</a>.</p></div>
-  <a class="card" href="#/form#build"><span class="num">B · VOLITELNĚ</span><h3>Postav si ho sám</h3><p>Chceš si ho zapájet sám? Dej nám vědět formulářem níže, ať ti stát žádný neposílá. Sady dílů jsou ve společném nákupu. →</p></a>
+  <a class="card" href="#/form#build"><span class="num">B · VOLITELNĚ</span><h3>Postav si ho sám</h3><p>Chceš si ho zapájet sám? Dej nám vědět formulářem níže, aby ti ho v navrhovaném modelu stát neposílal. Sady dílů jsou ve společném nákupu. →</p></a>
   <a class="card" href="#/access"><span class="num">C</span><h3>Neslyšící, nevidomí, hluchoslepí</h3><p>Dojde složený s doplňky, které ti sedí. Hluchoslepí ho dostanou osobně i s nastavením. →</p></a>
 </div>
 
@@ -243,7 +247,7 @@ export default {
 <h2 id="sign">Znakový jazyk na displeji: díly a nákup</h2>
 <p>Pro neslyšící, jejichž prvním jazykem je znakový jazyk, umí hub ukázat zprávy z mesh <b>ve znakovém jazyce</b>. Běží na stejném <b>NVIDIA Jetson Orin Nano</b> jako živé titulky, takže pokud poslechový hub už máš, přidáváš jen displej, baterii a tlačítko. Systém je normálně vypnutý; když přijde zpráva, náramek zavibruje a ty víš, že ho máš zapnout. Jak to funguje: <a href="#/access#sign">Přístupnost → zprávy ve znakovém jazyce</a>.</p>
 {{BOM_SIGN}}
-<p class="small">Sady dílů pro znakový displej jsou ve společném nákupu: zaškrtni <b>Znakový displej</b> ve <a href="#/form#build">formuláři pro vlastní stavbu</a>. Od státu ho dostaneš složený a nastavený přes <a href="#/form#adapted">registraci přístupnosti</a>.</p>
+<p class="small">Sady dílů pro znakový displej jsou ve společném nákupu: zaškrtni <b>Znakový displej</b> ve <a href="#/form#build">formuláři pro vlastní stavbu</a>. O složený a nastavený (v navrhovaném modelu od státu) požádáš přes <a href="#/form#adapted">registraci přístupnosti</a>.</p>
 
 <h2 id="connect">Připojení vlastního uzlu</h2>
 <p class="small">Dodané uzly jsou už nastavené. Tyto kroky jsou jen pro uzly, které sis postavil sám.</p>
@@ -254,7 +258,7 @@ export default {
 </ol>
 
 <h2 id="selfhost">Postavím si sám: dej vědět</h2>
-<p>Chceš si postavit vlastní uzel nebo doplňky? Dej vědět v <a href="#/form#build">registračním formuláři</a>, aby ti stát uzel neposílal a mohl ti rezervovat sady dílů.</p>`,
+<p>Chceš si postavit vlastní uzel nebo doplňky? Dej vědět v <a href="#/form#build">registračním formuláři</a>, aby ti ho v navrhovaném modelu stát neposílal a mohl ti rezervovat sady dílů.</p>`,
 
     build: `
 <p class="eyebrow">sestavení</p>
@@ -312,7 +316,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
     access: `
 <p class="eyebrow">přístupnost</p>
 <h1>Mesh zprávy pro neslyšící, nevidomé a hluchoslepé</h1>
-<p class="lede">Každý uzel dorazí složený. Pokud jsi neslyšící, nevidomý nebo hluchoslepý, stát ho dodá s doplňky, které ti sedí, nastavené a otestované. Hluchoslepí lidé ho dostanou <b>osobně</b> od instruktora, který komunikuje tak jako oni.</p>
+<p class="lede">Každý uzel dorazí složený. Pokud jsi neslyšící, nevidomý nebo hluchoslepý, navrhovaný model počítá s tím, že ho stát dodá s doplňky, které ti sedí, nastavené a otestované. Hluchoslepí lidé ho dostanou <b>osobně</b> od instruktora, který komunikuje tak jako oni.</p>
 <div class="toc"><a href="#/access#who">Kdo dostane co</a><a href="#/access#deafblind">Jak to funguje pro hluchoslepé</a><a href="#/access#build">Haptický náramek Pro: postav si sám</a><a href="#/access#sign">Zprávy ve znakovém jazyce</a><a href="#/access#compute">Jaký počítač nebo GPU</a><a href="#/form#adapted">Registrace</a></div>
 
 <h2 id="who">Kdo dostane co</h2>
@@ -321,7 +325,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
     <ul><li><b>Braillova klávesnice</b> (6- nebo 8bodová, akordová), která píše přímo do uzlu.</li><li>Zprávy čte nahlas odečítač obrazovky v telefonu přes aplikaci Meshtastic {{UP}}.</li><li>Hmatové značky na krabičce a tlačítkách; rychlý návod v Braillově písmu a jako audio.</li></ul>
     <p class="small">Doručení: kurýr, a pokud chceš, provedení po telefonu.</p></div>
   <div class="card"><div class="feature-icon">≋</div><h3>Neslyšící a nedoslýchaví</h3>
-    <ul><li><b>Haptický náramek Pro</b> od státu: 8 motorků kolem zápěstí.</li><li>Přímo v náramku rozpozná důležité zvuky (siréna, požární hlásič, zvonek, klepání, tvoje jméno) a každému dá vlastní vibrační vzor.</li><li>Zprávy z mesh zavibrují a objeví se na E-Ink displeji.</li><li>Volitelný <b>poslechový hub</b>: živé titulky řeči v místnosti na E-Ink a v telefonu.</li><li><b>Znakový displej</b> k hubu: zprávy a varování v českém nebo polském znakovém jazyce. <a href="#/access#sign">Jak to funguje →</a></li></ul>
+    <ul><li><b>Haptický náramek Pro</b>, v navrhovaném modelu od státu: 8 motorků kolem zápěstí.</li><li>Přímo v náramku rozpozná důležité zvuky (siréna, požární hlásič, zvonek, klepání, tvoje jméno) a každému dá vlastní vibrační vzor.</li><li>Zprávy z mesh zavibrují a objeví se na E-Ink displeji.</li><li>Volitelný <b>poslechový hub</b>: živé titulky řeči v místnosti na E-Ink a v telefonu.</li><li><b>Znakový displej</b> k hubu: zprávy a varování v českém nebo polském znakovém jazyce. <a href="#/access#sign">Jak to funguje →</a></li></ul>
     <p class="small">Doručení: kurýr, s videem nastavení v českém znakovém jazyce a textem.</p></div>
   <div class="card"><div class="feature-icon">✋</div><h3>Hluchoslepí</h3>
     <ul><li><b>Haptický náramek Pro v Braillově rozložení</b>: 6 motorků na předloktí tvoří jeden Braillův znak, další 2 hlásí mezeru a poplach. Zprávy cítíš písmeno po písmenu.</li><li><b>Braillova klávesnice</b> pro odpověď; každou klávesu potvrdí vibrace.</li><li>Nic nezávisí na zraku ani sluchu.</li></ul>
@@ -349,7 +353,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 </div>
 
 <h2 id="build">Haptický náramek Pro: co to je, aby sis ho mohl postavit sám</h2>
-<p>Náramek dodává stát, ale je to open hardware jako všechno ostatní. Je to ESP32-S3 s mikrofonem, který přes haptické budiče ovládá 8 lineárních rezonančních aktuátorů (LRA). Funguje se <b>standardním Meshtasticem</b>: přijaté zprávy jdou do náramku přes Serial modul v režimu <code>TEXTMSG</code>, jednoduchý náramek s jedním motorkem může místo toho použít modul External Notification {{UP}}. Žádný fork firmwaru.</p>
+<p>V navrhovaném modelu by náramek dodával stát, ale je to open hardware jako všechno ostatní. Je to ESP32-S3 s mikrofonem, který přes haptické budiče ovládá 8 lineárních rezonančních aktuátorů (LRA). Funguje se <b>standardním Meshtasticem</b>: přijaté zprávy jdou do náramku přes Serial modul v režimu <code>TEXTMSG</code>, jednoduchý náramek s jedním motorkem může místo toho použít modul External Notification {{UP}}. Žádný fork firmwaru.</p>
 <div class="two">
   <div><h3>Zapojení</h3><ul>
     <li>XIAO <code>D4/SDA</code>, <code>D5/SCL</code> → I²C mux TCA9548A → 8 × DRV2605L (jeden na kanál muxu) → 8 × LRA.</li>
@@ -384,7 +388,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <div class="callout warn"><p><b>Stav: referenční návrh.</b> Žádné video nevznikne bez neslyšících rodilých mluvčích; avatar je nenahradí. Varování na náramku a na E-Ink dorazí vždy, i když systém nezapneš. Díly a nákup: <a href="#/hardware#sign">Open hardware → znakový jazyk</a>.</p></div>
 
 <h2 id="compute">Jaký počítač nebo GPU to utáhne</h2>
-<p>Rozpoznávání zvuků běží přímo v náramku bez GPU, takže funguje i při blackoutu. Převod řeči na text potřebuje víc výkonu: to je volitelný poslechový hub. Hub od státu je Jetson Orin Nano; tabulka ukazuje, co dalšího stačí, když si ho postavíš sám.</p>
+<p>Rozpoznávání zvuků běží přímo v náramku bez GPU, takže funguje i při blackoutu. Převod řeči na text potřebuje víc výkonu: to je volitelný poslechový hub. Pro dodávku od státu je navržen hub Jetson Orin Nano; tabulka ukazuje, co dalšího stačí, když si ho postavíš sám.</p>
 {{COMPUTE}}
 <p class="small">Orientační hodnoty. Převod řeči na text: <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> nebo <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>, obojí open source a běží úplně offline. Hub potřebuje síť nebo velkou baterii; při blackoutu náramek sám dál doručuje zprávy z mesh i zvuková upozornění.</p>
 
@@ -397,7 +401,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <p class="eyebrow">registrace</p>
 <h1>Registrační formulář</h1>
 <p class="lede">Běžný uzel dostane každá domácnost složený, aniž by cokoli vyplňovala. Tento jediný formulář vyplň, jen pokud kvůli zdravotnímu postižení potřebuješ upravenou verzi, nebo pokud si chceš uzel postavit sám. Údaje jdou soukromě centrální autoritě a nikdy se nezveřejňují.</p>
-<div class="callout" id="adapted"><p><b>Máš zdravotní postižení? Požádej o upravenou verzi.</b> Stát ti dodá uzel složený, s doplňky, které potřebuješ, už připojenými a nastavenými:</p>
+<div class="callout" id="adapted"><p><b>Máš zdravotní postižení? Požádej o upravenou verzi.</b> V navrhovaném modelu by ti stát dodal uzel složený, s doplňky, které potřebuješ, už připojenými a nastavenými:</p>
 <ul><li>Braillova klávesnice</li><li>Haptický náramek Pro</li><li>Poslechový hub (řeč na text)</li><li>Znakový displej (zprávy ve znakovém jazyce)</li><li>Hmatové značky na krabičce a tlačítkách, stručný návod v Braillově písmu nebo jako audio</li></ul>
 <p class="small">Co který doplněk umí: <a href="#/access">Přístupnost</a>.</p></div>
 <div class="card">
@@ -472,7 +476,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
   <li>Umísti ho co nejvýš, panelem na jih.</li>
   <li>Stiskni tlačítko. Displej ukáže <code>MESH · n nodes</code>.</li>
 </ol></div></details>
-<details class="qa"><summary>Musím pájet?</summary><div><p><b>Ne.</b> Každý uzel dorazí kompletně složený. Pájení je jen pro ty, kdo se rozhodnou postavit si vlastní; proto jsou schémata a zapojení pinů zveřejněné. Pokud chceš, dej vědět <a href="#/form#build">formulářem pro vlastní stavbu</a>, ať ti stát žádný neposílá.</p></div></details>
+<details class="qa"><summary>Musím pájet?</summary><div><p><b>Ne.</b> Každý uzel dorazí kompletně složený. Pájení je jen pro ty, kdo se rozhodnou postavit si vlastní; proto jsou schémata a zapojení pinů zveřejněné. Pokud chceš, dej vědět <a href="#/form#build">formulářem pro vlastní stavbu</a>, aby ti ho v navrhovaném modelu stát neposílal.</p></div></details>
 <details class="qa"><summary>Chci si postavit vlastní. Jak ho sestavit krok za krokem?</summary><div>
 <ol>
   <li><b>Nejdřív test na stole.</b> Připoj DevKitC přes USB, nahraj firmware (viz <a href="#/build">Sestavení FW</a>) a ověř, že deska nabootuje, než cokoli zapojíš.</li>
