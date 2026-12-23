@@ -10,9 +10,16 @@ namespace hl
 bool randomBytes(uint8_t *out, size_t n)
 {
     while (n) {
+#ifdef __APPLE__
+        // the most getentropy() gives per call
+        size_t r = n < 256 ? n : 256; 
+        if (getentropy(out, r) != 0)
+            continue;
+#else
         ssize_t r = getrandom(out, n, 0);
         if (r <= 0)
             continue;
+#endif
         out += r;
         n -= (size_t)r;
     }
