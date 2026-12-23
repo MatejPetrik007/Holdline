@@ -8,7 +8,7 @@
 //   * Every Holdline radio packet is the payload of one Meshtastic data packet
 //     on port HOLDLINE_PORTNUM (300). It starts with a fixed 14-byte binary
 //     header (not protobuf, so that a relay can classify a packet from its
-//     first bytes) followed by a chunk of at most 219 bytes.
+//     first bytes) followed by a chunk of at most 217 bytes.
 //   * The chunks of all parts, concatenated, are the "message".
 //       ALERT / FAQ / CANCEL:  message = body || ed25519_signature(64)
 //       KEYS / BUNDLE:         message = body || ed25519_signature(64) || mldsa65_signature(3309)

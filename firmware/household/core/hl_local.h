@@ -18,8 +18,8 @@ namespace hl
 constexpr uint8_t kLocalMagic = 0xA1;
 constexpr size_t kLocalHeader = 6;
 constexpr size_t kLocalReplyHeader = 7;
-constexpr size_t kLocalData = kMaxPayload - kLocalHeader;           // 227
-constexpr size_t kLocalReplyData = kMaxPayload - kLocalReplyHeader; // 226
+constexpr size_t kLocalData = kMaxDataPayload - kLocalHeader;           // 227
+constexpr size_t kLocalReplyData = kMaxDataPayload - kLocalReplyHeader; // 226
 constexpr size_t kLocalUploadMax = 24 * 1024;
 
 enum LocalOp : uint8_t {
@@ -67,9 +67,9 @@ class LocalLink
   public:
     LocalLink(Unit &unit, LocalHost &host) : unit_(unit), host_(host) {}
     ~LocalLink();
-    // Handle one request frame; writes the reply frame (<= kMaxPayload bytes) and returns its length.
+    // Handle one request frame; writes the reply frame (<= kMaxDataPayload bytes) and returns its length.
     // Returns 0 for something that is not a local-link request.
-    size_t handle(Bytes request, uint8_t reply[kMaxPayload]);
+    size_t handle(Bytes request, uint8_t reply[kMaxDataPayload]);
 
   private:
     Unit &unit_;
