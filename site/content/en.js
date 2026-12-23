@@ -3,7 +3,7 @@ const DISCLAIMER = `<p><b>Disclaimer:</b> this is an unofficial community build 
 export default {
   ui: {
     brand: 'Holdline',
-    nav: { home: 'Home', demo: 'Blackout demo', hardware: 'Hardware', build: 'Build', solar: 'Solar', lab: 'Lab', openhw: 'Open hardware', access: 'Accessibility', form: 'Form', faq: 'Q&A', verify: 'Verify', security: 'Security', releases: 'Releases' },
+    nav: { home: 'Home', demo: 'Blackout demo', hardware: 'Hardware', build: 'Build', solar: 'Solar', lab: 'Lab', openhw: 'Open hardware', access: 'Accessibility', form: 'Form', faq: 'Q&A', verify: 'Verify', security: 'Security', releases: 'Releases', about: 'About' },
     up: 'check upstream',
     copy: 'COPY', copied: 'COPIED',
     pinCols: ['Part', 'Signal', 'ESP32-S3 pin', 'What it does'],
@@ -87,12 +87,28 @@ export default {
   },
 
   pages: {
+    about: `
+<h1>About Holdline</h1>
+<p class="lede">Holdline is a project proposal. State supply of devices is the intended model and has not been approved by any authority.</p>
+
+<h2>Who is behind Holdline</h2>
+<div class="founder">
+  <img src="founder.jpg" alt="Matej Petrík" width="480" height="600" loading="lazy">
+  <div>
+    <p><b>Matej Petrík</b>, Founder</p>
+    <p>He studies political science and international relations at the Faculty of Social Sciences, Charles University, and security policy at CEVRO in Prague. At the Office of the Government of the Czech Republic, he worked on the security agenda for the Minister for European Affairs. He also has a technical background, including a Czech §&nbsp;6 electrotechnical qualification.</p>
+    <p>He is an alumnus of the YPALA and Nexteria programmes, has organised public debates on security and took part in the Svět 2.0 programme.</p>
+    <p>Holdline started at a hackathon at the Cross-Border Dialogue in Český Těšín, led by the Centre for an Informed Society (Centrum pro informovanou společnost). Matej then took the project further and continues to develop it. The project aims to let households in a municipality receive warnings and reach crisis management even when power, the mobile network and the internet are down.</p>
+    <p><b>Contact:</b> <a href="mailto:founder@holdline.cz">founder@holdline.cz</a> · <a href="https://www.linkedin.com/in/petrikmatej" rel="noopener">LinkedIn</a> · <a href="https://threema.id/NU8HBND2" rel="noopener">Threema</a></p>
+  </div>
+</div>`,
+
     home: `
 <section class="hero">
   <div>
     <p class="eyebrow">open hardware · off-grid · ESP32-S3 + E-Ink</p>
     <h1>A solar-powered mesh node you can build at home.</h1>
-    <p class="lede">An open-hardware LoRa node running <a href="https://meshtastic.org" rel="noopener">Meshtastic</a> with an E-Ink screen. Every household receives one <b>fully assembled</b> from the state, so soldering is optional: the schematics are open for anyone who wants to build their own. You can also register for accessibility add-ons such as a Braille keyboard or a haptic skin band. Every firmware release can be verified in your browser before you flash it.</p>
+    <p class="lede">An open-hardware LoRa node running <a href="https://meshtastic.org" rel="noopener">Meshtastic</a> with an E-Ink screen. In the proposed model, every household would receive one <b>fully assembled</b> from the state, so soldering is optional: the schematics are open for anyone who wants to build their own. You can also register for accessibility add-ons such as a Braille keyboard or a haptic skin band. Every firmware release can be verified in your browser before you flash it.</p>
     <div class="cta">
       <a class="btn primary" href="#/demo">See it work in a blackout →</a>
       <a class="btn" href="#/hardware#pins">Build it yourself</a>
@@ -124,18 +140,6 @@ export default {
     <h2>How questions work here</h2>
     <p>You can ask the <b>central authority</b> anything, in English, Czech or Polish. Each question is translated automatically into all three languages and published, together with the official answer, in a <b>read-only channel</b>.</p>
     <p>Users cannot message each other on this site; there are no comment threads. That keeps answers authoritative and the channel free of noise. <a href="#/faq#ask">Ask a question →</a></p>
-  </div>
-</div>
-
-<h2>Who is behind Holdline</h2>
-<div class="founder">
-  <img src="founder.jpg" alt="Matej Petrík" width="480" height="600" loading="lazy">
-  <div>
-    <p><b>Matej Petrík</b>, Founder</p>
-    <p>He studies political science and international relations at the Faculty of Social Sciences, Charles University, and security policy at CEVRO in Prague. At the Office of the Government of the Czech Republic, he worked on the security agenda for the Minister for European Affairs. He also has a technical background, including a Czech §&nbsp;6 electrotechnical qualification.</p>
-    <p>He is an alumnus of the YPALA and Nexteria programmes, has organised public debates on security and took part in the Svět 2.0 programme.</p>
-    <p>Holdline started at a hackathon at the Cross-Border Dialogue in Český Těšín, led by the Centre for an Informed Society (Centrum pro informovanou společnost). Matej then took the project further and continues to develop it. The project aims to let households in a municipality receive warnings and reach crisis management even when power, the mobile network and the internet are down.</p>
-    <p><b>Contact:</b> <a href="mailto:founder@holdline.cz">founder@holdline.cz</a> · <a href="https://www.linkedin.com/in/petrikmatej" rel="noopener">LinkedIn</a> · <a href="https://threema.id/NU8HBND2" rel="noopener">Threema</a></p>
   </div>
 </div>`,
 
@@ -178,7 +182,7 @@ export default {
     hardware: `
 <p class="eyebrow">open hardware</p>
 <h1>Delivered assembled. Open, so you can build it yourself.</h1>
-<p class="lede">Every household receives a node <b>fully assembled, flashed and tested</b> by the state. You don't need to solder anything. The schematics, pinout and parts list are open so that anyone who wants to can build, repair or improve one at home.</p>
+<p class="lede">In the proposed model, every household would receive a node <b>fully assembled, flashed and tested</b> by the state. You don't need to solder anything. The schematics, pinout and parts list are open so that anyone who wants to can build, repair or improve one at home.</p>
 <div class="toc"><a href="#/hardware#box">What arrives</a><a href="#/hardware#paths">Three ways to get a node</a><a href="#/hardware#boards">Supported boards</a><a href="#/hardware#pins">Which pin goes where</a><a href="#/hardware#bom">Parts and where to buy</a><a href="#/hardware#connect">Connect a self-built node</a><a href="#/hardware#sign">Sign language: parts</a><a href="#/form#build">Build it yourself: tell us</a></div>
 
 <h2 id="box">What arrives in the box</h2>
@@ -202,7 +206,7 @@ export default {
 <h2 id="paths">Three ways to get a node</h2>
 <div class="grid">
   <div class="card"><span class="num">A · DEFAULT</span><h3>Delivered assembled</h3><p>You don't need to do anything: every registered address receives an assembled node automatically. Soldering is never required. Delivery dates are published in the <a href="#/faq#channel">read-only channel</a>.</p></div>
-  <a class="card" href="#/form#build"><span class="num">B · OPTIONAL</span><h3>Build it yourself</h3><p>Want to solder your own? Tell us with the form below, so the state doesn't send you one. Parts kits are available through the group purchase. →</p></a>
+  <a class="card" href="#/form#build"><span class="num">B · OPTIONAL</span><h3>Build it yourself</h3><p>Want to solder your own? Tell us with the form below, so that under the proposed model you wouldn't be sent one. Parts kits are available through the group purchase. →</p></a>
   <a class="card" href="#/access"><span class="num">C</span><h3>Deaf, blind or deafblind</h3><p>Delivered assembled with the add-ons that fit you. Deafblind people get an in-person handover and set-up. →</p></a>
 </div>
 
@@ -243,7 +247,7 @@ export default {
 <h2 id="sign">Sign-language screen: parts and where to buy</h2>
 <p>For Deaf people whose first language is a sign language, the hub can show mesh messages <b>in sign language</b>. It runs on the same <b>NVIDIA Jetson Orin Nano</b> as the live captions, so if you already have the listening hub you only add a screen, a battery and a button. The system is normally off; when a message arrives, the band vibrates and you know to switch it on. How it works: <a href="#/access#sign">Accessibility → messages in sign language</a>.</p>
 {{BOM_SIGN}}
-<p class="small">Sign-language screen kits are part of the group purchase: tick <b>Sign-language screen</b> in the <a href="#/form#build">self-build form</a>. To get one assembled and set up by the state, use the <a href="#/form#adapted">accessibility registration</a>.</p>
+<p class="small">Sign-language screen kits are part of the group purchase: tick <b>Sign-language screen</b> in the <a href="#/form#build">self-build form</a>. To request one assembled and set up (in the proposed model, by the state), use the <a href="#/form#adapted">accessibility registration</a>.</p>
 
 <h2 id="connect">Connect a self-built node</h2>
 <p class="small">Delivered nodes are already configured. These steps are only for nodes you built yourself.</p>
@@ -254,7 +258,7 @@ export default {
 </ol>
 
 <h2 id="selfhost">Build it yourself: tell us</h2>
-<p>Want to build your own node or add-ons? Tell us in the <a href="#/form#build">registration form</a>, so the state doesn't send you a node and can reserve parts kits for you.</p>`,
+<p>Want to build your own node or add-ons? Tell us in the <a href="#/form#build">registration form</a>, so that under the proposed model you aren't sent a node and parts kits can be reserved for you.</p>`,
 
     build: `
 <p class="eyebrow">build</p>
@@ -312,7 +316,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
     access: `
 <p class="eyebrow">accessibility</p>
 <h1>Mesh messaging for deaf, blind and deafblind people</h1>
-<p class="lede">Every node arrives assembled. If you are deaf, blind or deafblind, the state supplies it with the add-ons that fit you, set up and tested. Deafblind people receive theirs <b>in person</b>, from an instructor who communicates the way they do.</p>
+<p class="lede">Every node arrives assembled. If you are deaf, blind or deafblind, the proposed model has the state supply it with the add-ons that fit you, set up and tested. Deafblind people receive theirs <b>in person</b>, from an instructor who communicates the way they do.</p>
 <div class="toc"><a href="#/access#who">Who gets what</a><a href="#/access#deafblind">How it works for deafblind people</a><a href="#/access#build">Haptic band Pro: build it yourself</a><a href="#/access#sign">Messages in sign language</a><a href="#/access#compute">Which computer or GPU</a><a href="#/form#adapted">Registration</a></div>
 
 <h2 id="who">Who gets what</h2>
@@ -321,7 +325,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
     <ul><li><b>Braille keyboard</b> (6- or 8-dot, chorded) that types straight into the node.</li><li>Messages read aloud by your phone's screen reader through the Meshtastic app {{UP}}.</li><li>Tactile markings on the case and buttons; quick guide in Braille and as audio.</li></ul>
     <p class="small">Delivery: courier, plus a phone walkthrough if you want one.</p></div>
   <div class="card"><div class="feature-icon">≋</div><h3>Deaf or hard of hearing</h3>
-    <ul><li><b>Haptic band Pro</b>, supplied by the state: 8 motors around the wrist.</li><li>Recognises important sounds on the band itself (siren, smoke alarm, doorbell, knock, your name) and gives each its own vibration pattern.</li><li>Mesh messages vibrate and appear on the E-Ink screen.</li><li>Optional <b>listening hub</b>: live captions of speech in the room on the E-Ink and your phone.</li><li><b>Sign-language screen</b> for the hub: messages and alerts in Czech or Polish Sign Language. <a href="#/access#sign">How it works →</a></li></ul>
+    <ul><li><b>Haptic band Pro</b>, to be supplied by the state in the proposed model: 8 motors around the wrist.</li><li>Recognises important sounds on the band itself (siren, smoke alarm, doorbell, knock, your name) and gives each its own vibration pattern.</li><li>Mesh messages vibrate and appear on the E-Ink screen.</li><li>Optional <b>listening hub</b>: live captions of speech in the room on the E-Ink and your phone.</li><li><b>Sign-language screen</b> for the hub: messages and alerts in Czech or Polish Sign Language. <a href="#/access#sign">How it works →</a></li></ul>
     <p class="small">Delivery: courier, with a set-up video in Czech or Polish sign language and as text.</p></div>
   <div class="card"><div class="feature-icon">✋</div><h3>Deafblind</h3>
     <ul><li><b>Haptic band Pro in Braille layout</b>: 6 motors on the forearm form one Braille cell, 2 more signal space and alerts. Messages are felt letter by letter.</li><li><b>Braille keyboard</b> to reply; every key is confirmed by vibration.</li><li>Nothing depends on sight or sound.</li></ul>
@@ -349,7 +353,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 </div>
 
 <h2 id="build">Haptic band Pro: what it is, so you can build it yourself</h2>
-<p>The state supplies the band, but it is open hardware like everything else. It is an ESP32-S3 with a microphone driving 8 linear resonant actuators (LRA) through haptic driver chips. It works with <b>standard Meshtastic</b>: received messages reach the band through the Serial module in <code>TEXTMSG</code> mode, and a simple single-motor band can use the External Notification module instead {{UP}}. No firmware fork needed.</p>
+<p>In the proposed model the state would supply the band, but it is open hardware like everything else. It is an ESP32-S3 with a microphone driving 8 linear resonant actuators (LRA) through haptic driver chips. It works with <b>standard Meshtastic</b>: received messages reach the band through the Serial module in <code>TEXTMSG</code> mode, and a simple single-motor band can use the External Notification module instead {{UP}}. No firmware fork needed.</p>
 <div class="two">
   <div><h3>Wiring</h3><ul>
     <li>XIAO <code>D4/SDA</code>, <code>D5/SCL</code> → TCA9548A I²C mux → 8 × DRV2605L (one per mux channel) → 8 × LRA.</li>
@@ -384,7 +388,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <div class="callout warn"><p><b>Status: reference design.</b> No video gets made without Deaf native signers; an avatar does not replace them. Alerts on the band and the E-Ink always arrive, even if you never switch the system on. Parts and where to buy: <a href="#/hardware#sign">Open hardware → sign language</a>.</p></div>
 
 <h2 id="compute">Which computer or GPU runs it</h2>
-<p>Sound recognition runs on the band itself, without a GPU, so it keeps working in a blackout. Turning speech into text needs more compute: that's the optional listening hub. The state-supplied hub is a Jetson Orin Nano; the table shows what else is enough if you build your own.</p>
+<p>Sound recognition runs on the band itself, without a GPU, so it keeps working in a blackout. Turning speech into text needs more compute: that's the optional listening hub. The hub proposed for state supply is a Jetson Orin Nano; the table shows what else is enough if you build your own.</p>
 {{COMPUTE}}
 <p class="small">Rough planning values. Speech-to-text: <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> or <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>, both open source and running fully offline. The hub needs mains power or a large battery; during a blackout the band alone still delivers mesh messages and sound alerts.</p>
 
@@ -397,7 +401,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <p class="eyebrow">registration</p>
 <h1>Registration form</h1>
 <p class="lede">Every household receives a standard node, assembled, without filling in anything. Use this one form only if you need an adapted version because of a disability, or if you want to build your own node. Your data goes privately to the central authority and is never published.</p>
-<div class="callout" id="adapted"><p><b>Have a disability? Ask for an adapted version.</b> The state delivers your node assembled, with the add-ons you need already connected and set up:</p>
+<div class="callout" id="adapted"><p><b>Have a disability? Ask for an adapted version.</b> In the proposed model, the state would deliver your node assembled, with the add-ons you need already connected and set up:</p>
 <ul><li>Braille keyboard</li><li>Haptic band Pro</li><li>Listening hub (speech-to-text)</li><li>Sign-language screen (messages in sign language)</li><li>Tactile markings on the case and buttons, quick guide in Braille or as audio</li></ul>
 <p class="small">What each add-on does: <a href="#/access">Accessibility</a>.</p></div>
 <div class="card">
@@ -472,7 +476,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
   <li>Mount it as high as you can, panel facing south.</li>
   <li>Press the button. The screen shows <code>MESH · n nodes</code>.</li>
 </ol></div></details>
-<details class="qa"><summary>Do I need to solder?</summary><div><p><b>No.</b> Every node is delivered fully assembled. Soldering is only for people who choose to build their own; that's why the schematics and pinout are published. If you want to, tell us with the <a href="#/form#build">self-build form</a> so the state doesn't send you one.</p></div></details>
+<details class="qa"><summary>Do I need to solder?</summary><div><p><b>No.</b> Every node is delivered fully assembled. Soldering is only for people who choose to build their own; that's why the schematics and pinout are published. If you want to, tell us with the <a href="#/form#build">self-build form</a> so that under the proposed model you aren't sent one.</p></div></details>
 <details class="qa"><summary>I want to build my own. How do I assemble it, step by step?</summary><div>
 <ol>
   <li><b>Test on the bench first.</b> Plug the DevKitC into USB, flash the firmware (see <a href="#/build">Build</a>) and confirm the board boots before wiring anything else.</li>
