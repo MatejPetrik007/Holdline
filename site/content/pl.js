@@ -3,7 +3,7 @@ const DISCLAIMER = `<p><b>Zastrzeżenie:</b> to nieoficjalny, społecznościowy 
 export default {
   ui: {
     brand: 'Holdline',
-    nav: { home: 'Start', demo: 'Symulacja blackoutu', hardware: 'Sprzęt', build: 'Kompilacja', solar: 'Solar', lab: 'Laboratorium', openhw: 'Open hardware', access: 'Dostępność', form: 'Formularz', faq: 'Pytania i odpowiedzi', verify: 'Weryfikacja', security: 'Bezpieczeństwo', releases: 'Wydania' },
+    nav: { home: 'Start', demo: 'Symulacja blackoutu', hardware: 'Sprzęt', build: 'Kompilacja', solar: 'Solar', lab: 'Laboratorium', openhw: 'Open hardware', access: 'Dostępność', form: 'Formularz', faq: 'Pytania i odpowiedzi', verify: 'Weryfikacja', security: 'Bezpieczeństwo', releases: 'Wydania', about: 'O projekcie' },
     up: 'sprawdź upstream',
     copy: 'KOPIUJ', copied: 'SKOPIOWANO',
     pinCols: ['Element', 'Sygnał', 'Pin ESP32-S3', 'Do czego służy'],
@@ -87,12 +87,28 @@ export default {
   },
 
   pages: {
+    about: `
+<h1>O projekcie Holdline</h1>
+<p class="lede">Holdline to propozycja projektu. Dostarczanie urządzeń przez państwo to zakładany model, niezatwierdzony przez żaden urząd.</p>
+
+<h2>Kto stoi za Holdline</h2>
+<div class="founder">
+  <img src="founder.jpg" alt="Matej Petrík" width="480" height="600" loading="lazy">
+  <div>
+    <p><b>Matej Petrík</b>, Founder</p>
+    <p>Studiuje politologię i stosunki międzynarodowe na Wydziale Nauk Społecznych Uniwersytetu Karola oraz politykę bezpieczeństwa w CEVRO w Pradze. W Urzędzie Rządu Republiki Czeskiej zajmował się agendą bezpieczeństwa u ministra ds. europejskich. Ma też zaplecze techniczne, w tym czeskie uprawnienia elektrotechniczne według §&nbsp;6.</p>
+    <p>Jest absolwentem programów YPALA i Nexteria, organizował publiczne debaty o bezpieczeństwie i uczestniczył w programie Svět 2.0.</p>
+    <p>Holdline powstał na hackathonie w ramach Cross-Border Dialogue w Czeskim Cieszynie, prowadzonym przez Centrum na rzecz Poinformowanego Społeczeństwa (Centrum pro informovanou společnost). Matej następnie poniósł projekt dalej i go rozwija. Celem projektu jest, aby gospodarstwa domowe w gminie otrzymywały ostrzeżenia i mogły skontaktować się z zarządzaniem kryzysowym także wtedy, gdy zabraknie prądu, sieci komórkowej i internetu.</p>
+    <p><b>Kontakt:</b> <a href="mailto:founder@holdline.cz">founder@holdline.cz</a> · <a href="https://www.linkedin.com/in/petrikmatej" rel="noopener">LinkedIn</a> · <a href="https://threema.id/NU8HBND2" rel="noopener">Threema</a></p>
+  </div>
+</div>`,
+
     home: `
 <section class="hero">
   <div>
     <p class="eyebrow">open hardware · off-grid · ESP32-S3 + E-Ink</p>
     <h1>Solarny węzeł mesh, który zbudujesz w domu.</h1>
-    <p class="lede">Węzeł LoRa typu open hardware z firmware'em <a href="https://meshtastic.org" rel="noopener">Meshtastic</a> i wyświetlaczem E-Ink. Każde gospodarstwo domowe dostaje go od państwa <b>całkowicie złożonego</b>, więc lutowanie jest opcjonalne: schematy są otwarte dla każdego, kto chce zbudować własny. Jeśli jesteś osobą głuchą, niewidomą lub głuchoniewidomą, zarejestruj się po dodatki takie jak klawiatura brajlowska czy haptyczna opaska na skórę. Każde wydanie firmware'u zweryfikujesz w przeglądarce przed wgraniem.</p>
+    <p class="lede">Węzeł LoRa typu open hardware z firmware'em <a href="https://meshtastic.org" rel="noopener">Meshtastic</a> i wyświetlaczem E-Ink. W proponowanym modelu każde gospodarstwo domowe dostawałoby go od państwa <b>całkowicie złożonego</b>, więc lutowanie jest opcjonalne: schematy są otwarte dla każdego, kto chce zbudować własny. Jeśli jesteś osobą głuchą, niewidomą lub głuchoniewidomą, zarejestruj się po dodatki takie jak klawiatura brajlowska czy haptyczna opaska na skórę. Każde wydanie firmware'u zweryfikujesz w przeglądarce przed wgraniem.</p>
     <div class="cta">
       <a class="btn primary" href="#/demo">Zobacz, jak działa podczas blackoutu →</a>
       <a class="btn" href="#/hardware#pins">Zbuduj go sam</a>
@@ -124,18 +140,6 @@ export default {
     <h2>Jak działają tu pytania</h2>
     <p>O wszystko możesz zapytać <b>centralny organ</b>, po angielsku, czesku lub polsku. Każde pytanie jest automatycznie tłumaczone na wszystkie trzy języki i publikowane razem z oficjalną odpowiedzią w <b>kanale tylko do odczytu</b>.</p>
     <p>Użytkownicy nie mogą tu pisać do siebie nawzajem; nie ma wątków ani komentarzy. Dzięki temu odpowiedzi pozostają oficjalne, a kanał bez szumu. <a href="#/faq#ask">Zadaj pytanie →</a></p>
-  </div>
-</div>
-
-<h2>Kto stoi za Holdline</h2>
-<div class="founder">
-  <img src="founder.jpg" alt="Matej Petrík" width="480" height="600" loading="lazy">
-  <div>
-    <p><b>Matej Petrík</b>, Founder</p>
-    <p>Studiuje politologię i stosunki międzynarodowe na Wydziale Nauk Społecznych Uniwersytetu Karola oraz politykę bezpieczeństwa w CEVRO w Pradze. W Urzędzie Rządu Republiki Czeskiej zajmował się agendą bezpieczeństwa u ministra ds. europejskich. Ma też zaplecze techniczne, w tym czeskie uprawnienia elektrotechniczne według §&nbsp;6.</p>
-    <p>Jest absolwentem programów YPALA i Nexteria, organizował publiczne debaty o bezpieczeństwie i uczestniczył w programie Svět 2.0.</p>
-    <p>Holdline powstał na hackathonie w ramach Cross-Border Dialogue w Czeskim Cieszynie, prowadzonym przez Centrum na rzecz Poinformowanego Społeczeństwa (Centrum pro informovanou společnost). Matej następnie poniósł projekt dalej i go rozwija. Celem projektu jest, aby gospodarstwa domowe w gminie otrzymywały ostrzeżenia i mogły skontaktować się z zarządzaniem kryzysowym także wtedy, gdy zabraknie prądu, sieci komórkowej i internetu.</p>
-    <p><b>Kontakt:</b> <a href="mailto:founder@holdline.cz">founder@holdline.cz</a> · <a href="https://www.linkedin.com/in/petrikmatej" rel="noopener">LinkedIn</a> · <a href="https://threema.id/NU8HBND2" rel="noopener">Threema</a></p>
   </div>
 </div>`,
 
@@ -178,7 +182,7 @@ export default {
     hardware: `
 <p class="eyebrow">open hardware</p>
 <h1>Przychodzi złożony. Otwarty, więc możesz zbudować go sam.</h1>
-<p class="lede">Każde gospodarstwo domowe dostaje od państwa węzeł <b>całkowicie złożony, wgrany i przetestowany</b>. Nie musisz niczego lutować. Schematy, pinout i lista części są otwarte, aby każdy, kto chce, mógł zbudować, naprawić lub ulepszyć węzeł w domu.</p>
+<p class="lede">W proponowanym modelu każde gospodarstwo domowe dostawałoby od państwa węzeł <b>całkowicie złożony, wgrany i przetestowany</b>. Nie musisz niczego lutować. Schematy, pinout i lista części są otwarte, aby każdy, kto chce, mógł zbudować, naprawić lub ulepszyć węzeł w domu.</p>
 <div class="toc"><a href="#/hardware#box">Co przychodzi</a><a href="#/hardware#paths">Trzy drogi do węzła</a><a href="#/hardware#boards">Obsługiwane płytki</a><a href="#/hardware#pins">Który pin gdzie</a><a href="#/hardware#bom">Części i gdzie kupić</a><a href="#/hardware#connect">Podłączenie własnego węzła</a><a href="#/hardware#sign">Język migowy: części</a><a href="#/form#build">Zbuduję sam: daj znać</a></div>
 
 <h2 id="box">Co przychodzi w pudełku</h2>
@@ -202,7 +206,7 @@ export default {
 <h2 id="paths">Trzy drogi do węzła</h2>
 <div class="grid">
   <div class="card"><span class="num">A · DOMYŚLNIE</span><h3>Przychodzi złożony</h3><p>Nie musisz nic robić: każdy zarejestrowany adres dostaje złożony węzeł automatycznie. Lutowanie nigdy nie jest wymagane. Terminy dostaw publikujemy w <a href="#/faq#channel">kanale tylko do odczytu</a>.</p></div>
-  <a class="card" href="#/form#build"><span class="num">B · OPCJONALNIE</span><h3>Zbuduj go sam</h3><p>Chcesz zlutować własny? Daj nam znać formularzem poniżej, żeby państwo nie wysyłało ci węzła. Zestawy części są we wspólnym zakupie. →</p></a>
+  <a class="card" href="#/form#build"><span class="num">B · OPCJONALNIE</span><h3>Zbuduj go sam</h3><p>Chcesz zlutować własny? Daj nam znać formularzem poniżej, żeby w proponowanym modelu państwo nie wysyłało ci węzła. Zestawy części są we wspólnym zakupie. →</p></a>
   <a class="card" href="#/access"><span class="num">C</span><h3>Osoby głuche, niewidome, głuchoniewidome</h3><p>Przychodzi złożony z dodatkami, które ci pasują. Osoby głuchoniewidome dostają go osobiście, razem z konfiguracją. →</p></a>
 </div>
 
@@ -243,7 +247,7 @@ export default {
 <h2 id="sign">Ekran z językiem migowym: części i gdzie kupić</h2>
 <p>Dla osób Głuchych, których pierwszym językiem jest język migowy, hub potrafi pokazać wiadomości z mesh <b>w języku migowym</b>. Działa na tym samym <b>NVIDIA Jetson Orin Nano</b> co napisy na żywo, więc jeśli masz już hub nasłuchowy, dokładasz tylko ekran, akumulator i przycisk. System jest normalnie wyłączony; gdy przychodzi wiadomość, opaska wibruje i wiesz, że trzeba go włączyć. Jak to działa: <a href="#/access#sign">Dostępność → wiadomości w języku migowym</a>.</p>
 {{BOM_SIGN}}
-<p class="small">Zestawy części do ekranu z językiem migowym są we wspólnym zakupie: zaznacz <b>Ekran z językiem migowym</b> w <a href="#/form#build">formularzu własnej budowy</a>. Złożony i skonfigurowany od państwa dostaniesz przez <a href="#/form#adapted">rejestrację dostępności</a>.</p>
+<p class="small">Zestawy części do ekranu z językiem migowym są we wspólnym zakupie: zaznacz <b>Ekran z językiem migowym</b> w <a href="#/form#build">formularzu własnej budowy</a>. O złożony i skonfigurowany (w proponowanym modelu od państwa) poprosisz przez <a href="#/form#adapted">rejestrację dostępności</a>.</p>
 
 <h2 id="connect">Podłączenie własnego węzła</h2>
 <p class="small">Dostarczone węzły są już skonfigurowane. Te kroki dotyczą tylko węzłów zbudowanych samodzielnie.</p>
@@ -254,7 +258,7 @@ export default {
 </ol>
 
 <h2 id="selfhost">Zbuduję sam: daj znać</h2>
-<p>Chcesz zbudować własny węzeł lub dodatki? Daj znać w <a href="#/form#build">formularzu rejestracyjnym</a>, żeby państwo nie wysyłało ci węzła i mogło zarezerwować dla ciebie zestawy części.</p>`,
+<p>Chcesz zbudować własny węzeł lub dodatki? Daj znać w <a href="#/form#build">formularzu rejestracyjnym</a>, żeby w proponowanym modelu państwo nie wysyłało ci węzła i mogło zarezerwować dla ciebie zestawy części.</p>`,
 
     build: `
 <p class="eyebrow">kompilacja</p>
@@ -312,7 +316,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
     access: `
 <p class="eyebrow">dostępność</p>
 <h1>Wiadomości mesh dla osób głuchych, niewidomych i głuchoniewidomych</h1>
-<p class="lede">Każdy węzeł przychodzi złożony. Jeśli jesteś osobą głuchą, niewidomą lub głuchoniewidomą, państwo dostarcza go z dodatkami, które ci pasują, skonfigurowany i przetestowany. Osoby głuchoniewidome dostają go <b>osobiście</b> od instruktora, który komunikuje się tak jak one.</p>
+<p class="lede">Każdy węzeł przychodzi złożony. Jeśli jesteś osobą głuchą, niewidomą lub głuchoniewidomą, proponowany model zakłada, że państwo dostarczy go z dodatkami, które ci pasują, skonfigurowany i przetestowany. Osoby głuchoniewidome dostają go <b>osobiście</b> od instruktora, który komunikuje się tak jak one.</p>
 <div class="toc"><a href="#/access#who">Kto dostaje co</a><a href="#/access#deafblind">Jak to działa dla osób głuchoniewidomych</a><a href="#/access#build">Opaska haptyczna Pro: zbuduj sam</a><a href="#/access#sign">Wiadomości w języku migowym</a><a href="#/access#compute">Jaki komputer lub GPU</a><a href="#/form#adapted">Rejestracja</a></div>
 
 <h2 id="who">Kto dostaje co</h2>
@@ -321,7 +325,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
     <ul><li><b>Klawiatura brajlowska</b> (6- lub 8-punktowa, akordowa), która pisze prosto do węzła.</li><li>Wiadomości czyta na głos czytnik ekranu w telefonie przez aplikację Meshtastic {{UP}}.</li><li>Oznaczenia dotykowe na obudowie i przyciskach; skrócona instrukcja w brajlu i jako audio.</li></ul>
     <p class="small">Dostawa: kurier, a jeśli chcesz, instruktaż przez telefon.</p></div>
   <div class="card"><div class="feature-icon">≋</div><h3>Osoby głuche i słabosłyszące</h3>
-    <ul><li><b>Opaska haptyczna Pro</b> od państwa: 8 silniczków wokół nadgarstka.</li><li>Sama rozpoznaje ważne dźwięki (syrena, czujnik dymu, dzwonek, pukanie, twoje imię) i nadaje każdemu własny wzór wibracji.</li><li>Wiadomości z mesh wibrują i pojawiają się na ekranie E-Ink.</li><li>Opcjonalny <b>hub nasłuchowy</b>: napisy na żywo z mowy w pomieszczeniu na E-Ink i w telefonie.</li><li><b>Ekran z językiem migowym</b> do hubu: wiadomości i ostrzeżenia w polskim lub czeskim języku migowym. <a href="#/access#sign">Jak to działa →</a></li></ul>
+    <ul><li><b>Opaska haptyczna Pro</b>, w proponowanym modelu od państwa: 8 silniczków wokół nadgarstka.</li><li>Sama rozpoznaje ważne dźwięki (syrena, czujnik dymu, dzwonek, pukanie, twoje imię) i nadaje każdemu własny wzór wibracji.</li><li>Wiadomości z mesh wibrują i pojawiają się na ekranie E-Ink.</li><li>Opcjonalny <b>hub nasłuchowy</b>: napisy na żywo z mowy w pomieszczeniu na E-Ink i w telefonie.</li><li><b>Ekran z językiem migowym</b> do hubu: wiadomości i ostrzeżenia w polskim lub czeskim języku migowym. <a href="#/access#sign">Jak to działa →</a></li></ul>
     <p class="small">Dostawa: kurier, z filmem konfiguracji w polskim języku migowym i tekstem.</p></div>
   <div class="card"><div class="feature-icon">✋</div><h3>Osoby głuchoniewidome</h3>
     <ul><li><b>Opaska haptyczna Pro w układzie brajlowskim</b>: 6 silniczków na przedramieniu tworzy jedną komórkę brajla, 2 kolejne sygnalizują spację i alarm. Wiadomości czujesz litera po literze.</li><li><b>Klawiatura brajlowska</b> do odpowiedzi; każdy klawisz potwierdza wibracja.</li><li>Nic nie zależy od wzroku ani słuchu.</li></ul>
@@ -349,7 +353,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 </div>
 
 <h2 id="build">Opaska haptyczna Pro: co to jest, żeby można ją zbudować samemu</h2>
-<p>Opaskę dostarcza państwo, ale jak wszystko tutaj jest to open hardware. To ESP32-S3 z mikrofonem, który przez sterowniki haptyczne steruje 8 liniowymi aktuatorami rezonansowymi (LRA). Działa ze <b>standardowym Meshtastic</b>: odebrane wiadomości trafiają do opaski przez moduł Serial w trybie <code>TEXTMSG</code>, a prosta opaska z jednym silniczkiem może zamiast tego użyć modułu External Notification {{UP}}. Bez forka firmware'u.</p>
+<p>W proponowanym modelu opaskę dostarczałoby państwo, ale jak wszystko tutaj jest to open hardware. To ESP32-S3 z mikrofonem, który przez sterowniki haptyczne steruje 8 liniowymi aktuatorami rezonansowymi (LRA). Działa ze <b>standardowym Meshtastic</b>: odebrane wiadomości trafiają do opaski przez moduł Serial w trybie <code>TEXTMSG</code>, a prosta opaska z jednym silniczkiem może zamiast tego użyć modułu External Notification {{UP}}. Bez forka firmware'u.</p>
 <div class="two">
   <div><h3>Połączenia</h3><ul>
     <li>XIAO <code>D4/SDA</code>, <code>D5/SCL</code> → multiplekser I²C TCA9548A → 8 × DRV2605L (jeden na kanał) → 8 × LRA.</li>
@@ -384,7 +388,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 <div class="callout warn"><p><b>Status: projekt referencyjny.</b> Żaden film nie powstanie bez Głuchych rodzimych użytkowników języka migowego; awatar ich nie zastąpi. Ostrzeżenia na opasce i E-Ink docierają zawsze, nawet jeśli nie włączysz systemu. Części i gdzie kupić: <a href="#/hardware#sign">Open hardware → język migowy</a>.</p></div>
 
 <h2 id="compute">Jaki komputer lub GPU to uciągnie</h2>
-<p>Rozpoznawanie dźwięków działa w samej opasce, bez GPU, więc działa też podczas blackoutu. Zamiana mowy na tekst wymaga więcej mocy: to opcjonalny hub nasłuchowy. Hub od państwa to Jetson Orin Nano; tabela pokazuje, co jeszcze wystarczy, jeśli budujesz własny.</p>
+<p>Rozpoznawanie dźwięków działa w samej opasce, bez GPU, więc działa też podczas blackoutu. Zamiana mowy na tekst wymaga więcej mocy: to opcjonalny hub nasłuchowy. Jako hub dostarczany przez państwo proponowany jest Jetson Orin Nano; tabela pokazuje, co jeszcze wystarczy, jeśli budujesz własny.</p>
 {{COMPUTE}}
 <p class="small">Wartości orientacyjne. Mowa na tekst: <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> lub <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>, oba open source i działają całkowicie offline. Hub potrzebuje zasilania z sieci lub dużej baterii; podczas blackoutu sama opaska nadal dostarcza wiadomości z mesh i alerty dźwiękowe.</p>
 
@@ -397,7 +401,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 <p class="eyebrow">rejestracja</p>
 <h1>Formularz rejestracyjny</h1>
 <p class="lede">Każde gospodarstwo domowe dostaje standardowy węzeł, złożony, bez wypełniania czegokolwiek. Wypełnij ten jeden formularz tylko wtedy, gdy z powodu niepełnosprawności potrzebujesz wersji dostosowanej albo chcesz zbudować węzeł sam. Dane trafiają prywatnie do centralnego organu i nigdy nie są publikowane.</p>
-<div class="callout" id="adapted"><p><b>Masz niepełnosprawność? Poproś o wersję dostosowaną.</b> Państwo dostarczy ci węzeł złożony, z potrzebnymi dodatkami już podłączonymi i skonfigurowanymi:</p>
+<div class="callout" id="adapted"><p><b>Masz niepełnosprawność? Poproś o wersję dostosowaną.</b> W proponowanym modelu państwo dostarczyłoby ci węzeł złożony, z potrzebnymi dodatkami już podłączonymi i skonfigurowanymi:</p>
 <ul><li>Klawiatura brajlowska</li><li>Opaska haptyczna Pro</li><li>Hub nasłuchowy (mowa na tekst)</li><li>Ekran z językiem migowym (wiadomości w języku migowym)</li><li>Oznaczenia dotykowe na obudowie i przyciskach, krótka instrukcja w brajlu lub jako audio</li></ul>
 <p class="small">Co robi każdy dodatek: <a href="#/access">Dostępność</a>.</p></div>
 <div class="card">
@@ -472,7 +476,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
   <li>Zamontuj go jak najwyżej, panelem na południe.</li>
   <li>Naciśnij przycisk. Ekran pokaże <code>MESH · n nodes</code>.</li>
 </ol></div></details>
-<details class="qa"><summary>Czy muszę lutować?</summary><div><p><b>Nie.</b> Każdy węzeł przychodzi całkowicie złożony. Lutowanie jest tylko dla tych, którzy zdecydują się zbudować własny; dlatego schematy i pinout są publiczne. Jeśli chcesz, daj znać <a href="#/form#build">formularzem samodzielnej budowy</a>, żeby państwo nie wysyłało ci węzła.</p></div></details>
+<details class="qa"><summary>Czy muszę lutować?</summary><div><p><b>Nie.</b> Każdy węzeł przychodzi całkowicie złożony. Lutowanie jest tylko dla tych, którzy zdecydują się zbudować własny; dlatego schematy i pinout są publiczne. Jeśli chcesz, daj znać <a href="#/form#build">formularzem samodzielnej budowy</a>, żeby w proponowanym modelu państwo nie wysyłało ci węzła.</p></div></details>
 <details class="qa"><summary>Chcę zbudować własny. Jak go złożyć krok po kroku?</summary><div>
 <ol>
   <li><b>Najpierw test na biurku.</b> Podłącz DevKitC przez USB, wgraj firmware (zob. <a href="#/build">Kompilacja</a>) i sprawdź, czy płytka startuje, zanim cokolwiek podłączysz.</li>

@@ -8,7 +8,7 @@ import cs from './content/cs.js?v=12';
 import pl from './content/pl.js?v=12';
 
 const LANGS = { en, cs, pl };
-const ROUTES = ['home', 'demo', 'hardware', 'build', 'solar', 'access', 'form', 'faq', 'verify', 'security', 'releases'];
+const ROUTES = ['home', 'demo', 'hardware', 'build', 'solar', 'access', 'form', 'faq', 'verify', 'security', 'releases', 'about'];
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
