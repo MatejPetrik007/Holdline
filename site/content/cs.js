@@ -125,6 +125,18 @@ export default {
     <p>Na cokoli se můžeš zeptat <b>centrální autority</b>, anglicky, česky nebo polsky. Každá otázka se automaticky přeloží do všech tří jazyků a spolu s oficiální odpovědí se zveřejní v <b>kanálu jen pro čtení</b>.</p>
     <p>Uživatelé si na tomto webu nemohou psát mezi sebou; nejsou tu žádná vlákna ani komentáře. Odpovědi tak zůstávají oficiální a kanál bez šumu. <a href="#/faq#ask">Položit otázku →</a></p>
   </div>
+</div>
+
+<h2>Kdo za Holdline stojí</h2>
+<div class="founder">
+  <img src="founder.jpg" alt="Matej Petrík" width="480" height="600" loading="lazy">
+  <div>
+    <p><b>Matej Petrík</b>, Founder</p>
+    <p>Studuje politologii a mezinárodní vztahy na FSV UK a bezpečnostní politiku na CEVRO v Praze. Na Úřadu vlády ČR pracoval na bezpečnostní agendě u ministra pro evropské záležitosti. Má i technické zázemí včetně elektrotechnické kvalifikace podle § 6.</p>
+    <p>Je alumnem programů YPALA a Nexteria, organizoval veřejné debaty o bezpečnosti a účastnil se programu Svět 2.0.</p>
+    <p>Holdline vznikl na hackathonu v rámci Cross-Border Dialogue v Českém Těšíně, který vedlo Centrum pro informovanou společnost. Matej pak projekt přenesl dál a rozvíjí ho. Cílem projektu je, aby domácnosti v obci dostaly varování a mohly se spojit s krizovým řízením i tehdy, když vypadne proud, mobilní síť a internet.</p>
+    <p><b>Kontakt:</b> <a href="mailto:founder@holdline.cz">founder@holdline.cz</a> · <a href="https://www.linkedin.com/in/petrikmatej" rel="noopener">LinkedIn</a> · <a href="https://threema.id/NU8HBND2" rel="noopener">Threema</a></p>
+  </div>
 </div>`,
 
 
