@@ -1,6 +1,6 @@
 # Holdline: Meshtastic E-Ink node, open hardware, off-grid, verifiable
 
-**Website:** https://matejpetrik007.github.io/Holdline/ · available in English, Czech and Polish
+**Website:** https://holdline.cz/ · available in English, Czech and Polish
 
 An open-hardware, solar-powered [Meshtastic](https://meshtastic.org) LoRa node for ESP32-S3 boards with E-Ink displays:
 
