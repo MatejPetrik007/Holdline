@@ -1,12 +1,12 @@
-import { CONFIG } from './config.js?v=14';
-import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=14';
-import { mountDemo } from './demo.js?v=14';
-import { mountLab, labStrings } from './lab.js?v=14';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=14';
-import { ROUTES, href, parseLocation, parseOldHash, detectLang, localizeLinks } from './routes.js?v=14';
-import en from './content/en.js?v=14';
-import cs from './content/cs.js?v=14';
-import pl from './content/pl.js?v=14';
+import { CONFIG } from './config.js?v=15';
+import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=15';
+import { mountDemo } from './demo.js?v=15';
+import { mountLab, labStrings } from './lab.js?v=15';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=15';
+import { ROUTES, href, parseLocation, parseOldHash, detectLang, localizeLinks } from './routes.js?v=15';
+import en from './content/en.js?v=15';
+import cs from './content/cs.js?v=15';
+import pl from './content/pl.js?v=15';
 
 const LANGS = { en, cs, pl };
 const $ = (s, el = document) => el.querySelector(s);
@@ -273,7 +273,7 @@ function paint(fromHash) {
   wireBoard();
   if (page === 'demo') unmounts.push(mountDemo($('#sim'), T.ui.demo));
   if (page === 'home') unmounts.push(mountEink(lang), mountMesh());
-  ({ verify: initVerify, releases: initReleases, faq: initFaq, form: initForms }[page] || (() => {}))();
+  ({ firmware: initVerify, releases: initReleases, faq: initFaq, form: initForms }[page] || (() => {}))();
   if (!(anchor && showAnchor(anchor)) && fromHash) window.scrollTo(0, 0);
   reveal(main);
 }
@@ -385,7 +385,7 @@ async function initReleases() {
       ${(r.notes?.[lang] || r.note) ? `<p class="small">${esc(r.notes?.[lang] || r.note)}</p>` : ''}
       <dl class="meta"><dt>${R.board}</dt><dd><code>${esc(r.board)}</code></dd><dt>${R.commit}</dt><dd><code>${esc(r.upstream_commit)}</code></dd><dt>${R.built}</dt><dd>${esc(fmtDate(r.built_at))}</dd><dt>${R.algs}</dt><dd>${esc((r.signature_algs || []).join(' + '))}</dd></dl>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${R.file}</th><th>${R.size}</th><th>SHA-256</th></tr></thead><tbody>${(r.files || []).map((f) => `<tr><td><a href="/${esc(r.path)}/${esc(f.name)}" download>${esc(f.name)}</a></td><td>${f.size.toLocaleString(LOCALE[lang])} B</td><td><code class="hash">${esc(f.sha256)}</code></td></tr>`).join('')}</tbody></table></div>
-      <p class="links"><a href="/${esc(r.path)}/manifest.json" download>manifest.json</a> · <a href="/${esc(r.path)}/manifest.sig" download>manifest.sig</a> · <a href="${href('verify', lang)}">${R.verify} →</a></p>
+      <p class="links"><a href="/${esc(r.path)}/manifest.json" download>manifest.json</a> · <a href="/${esc(r.path)}/manifest.sig" download>manifest.sig</a> · <a href="${href('firmware', lang, 'verify')}">${R.verify} →</a></p>
     </article>`).join('') || `<p>${R.none}</p>`;
   } catch {
     el.innerHTML = `<p>${T.ui.releases.none}</p>`;

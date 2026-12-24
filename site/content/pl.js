@@ -3,7 +3,7 @@ const DISCLAIMER = `<p><b>Zastrzeżenie:</b> to nieoficjalny, społecznościowy 
 export default {
   ui: {
     brand: 'Holdline',
-    nav: { home: 'Start', demo: 'Symulacja blackoutu', hardware: 'Sprzęt', build: 'Kompilacja', solar: 'Solar', lab: 'Laboratorium', openhw: 'Open hardware', access: 'Dostępność', form: 'Formularz', faq: 'Pytania i odpowiedzi', verify: 'Weryfikacja', security: 'Bezpieczeństwo', releases: 'Wydania', about: 'O projekcie' },
+    nav: { home: 'Start', demo: 'Symulacja blackoutu', hardware: 'Sprzęt', firmware: 'Firmware', solar: 'Solar', lab: 'Laboratorium', openhw: 'Open hardware', access: 'Dostępność', form: 'Formularz', faq: 'Pytania i odpowiedzi', security: 'Bezpieczeństwo', releases: 'Wydania', about: 'O projekcie' },
     up: 'sprawdź upstream',
     copy: 'KOPIUJ', copied: 'SKOPIOWANO',
     pinCols: ['Element', 'Sygnał', 'Pin ESP32-S3', 'Do czego służy'],
@@ -127,12 +127,12 @@ export default {
   <a class="card" href="#/access"><div class="feature-icon">⠿</div><span class="num">06</span><h3>Dostępny dla osób głuchych i niewidomych</h3><p>Zarejestruj się po dodatki takie jak klawiatura brajlowska lub haptyczna opaska na skórę. Są również open source, więc możesz je zbudować sam. →</p></a>
 </div>
 
-<div class="cta"><a class="btn accent" href="#/verify">Zweryfikuj plik firmware'u</a><a class="btn" href="#/build">Skompiluj firmware sam</a><a class="btn" href="#/solar#lab">Otwórz laboratorium: kalkulatory nadawania i fotowoltaiki →</a></div>
+<div class="cta"><a class="btn accent" href="#/firmware#verify">Zweryfikuj plik firmware'u</a><a class="btn" href="#/firmware#build">Skompiluj firmware sam</a><a class="btn" href="#/solar#lab">Otwórz laboratorium: kalkulatory nadawania i fotowoltaiki →</a></div>
 
 <div class="two">
   <div>
     <h2>Jak działa tu zaufanie</h2>
-    <p>Strona <a href="#/verify">Weryfikacja</a> sprawdza hash SHA-256 Twojego <code>.bin</code> względem manifestu i weryfikuje podpisy ML-DSA-65 oraz Ed25519 kluczem publicznym wydawcy, wszystko lokalnie w przeglądarce. Następnie porównujesz pokazany odcisk klucza z odciskiem opublikowanym drugim kanałem (repozytorium na GitHubie lub wydrukowana karta). Szczegóły na stronie <a href="#/security">Bezpieczeństwo</a>.</p>
+    <p>Strona <a href="#/firmware#verify">Firmware</a> sprawdza hash SHA-256 Twojego <code>.bin</code> względem manifestu i weryfikuje podpisy ML-DSA-65 oraz Ed25519 kluczem publicznym wydawcy, wszystko lokalnie w przeglądarce. Następnie porównujesz pokazany odcisk klucza z odciskiem opublikowanym drugim kanałem (repozytorium na GitHubie lub wydrukowana karta). Szczegóły na stronie <a href="#/security">Bezpieczeństwo</a>.</p>
     <p>Źródła prawdy upstream: <a href="https://github.com/meshtastic/firmware" rel="noopener">repozytorium firmware'u Meshtastic</a> i <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org</a>. Wszystko, co może się zmienić upstream (lista płytek, cele kompilacji, kroki wgrywania), jest oznaczone {{UP}}.</p>
   </div>
   <div>
@@ -188,7 +188,7 @@ export default {
 <div class="two">
   <div>
     <ul>
-      <li><b>Złożony węzeł</b> w szczelnej obudowie IP65: płytka, radio LoRa, ekran E-Ink, bateria, ładowarka i regulator, wszystko połączone, zlutowane, wgrane <a href="#/verify">zweryfikowanym firmware'em</a> i ustawione na region <code>EU_868</code> oraz kanał sieci.</li>
+      <li><b>Złożony węzeł</b> w szczelnej obudowie IP65: płytka, radio LoRa, ekran E-Ink, bateria, ładowarka i regulator, wszystko połączone, zlutowane, wgrane <a href="#/firmware#verify">zweryfikowanym firmware'em</a> i ustawione na region <code>EU_868</code> oraz kanał sieci.</li>
       <li><b>Antena</b> (przykręcana SMA).</li>
       <li><b>Panel słoneczny</b> z wtyczką, której nie da się włożyć odwrotnie.</li>
       <li><b>Uchwyt montażowy</b> i drukowana skrócona instrukcja (na życzenie w brajlu lub dużym drukiem).</li>
@@ -259,10 +259,25 @@ export default {
 <h2 id="selfhost">Zbuduję sam: daj znać</h2>
 <p>Chcesz zbudować własny węzeł lub dodatki? Daj znać w <a href="#/form#build">formularzu rejestracyjnym</a>, żeby w proponowanym modelu państwo nie wysyłało ci węzła i mogło zarezerwować dla ciebie zestawy części.</p>`,
 
-    build: `
-<p class="eyebrow">kompilacja</p>
-<h1>Skompiluj firmware sam</h1>
-<p class="lede">Kompilacja ze źródeł to najsilniejsza forma weryfikacji: sam kompilujesz dokładnie ten commit upstream i nie musisz ufać żadnej gotowej binarce. Nazwy środowisk, cele i kroki wgrywania zmieniają się upstream, dlatego konkretne wartości są oznaczone {{UP}}.</p>
+    firmware: `
+<p class="eyebrow">firmware</p>
+<h1>Zweryfikuj firmware albo skompiluj go sam</h1>
+<p class="lede">Masz pobrane gotowe wydanie? Sprawdź, czy nikt go nie zmienił. Nie chcesz ufać żadnej gotowej binarce? Skompiluj firmware ze źródeł według kroków poniżej.</p>
+<div class="toc"><a href="#/firmware#verify">Zweryfikuj plik firmware'u</a><a href="#/firmware#build">Skompiluj firmware sam</a></div>
+
+<h2 id="verify">Zweryfikuj build firmware'u</h2>
+<p>Upuść tutaj trzy pliki wydania. Wszystko sprawdzane jest lokalnie w przeglądarce za pomocą WebCrypto i dołączonej biblioteki postkwantowej. Żaden plik nie jest nigdzie wysyłany.</p>
+<p>Wydania są podpisane kryptografią postkwantową standaryzowaną przez NIST (<b>ML-DSA-65, FIPS 204</b>) oraz <b>Ed25519</b> jako hybrydowe zabezpieczenie. Ważny podpis oznacza, że wydanie naprawdę pochodzi od wydawcy tej strony. Dowodzi autentyczności, a <b>nie</b> zatwierdzenia przez rząd czy inny organ.</p>
+<div class="drops">
+  <label class="drop" data-kind="bin"><b>firmware.bin</b><span class="small">binarka, którą chcesz wgrać</span><span class="fname">upuść plik lub kliknij</span><input type="file" accept=".bin,application/octet-stream"></label>
+  <label class="drop" data-kind="manifest"><b>manifest.json</b><span class="small">zawiera hash pliku</span><span class="fname">upuść plik lub kliknij</span><input type="file" accept=".json,application/json"></label>
+  <label class="drop" data-kind="sig"><b>manifest.sig</b><span class="small">{ "ML-DSA-65": "…", "Ed25519": "…" }</span><span class="fname">upuść plik lub kliknij</span><input type="file"></label>
+</div>
+<div class="cta" style="margin-top:0"><button class="btn" id="v-demo" type="button">Wypróbuj na wydaniu demo</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">czekam na pliki: 0/3</span></div>
+<div id="v-result" aria-live="polite"></div>
+
+<h2 id="build">Skompiluj firmware sam</h2>
+<p>Kompilacja ze źródeł to najsilniejsza forma weryfikacji: sam kompilujesz dokładnie ten commit upstream i nie musisz ufać żadnej gotowej binarce. Nazwy środowisk, cele i kroki wgrywania zmieniają się upstream, dlatego konkretne wartości są oznaczone {{UP}}.</p>
 <ol class="steps">
   <li><h3>Zainstaluj PlatformIO</h3><p>System kompilacji używany przez firmware Meshtastic. Zainstaluj CLI (lub rozszerzenie VS Code) zgodnie z <a href="https://platformio.org" rel="noopener">platformio.org</a> {{UP}}.</p><pre><code>pip install platformio</code></pre></li>
   <li><h3>Sklonuj repozytorium firmware'u Meshtastic</h3><p>Zanotuj commit, z którego budujesz; porównaj go z <code>upstream_commit</code> w manifeście wydania.</p><pre><code>git clone https://github.com/meshtastic/firmware.git
@@ -271,9 +286,9 @@ git rev-parse HEAD   # musi zgadzać się z upstream_commit w manifeście</code>
   <li><h3>Wybierz środowisko dla swojej płytki</h3><p>Środowiska to sekcje <code>[env:…]</code> w <code>platformio.ini</code>. Dla płytki DIY najpierw skopiuj <code>variants/diy_s3_eink</code> z <a href="{{REPO}}">tego repo</a> do drzewa firmware'u. Dokładną nazwę <code>&lt;env-name&gt;</code> sprawdź {{UP}}.</p><pre><code>pio project config | grep "env:"   # lub przejrzyj platformio.ini</code></pre></li>
   <li><h3>Skompiluj</h3><pre><code>pio run -e &lt;env-name&gt;</code></pre></li>
   <li><h3>Wgraj</h3><p>Wgraj przez USB za pomocą PlatformIO albo użyj oficjalnego flashera webowego <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a> {{UP}}. <b>Najpierw podłącz antenę.</b></p><pre><code>pio run -e &lt;env-name&gt; --target upload</code></pre></li>
-  <li><h3>Zweryfikuj, co zbudowałeś lub pobrałeś</h3><p>Gotowy <code>.bin</code> sprawdź na stronie <a href="#/verify">Weryfikacja</a>. Jeśli kompilowałeś ze źródeł, porównaj hash swojej binarki z hashem w manifeście dla tego samego commita upstream.</p></li>
+  <li><h3>Zweryfikuj, co zbudowałeś lub pobrałeś</h3><p>Gotowy <code>.bin</code> sprawdź <a href="#/firmware#verify">na górze tej strony</a>. Jeśli kompilowałeś ze źródeł, porównaj hash swojej binarki z hashem w manifeście dla tego samego commita upstream.</p></li>
 </ol>
-<h2>Gdzie jest prawda</h2>
+<h3>Gdzie jest prawda</h3>
 <ul>
   <li>Kod źródłowy i środowiska: <a href="https://github.com/meshtastic/firmware" rel="noopener">github.com/meshtastic/firmware</a> {{UP}}</li>
   <li>Dokumentacja: <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org/docs</a> {{UP}}</li>
@@ -379,7 +394,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
     <ul>
       <li><b>Ostrzeżenia centralnego organu</b> (powódź, ewakuacja, schronienie, woda pitna, brak prądu, koniec zagrożenia…): nagrane wcześniej filmy, które tworzą Głusi rodzimi użytkownicy języka migowego razem z organizacjami Głuchych. Ostrzeżenie niesie kod szablonu; miejsce i czas są dodawane tekstem i alfabetem palcowym.</li>
       <li><b>Pozostałe wiadomości</b> zobaczysz jako duży, czytelny tekst. Maszynowe tłumaczenie dowolnego tekstu na język migowy nie jest jeszcze na tyle niezawodne, żeby używać go do ostrzeżeń.</li>
-      <li>Bibliotekę filmów centralny organ aktualizuje <a href="#/verify">podpisanym wydaniem</a>, tak jak firmware.</li>
+      <li>Bibliotekę filmów centralny organ aktualizuje <a href="#/firmware#verify">podpisanym wydaniem</a>, tak jak firmware.</li>
       <li>Język wybierasz w <a href="#/form#adapted">rejestracji</a>.</li>
     </ul>
   </div>
@@ -478,7 +493,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 <details class="qa"><summary>Czy muszę lutować?</summary><div><p><b>Nie.</b> Każdy węzeł przychodzi całkowicie złożony. Lutowanie jest tylko dla tych, którzy zdecydują się zbudować własny; dlatego schematy i pinout są publiczne. Jeśli chcesz, daj znać <a href="#/form#build">formularzem samodzielnej budowy</a>, żeby w proponowanym modelu państwo nie wysyłało ci węzła.</p></div></details>
 <details class="qa"><summary>Chcę zbudować własny. Jak go złożyć krok po kroku?</summary><div>
 <ol>
-  <li><b>Najpierw test na biurku.</b> Podłącz DevKitC przez USB, wgraj firmware (zob. <a href="#/build">Kompilacja</a>) i sprawdź, czy płytka startuje, zanim cokolwiek podłączysz.</li>
+  <li><b>Najpierw test na biurku.</b> Podłącz DevKitC przez USB, wgraj firmware (zob. <a href="#/firmware#build">Skompiluj firmware sam</a>) i sprawdź, czy płytka startuje, zanim cokolwiek podłączysz.</li>
   <li><b>Antena na moduł radiowy.</b> Zawsze podłącz antenę, zanim radio dostanie zasilanie. Nadawanie bez niej może zniszczyć SX1262.</li>
   <li><b>Podłącz radio</b> (SPI + BUSY, DIO1, RESET) według <a href="#/faq#wiring">schematu poniżej</a>. Krótkie przewody, poniżej 10 cm.</li>
   <li><b>Podłącz moduł e-paper</b> (SPI + DC, RST, BUSY). Dzieli 3V3 i GND.</li>
@@ -491,7 +506,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 <details class="qa"><summary>Jakiej częstotliwości używać w Polsce i Czechach?</summary><div><p>Pasmo EU 868 MHz, region <code>EU_868</code> w Meshtastic. Dostarczone węzły są już ustawione. Jeśli budujesz własny, kup wersję radia i anteny na 868 MHz. Inne kraje: sprawdź lokalne przepisy i listę regionów upstream {{UP}}.</p></div></details>
 <details class="qa"><summary>Ekran pozostaje pusty. Co teraz?</summary><div><p>Dostarczony węzeł: sprawdź wtyczkę panelu i pozwól baterii ładować się kilka godzin w świetle dziennym, potem zapytaj w <a href="#/faq#ask">pytaniach</a>. Własna budowa: sprawdź połączenia BUSY i RST, upewnij się, że model wyświetlacza w wariancie pasuje do twojego panelu (2,13″ i 2,9″ mają inne sterowniki), i zmierz 3,3 V na module. Na płytkach Heltec wyświetlacz jest zasilany przez Vext (GPIO45, LOW = wł.).</p></div></details>
 <details class="qa"><summary>Jak podłączyć węzeł do sieci?</summary><div><p>Dostarczone węzły są już podłączone. Własna budowa: ustaw region, potem użyj URL kanału opublikowanego w kanale tylko do odczytu. Krok po kroku: <a href="#/hardware#connect">Open hardware → Podłączenie</a>.</p></div></details>
-<details class="qa"><summary>Skąd mam wiedzieć, że firmware jest autentyczny?</summary><div><p>Użyj strony <a href="#/verify">Weryfikacja</a>: sprawdza hash SHA-256 i podpisy ML-DSA-65 + Ed25519 w przeglądarce, potem porównaj odcisk klucza z tym w README na GitHubie.</p></div></details>
+<details class="qa"><summary>Skąd mam wiedzieć, że firmware jest autentyczny?</summary><div><p>Użyj strony <a href="#/firmware#verify">Firmware</a>: sprawdza hash SHA-256 i podpisy ML-DSA-65 + Ed25519 w przeglądarce, potem porównaj odcisk klucza z tym w README na GitHubie.</p></div></details>
 <details class="qa"><summary>Czy mogę sam podłączyć klawiaturę brajlowską lub opaskę haptyczną?</summary><div><p>Tak. Oba dodatki to open hardware: klawiatura używa I²C na GPIO17/18, opaska haptyczna Pro modułu szeregowego na GPIO15/16. Zob. <a href="#/access#build">Dostępność → zbuduj sam</a>.</p></div></details>
 <details class="qa"><summary>Co robi mesh podczas blackoutu?</summary><div><p>Dalej dostarcza wiadomości, gdy stacje komórkowe milkną. Zobacz <a href="#/demo">symulację blackoutu</a>.</p></div></details>
 <details class="qa"><summary>Czy mogę tu czatować z innymi użytkownikami?</summary><div><p>Nie. Na tej stronie możesz pytać tylko centralny organ. Pytania i oficjalne odpowiedzi pojawiają się w kanale tylko do odczytu; między użytkownikami nie ma odpowiedzi ani komentarzy.</p></div></details>
@@ -531,30 +546,17 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 <p class="small">Pytania i oficjalne odpowiedzi, automatycznie tłumaczone. Nikt poza centralnym organem nie może tu pisać.</p>
 <div class="channel" id="channel"><p class="empty">…</p></div>`,
 
-    verify: `
-<p class="eyebrow">weryfikacja</p>
-<h1>Zweryfikuj build firmware'u</h1>
-<p class="lede">Upuść tutaj trzy pliki wydania. Wszystko sprawdzane jest lokalnie w przeglądarce za pomocą WebCrypto i dołączonej biblioteki postkwantowej. Żaden plik nie jest nigdzie wysyłany.</p>
-<p>Wydania są podpisane kryptografią postkwantową standaryzowaną przez NIST (<b>ML-DSA-65, FIPS 204</b>) oraz <b>Ed25519</b> jako hybrydowe zabezpieczenie. Ważny podpis oznacza, że wydanie naprawdę pochodzi od wydawcy tej strony. Dowodzi autentyczności, a <b>nie</b> zatwierdzenia przez rząd czy inny organ.</p>
-<div class="drops">
-  <label class="drop" data-kind="bin"><b>firmware.bin</b><span class="small">binarka, którą chcesz wgrać</span><span class="fname">upuść plik lub kliknij</span><input type="file" accept=".bin,application/octet-stream"></label>
-  <label class="drop" data-kind="manifest"><b>manifest.json</b><span class="small">zawiera hash pliku</span><span class="fname">upuść plik lub kliknij</span><input type="file" accept=".json,application/json"></label>
-  <label class="drop" data-kind="sig"><b>manifest.sig</b><span class="small">{ "ML-DSA-65": "…", "Ed25519": "…" }</span><span class="fname">upuść plik lub kliknij</span><input type="file"></label>
-</div>
-<div class="cta" style="margin-top:0"><button class="btn" id="v-demo" type="button">Wypróbuj na wydaniu demo</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">czekam na pliki: 0/3</span></div>
-<div id="v-result" aria-live="polite"></div>`,
-
     security: `
 <p class="eyebrow">model bezpieczeństwa</p>
 <h1>Co naprawdę chronią hash i podpisy</h1>
 <h2>Hash a podpis, prostymi słowami</h2>
-<p><b>Hash SHA-256</b> to odcisk pliku. Jeśli w firmwarze zmieni się choćby jeden bit, hash zmienia się całkowicie. Manifest zawiera oczekiwany hash, więc strona <a href="#/verify">Weryfikacja</a> powie Ci, czy Twój <code>.bin</code> jest bit w bit plikiem zbudowanym przez wydawcę. Sam hash nie powie jednak, <i>kto</i> go zbudował.</p>
-<p><b>Podpis</b> to kryptograficzna pieczęć wydawcy na manifeście. Jeśli ktoś zmieni manifest lub podmieni firmware, podpis przestanie się zgadzać. Strona Weryfikacja sprawdza go względem klucza wydawcy dołączonego do strony jako <code>pubkey.json</code>.</p>
+<p><b>Hash SHA-256</b> to odcisk pliku. Jeśli w firmwarze zmieni się choćby jeden bit, hash zmienia się całkowicie. Manifest zawiera oczekiwany hash, więc strona <a href="#/firmware#verify">Firmware</a> powie Ci, czy Twój <code>.bin</code> jest bit w bit plikiem zbudowanym przez wydawcę. Sam hash nie powie jednak, <i>kto</i> go zbudował.</p>
+<p><b>Podpis</b> to kryptograficzna pieczęć wydawcy na manifeście. Jeśli ktoś zmieni manifest lub podmieni firmware, podpis przestanie się zgadzać. Strona Firmware sprawdza go względem klucza wydawcy dołączonego do strony jako <code>pubkey.json</code>.</p>
 <h2>Dlaczego postkwantowo</h2>
 <p>Dzisiejsze podpisy (np. Ed25519) opierają się na matematyce, którą przyszłe duże komputery kwantowe mogłyby złamać. ML-DSA (FIPS 204) jest standaryzowany przez NIST i zaprojektowany tak, by oprzeć się atakującemu z komputerem kwantowym. Ed25519 pozostaje obok jako hybrydowe zabezpieczenie.</p>
 <div class="callout"><p>Ważny podpis dowodzi, że wydanie opublikował posiadacz klucza prywatnego tej strony. <b>Nie</b> jest to zatwierdzenie przez rząd, regulatora ani inny organ i nie poświadcza, że firmware jest bezpieczny, legalny w Twoim kraju czy wolny od błędów.</p></div>
 <h2>Zaufanie do samego klucza publicznego</h2>
-<p>Podpis jest tyle wart, co klucz, którym go sprawdzasz. Strona Weryfikacja pokazuje odcisk SHA-256 każdego klucza wydawcy. Porównaj go z odciskiem opublikowanym drugim kanałem, np. w README na GitHubie lub na wydrukowanej karcie przekazanej osobiście. Jeśli się różnią, nie ufaj żadnemu PASS.</p>
+<p>Podpis jest tyle wart, co klucz, którym go sprawdzasz. Strona Firmware pokazuje odcisk SHA-256 każdego klucza wydawcy. Porównaj go z odciskiem opublikowanym drugim kanałem, np. w README na GitHubie lub na wydrukowanej karcie przekazanej osobiście. Jeśli się różnią, nie ufaj żadnemu PASS.</p>
 <h2>Czego podpisywanie firmware'u NIE chroni</h2>
 <ul>
   <li><b>Szyfrowanie wiadomości to osobna sprawa.</b> Ruch w sieci szyfruje Meshtastic własnym mechanizmem dla każdego kanału; zob. <a href="https://meshtastic.org/docs/overview/encryption/" rel="noopener">oficjalną dokumentację</a> {{UP}}.</li>
@@ -573,7 +575,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
     releases: `
 <p class="eyebrow">wydania</p>
 <h1>Wydania</h1>
-<p class="lede">Generowane z <code>releases.json</code>. Każde wydanie ma <code>firmware.bin</code>, <code>manifest.json</code> i <code>manifest.sig</code>, które sprawdzisz na stronie <a href="#/verify">Weryfikacja</a>.</p>
+<p class="lede">Generowane z <code>releases.json</code>. Każde wydanie ma <code>firmware.bin</code>, <code>manifest.json</code> i <code>manifest.sig</code>, które sprawdzisz na stronie <a href="#/firmware#verify">Firmware</a>.</p>
 <div id="rel-list" class="grid" style="grid-template-columns:1fr"><p>…</p></div>`,
   },
 };
