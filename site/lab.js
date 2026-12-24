@@ -33,7 +33,11 @@ const dataFields = (len) => 2 + 2 + 1 + (len < 128 ? 1 : 2); // portnum, bitfiel
 // Approximate monthly peak-sun-hours at ~49.7° N (Cieszyn / Český Těšín), optimal tilt; day length in hours.
 const PSH = [1.3, 2.1, 3.0, 4.0, 4.4, 4.6, 4.7, 4.3, 3.4, 2.4, 1.4, 1.0];
 const DAYLEN = [8.3, 9.9, 11.8, 13.7, 15.3, 16.1, 15.7, 14.3, 12.4, 10.4, 8.7, 7.9];
-const LOSS = 0.7, CELL_WH = 3 * 3.7, V = 3.7;
+const LOSS = 0.7, V = 3.7;
+// Slider stops for the solar calculator; the number fields accept anything in between.
+const PANEL_W = [1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 40, 50, 60, 80, 100, 150, 200, 300, 400];
+const BATT_MAH = [1000, 2000, 3000, 5000, 6000, 10000, 15000, 20000, 30000, 50000, 75000, 100000, 150000, 200000];
+const nearest = (list, v) => list.reduce((b, x, i) => (Math.abs(x - v) < Math.abs(list[b] - v) ? i : b), 0);
 
 function rng(seed) {
   return () => {
@@ -64,11 +68,12 @@ const STR = {
     chirpAxis: ['frequency ±{bw} kHz', 'time · {ms} shown'], chirpParts: ['preamble', 'sync', 'data'],
     pktNote: 'Semtech SX126x time-on-air formula, explicit header, CRC on, 16-symbol preamble as Meshtastic uses. Header sizes are approximate. Link budget = +27 dBm (EU868 limit, 500 mW) minus receiver sensitivity for that bandwidth and spreading factor; antenna height, cables and terrain decide the real range.',
     sol: 'Solar autonomy',
-    panel: 'Solar panel', cells: '18650 cells (3000 mAh)', load: 'Node profile', month: 'Month',
+    panel: 'Solar panel (W)', cells: 'Battery (mAh at 3.7 V)', load: 'Node profile', custom: 'Own value', draw: 'Average draw (mA)',
+    high: 'At full sun this panel gives about {a} A, more than half the battery capacity per hour. Use a charge controller that limits the current to what the battery allows.', month: 'Month',
     loads: [['Client, power saving', 12], ['Client, screen + Bluetooth', 30], ['Rooftop router', 55]],
     sstats: ['Harvest per day', 'Use per day', 'Battery', 'Days with no sun'], balance: ['surplus', 'deficit'],
     year: 'Energy across a year', yearLegend: ['harvest per day', 'node use'],
-    sim: 'Two weeks of {m} weather', reroll: 'New weather', simOk: 'The battery never ran empty.', simBad: 'The node was off for {h} hours. Add panel watts or a cell.',
+    sim: 'Two weeks of {m} weather', reroll: 'New weather', simOk: 'The battery never ran empty.', simBad: 'The node was off for {h} hours. Add panel watts or battery capacity.',
     simLegend: ['battery charge', 'night'],
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     solNote: 'Sun-hours are rough monthly averages for about 49.7° N with 30 % system losses (charger, cell, dust, angle). Weather is randomised around the monthly average. Plan with these, then measure your own node with a USB power meter.',
@@ -91,11 +96,12 @@ const STR = {
     chirpAxis: ['frekvence ±{bw} kHz', 'čas · zobrazeno {ms}'], chirpParts: ['preambule', 'sync', 'data'],
     pktNote: 'Vzorec Semtech SX126x pro vysílací čas, explicitní hlavička, CRC zapnuto, 16symbolová preambule jako v Meshtasticu. Velikosti hlaviček jsou přibližné. Linková rezerva = +27 dBm (limit EU868, 500 mW) minus citlivost přijímače pro danou šířku pásma a spreading factor; skutečný dosah určí výška antény, kabely a terén.',
     sol: 'Solární výdrž',
-    panel: 'Solární panel', cells: 'Články 18650 (3000 mAh)', load: 'Profil uzlu', month: 'Měsíc',
+    panel: 'Solární panel (W)', cells: 'Baterie (mAh při 3,7 V)', load: 'Profil uzlu', custom: 'Vlastní hodnota', draw: 'Průměrný odběr (mA)',
+    high: 'Na plném slunci dá tento panel asi {a} A, tedy víc než polovinu kapacity baterie za hodinu. Použijte regulátor nabíjení, který proud omezí na hodnotu povolenou pro baterii.', month: 'Měsíc',
     loads: [['Klient, úsporný režim', 12], ['Klient, displej + Bluetooth', 30], ['Střešní router', 55]],
     sstats: ['Zisk za den', 'Spotřeba za den', 'Baterie', 'Dní bez slunce'], balance: ['přebytek', 'deficit'],
     year: 'Energie během roku', yearLegend: ['zisk za den', 'spotřeba uzlu'],
-    sim: 'Dva týdny počasí: {m}', reroll: 'Jiné počasí', simOk: 'Baterie se nikdy nevybila.', simBad: 'Uzel byl {h} hodin vypnutý. Přidejte watty panelu nebo článek.',
+    sim: 'Dva týdny počasí: {m}', reroll: 'Jiné počasí', simOk: 'Baterie se nikdy nevybila.', simBad: 'Uzel byl {h} hodin vypnutý. Přidejte výkon panelu nebo kapacitu baterie.',
     simLegend: ['nabití baterie', 'noc'],
     months: ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'],
     solNote: 'Sluneční hodiny jsou hrubé měsíční průměry pro zhruba 49,7° s. š. se ztrátami systému 30 % (nabíječka, článek, prach, úhel). Počasí je náhodné kolem měsíčního průměru. Plánujte podle toho a pak změřte svůj uzel USB měřičem.',
@@ -118,11 +124,12 @@ const STR = {
     chirpAxis: ['częstotliwość ±{bw} kHz', 'czas · pokazano {ms}'], chirpParts: ['preambuła', 'sync', 'dane'],
     pktNote: 'Wzór Semtech SX126x na czas nadawania, jawny nagłówek, CRC włączone, 16-symbolowa preambuła jak w Meshtasticu. Rozmiary nagłówków są przybliżone. Budżet łącza = +27 dBm (limit EU868, 500 mW) minus czułość odbiornika dla danej szerokości pasma i spreading factor; rzeczywisty zasięg zależy od wysokości anteny, kabli i terenu.',
     sol: 'Autonomia solarna',
-    panel: 'Panel słoneczny', cells: 'Ogniwa 18650 (3000 mAh)', load: 'Profil węzła', month: 'Miesiąc',
+    panel: 'Panel słoneczny (W)', cells: 'Bateria (mAh przy 3,7 V)', load: 'Profil węzła', custom: 'Własna wartość', draw: 'Średni pobór (mA)',
+    high: 'W pełnym słońcu ten panel daje około {a} A, czyli ponad połowę pojemności baterii na godzinę. Użyj regulatora ładowania, który ograniczy prąd do wartości dopuszczalnej dla baterii.', month: 'Miesiąc',
     loads: [['Klient, oszczędzanie energii', 12], ['Klient, ekran + Bluetooth', 30], ['Router na dachu', 55]],
     sstats: ['Uzysk na dzień', 'Zużycie na dzień', 'Akumulator', 'Dni bez słońca'], balance: ['nadwyżka', 'deficyt'],
     year: 'Energia w ciągu roku', yearLegend: ['uzysk na dzień', 'zużycie węzła'],
-    sim: 'Dwa tygodnie pogody: {m}', reroll: 'Nowa pogoda', simOk: 'Akumulator ani razu się nie rozładował.', simBad: 'Węzeł był wyłączony przez {h} godzin. Dodaj waty panelu lub ogniwo.',
+    sim: 'Dwa tygodnie pogody: {m}', reroll: 'Nowa pogoda', simOk: 'Akumulator ani razu się nie rozładował.', simBad: 'Węzeł był wyłączony przez {h} godzin. Dodaj moc panelu lub pojemność baterii.',
     simLegend: ['naładowanie akumulatora', 'noc'],
     months: ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'],
     solNote: 'Godziny słoneczne to przybliżone średnie miesięczne dla ok. 49,7° N przy 30 % strat systemu (ładowarka, ogniwo, kurz, kąt). Pogoda jest losowana wokół średniej miesięcznej. Planuj z tymi liczbami, potem zmierz własny węzeł miernikiem USB.',
@@ -165,12 +172,14 @@ export function mountLab(root, lang) {
 <h2 id="solar-lab">${S.sol}</h2>
 <div class="lab card">
   <div class="lab-in lab-in4">
-    <label class="lab-field"><span>${S.panel} <b id="s-panel-v"></b></span><input type="range" id="s-panel" min="1" max="10" step="0.5" value="3"></label>
-    <label class="lab-field"><span>${S.cells} <b id="s-cells-v"></b></span><input type="range" id="s-cells" min="1" max="4" step="1" value="1"></label>
-    <label class="lab-field"><span>${S.load}</span><select id="s-load">${S.loads.map(([n, ma], i) => `<option value="${i}" ${i === 1 ? 'selected' : ''}>${n} · ${ma} mA</option>`).join('')}</select></label>
+    <label class="lab-field"><span>${S.panel}</span><input type="number" id="s-panel" min="0.5" max="1000" step="any" value="3" inputmode="decimal"><input type="range" id="s-panel-r" min="0" max="${PANEL_W.length - 1}" step="1" value="${PANEL_W.indexOf(3)}" aria-label="${esc(S.panel)}"></label>
+    <label class="lab-field"><span>${S.cells}</span><input type="number" id="s-cells" min="100" max="1000000" step="any" value="3000" inputmode="numeric"><input type="range" id="s-cells-r" min="0" max="${BATT_MAH.length - 1}" step="1" value="${BATT_MAH.indexOf(3000)}" aria-label="${esc(S.cells)}"></label>
+    <label class="lab-field"><span>${S.load}</span><select id="s-load">${S.loads.map(([n, ma], i) => `<option value="${i}" ${i === 1 ? 'selected' : ''}>${n} · ${ma} mA</option>`).join('')}<option value="own">${S.custom}</option></select></label>
+    <label class="lab-field" id="s-ma-f" hidden><span>${S.draw}</span><input type="number" id="s-ma" min="0.1" max="5000" step="any" value="30" inputmode="decimal"></label>
     <label class="lab-field"><span>${S.month}</span><select id="s-month">${S.months.map((m, i) => `<option value="${i}" ${i === thisMonth ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
   </div>
   <div class="lab-stats" id="s-stats"></div>
+  <p class="lab-flood" id="s-high" hidden></p>
   <h3>${S.year}</h3>
   <svg id="s-year" class="solar-year" viewBox="0 0 720 200" role="img" aria-label="${esc(S.year)}"></svg>
   <div class="sim-head"><h3 id="s-simtitle"></h3><button type="button" class="btn" id="s-reroll">↻ ${S.reroll}</button></div>
@@ -278,14 +287,19 @@ export function mountLab(root, lang) {
 
   // ----- solar -----
   let seed = 7;
+  const last = { '#s-panel': 3, '#s-cells': 3000, '#s-ma': 30 };
   function updateSolar() {
-    const W = +$('#s-panel').value, cells = +$('#s-cells').value, li = +$('#s-load').value, m = +$('#s-month').value;
-    const ma = S.loads[li][1];
+    // An empty or out-of-range field keeps the last valid value until it is corrected.
+    const num = (id) => { const el = $(id); const v = el.valueAsNumber; const ok = v >= +el.min && v <= +el.max; el.setAttribute('aria-invalid', String(!ok)); return ok ? (last[id] = v) : last[id]; };
+    const W = num('#s-panel'), mah = num('#s-cells'), li = $('#s-load').value, m = +$('#s-month').value;
+    $('#s-ma-f').hidden = li !== 'own';
+    const ma = li === 'own' ? num('#s-ma') : S.loads[li][1];
     const use = (ma / 1000) * V * 24;
-    const cap = cells * CELL_WH;
+    const cap = (mah / 1000) * V;
     const harvest = (mm) => W * PSH[mm] * LOSS;
-    $('#s-panel-v').textContent = `${W} W`;
-    $('#s-cells-v').textContent = `× ${cells}`;
+    const amps = W / V, high = $('#s-high');
+    high.hidden = amps <= mah / 2000;
+    high.textContent = f(S.high, { a: amps.toLocaleString(lang, { maximumFractionDigits: 1 }) });
     const hv = harvest(m), bal = hv - use;
     $('#s-stats').innerHTML =
       stat(`${hv.toFixed(1)} Wh`, S.sstats[0], `${W} W × ${PSH[m]} h × ${LOSS}`, bal >= 0 ? 'good' : 'warn') +
@@ -352,7 +366,12 @@ export function mountLab(root, lang) {
   msg.addEventListener('input', updatePacket);
   presetSel.addEventListener('change', updatePacket);
   relays.addEventListener('input', updatePacket);
-  ['#s-panel', '#s-cells', '#s-load', '#s-month'].forEach((s) => $(s).addEventListener('input', updateSolar));
+  for (const [id, list] of [['#s-panel', PANEL_W], ['#s-cells', BATT_MAH]]) {
+    const field = $(id), range = $(`${id}-r`);
+    range.addEventListener('input', () => { field.value = list[range.value]; updateSolar(); });
+    field.addEventListener('input', () => { if (field.valueAsNumber) range.value = nearest(list, field.valueAsNumber); });
+  }
+  ['#s-panel', '#s-cells', '#s-ma', '#s-load', '#s-month'].forEach((s) => $(s).addEventListener('input', updateSolar));
   updatePacket();
   updateSolar();
   return () => cancelAnimationFrame(raf);

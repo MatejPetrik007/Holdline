@@ -76,9 +76,10 @@ export default {
       compare: 'Porovnej otisky klíčů výše s otisky zveřejněnými druhým kanálem (README na GitHubu nebo tištěná kartička). Pokud se liší, výsledku PASS nevěř.',
     },
     releases: { testOnly: '<b>Zatím jen testovací a ukázková vydání.</b> Nejsou vyzkoušená na hardwaru a nejsou určená k nasazení.', board: 'Deska', commit: 'Upstream commit', built: 'Sestaveno', algs: 'Podpisové algoritmy', file: 'Soubor', size: 'Velikost', verify: 'Ověřit toto vydání', none: 'Zatím žádná vydání.' },
-    ask: { tooShort: 'Napiš prosím trochu víc (alespoň 10 znaků).', opened: 'V nové záložce se otevřel formulář na GitHubu. Odešli ho tam; otázka se přeloží a objeví v kanálu níže.' },
+    ask: { place: { cz: ['Kraj', 'Okres', 'Obec'], pl: ['Vojvodství (województwo)', 'Okres (powiat)', 'Obec (gmina)'], pick: 'Vyber…', failed: 'Seznam obcí se nepodařilo načíst. Obnov stránku, nebo zvol obecný dotaz.' }, tooShort: 'Napiš prosím trochu víc (alespoň 10 znaků).', opened: 'V nové záložce se otevřel formulář na GitHubu. Odešli ho tam; otázka se přeloží a objeví v kanálu níže.' },
     channel: { answered: 'zodpovězeno', pending: 'čeká na odpověď', authority: 'Krizový štáb', translatedFrom: 'přeloženo z', empty: 'Zatím nejsou zveřejněné žádné otázky. Zeptej se jako první.' },
     form: {
+      techContact: 'Aby s tebou technik mohl domluvit termín, vyber způsob kontaktu.',
       sent: 'Otevřela se tvoje e-mailová aplikace s vyplněnou registrací. Stiskni tam Odeslat a registrace dorazí krizovému štábu.',
       noInbox: '<b>Registrační schránka zatím není nastavená.</b> Tvoje odpovědi jsou níže (a pokud to prohlížeč dovolí, i ve schránce). Uschovej si je; odeslat je můžeš, jakmile bude adresa zveřejněna v kanálu.',
       copied: 'Zkopírováno do schránky.',
@@ -223,7 +224,7 @@ export default {
 <p class="eyebrow">open hardware</p>
 <h1>Dojde složený. Otevřený, takže si ho můžeš postavit sám.</h1>
 <p class="lede">V navrhovaném modelu by každá domácnost dostala uzel od státu <b>kompletně složený, nahraný a otestovaný</b>. Nic nemusíš pájet. Schémata, zapojení pinů a seznam dílů jsou otevřené, aby si ho kdokoli, kdo chce, mohl postavit, opravit nebo vylepšit doma.</p>
-<div class="toc"><a href="#/hardware#box">Co dorazí</a><a href="#/hardware#paths">Tři cesty k uzlu</a><a href="#/hardware#boards">Podporované desky</a><a href="#/hardware#pins">Který pin kam</a><a href="#/hardware#bom">Díly a kde koupit</a><a href="#/hardware#connect">Připojení vlastního uzlu</a><a href="#/hardware#sign">Znakový jazyk: díly</a><a href="#/form#build">Postavím si sám: dej vědět</a></div>
+<div class="toc"><a href="#/hardware#box">Co dorazí</a><a href="#/hardware#paths">Tři cesty k uzlu</a><a href="#/hardware#boards">Podporované desky</a><a href="#/hardware#heltec-pins">Pinout desky Heltec</a><a href="#/hardware#pins">Pinout DIY sestavy</a><a href="#/hardware#bom">Díly a kde koupit</a><a href="#/hardware#connect">Připojení vlastního uzlu</a><a href="#/hardware#sign">Znakový jazyk: díly</a><a href="#/form#build">Postavím si sám: dej vědět</a></div>
 
 <h2 id="box">Co dorazí v krabici</h2>
 <div class="two">
@@ -247,7 +248,7 @@ export default {
 <div class="grid">
   <div class="card"><span class="num">A · VÝCHOZÍ</span><h3>Dojde složený</h3><p>Nemusíš nic dělat: každá registrovaná adresa dostane složený uzel automaticky. Pájení není nikdy potřeba. Termíny doručení zveřejňujeme v <a href="#/faq#channel">kanálu jen pro čtení</a>.</p></div>
   <a class="card" href="#/form#build"><span class="num">B · VOLITELNĚ</span><h3>Postav si ho sám</h3><p>Chceš si ho zapájet sám? Dej nám vědět formulářem níže, aby ti ho v navrhovaném modelu stát neposílal. Sady dílů jsou ve společném nákupu. →</p></a>
-  <a class="card" href="#/access"><span class="num">C</span><h3>Neslyšící, nevidomí, hluchoslepí</h3><p>Dojde složený s doplňky, které ti sedí. Hluchoslepí ho dostanou osobně i s nastavením. →</p></a>
+  <a class="card" href="#/access"><span class="num">C</span><h3>Neslyšící, nevidomí, hluchoslepí</h3><p>Dojde složený s doplňky, které ti sedí. Když potřebuješ, zaškrtneš si doručení a nastavení technikem. →</p></a>
 </div>
 
 <h2 id="boards">Desky ESP32-S3 s E-Ink displejem</h2>
@@ -263,7 +264,7 @@ export default {
 <tr><td><b>DIY: ESP32-S3-DevKitC-1 + SX1262 + e-paper</b></td><td><code>diy-s3-eink</code> (toto repo)</td><td>2,13″ / 2,9″ SPI</td><td>modul SX1262</td><td>open hardware · <a href="#/hardware#pins">návod</a></td></tr>
 </tbody></table></div>
 
-<h3 id="heltec-pins">Heltec Wireless Paper: který pin je k čemu</h3>
+<h3 id="heltec-pins">Heltec Wireless Paper: pinout</h3>
 <p>Vše je už zapojené na desce. Mapa pomáhá při ladění, připojení doplňků a čtení variant souboru. Zdroj: <code>variants/heltec_wireless_paper/variant.h</code> ({{UP}}).</p>
 {{PINS_HELTEC}}
 <p class="small">Volné GPIO pro doplňky (Braillova klávesnice, haptický pásek) závisí na revizi desky. Před připojením čehokoli zkontroluj potisk konektoru na desce a variant soubor.</p>
@@ -275,10 +276,13 @@ export default {
   <li>Porovnej s <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">oficiální dokumentací hardwaru</a> (podporovaná zařízení a regionální frekvence).</li>
 </ol>
 
-<h2 id="pins">Který pin kam</h2>
+<h2 id="pins">Pinout DIY sestavy (ESP32-S3-DevKitC-1)</h2>
 <p>Potřebuješ jen, když si uzel stavíš nebo opravuješ sám. Dodané uzly jsou zapojené přesně takhle.</p>
+<p>ESP32-S3-DevKitC-1 k modulu SX1262 a SPI e-paper modulu. Čísla GPIO odpovídají rozložení Heltec Wireless Paper, takže varianta zůstává povědomá. Odpovídající definice pro firmware je v repu v <code>variants/diy_s3_eink/variant.h</code>.</p>
 {{BOARD}}
-<p>Celé tabulky: <a href="#/faq#wiring">Otázky a odpovědi → zapojení</a> · Heltec Wireless Paper (deska v dodaném uzlu): <a href="#/hardware#heltec-pins">Hardware → piny</a>.</p>
+{{PINS_DIY}}
+<div class="callout warn"><p><b>Než zapneš napájení:</b> anténa připojená · rádio i displej na <b>3,3 V</b>, nikdy 5 V · zkontroluj společnou zem GND · nenapájej pin 3V3 z regulátoru, když je zapojené USB, pokud deska nemá ochranu (při nahrávání odpoj baterii).</p></div>
+<p>Zapojení napájení: <a href="#/solar#power">Solár → napájecí řetězec</a>.</p>
 
 <h2 id="bom">Díly a kde je koupit</h2>
 {{BOM}}
@@ -342,26 +346,26 @@ git rev-parse HEAD   # musí odpovídat upstream_commit v manifestu</code></pre>
 
     solar: `
 <p class="eyebrow">napájení mimo síť</p>
-<h1>Dnešní solární panely utáhnou uzel úplně mimo síť</h1>
+<h1>Solární panely utáhnou uzel mimo síť</h1>
 <p class="lede">Mesh uzel potřebuje velmi málo energie. Moderní monokrystalické panely jsou účinné, levné a i pod mraky dávají použitelný výkon. Malý panel a jeden Li-ion článek udrží uzel v chodu ve dne i v noci bez jakéhokoli připojení k elektrické síti.</p>
 
 <div class="grid">
   <div class="card"><div class="feature-icon">⚡</div><h3>Nepatrná spotřeba</h3><p>Uzel ESP32-S3 + SX1262 většinu času spí nebo poslouchá. E-Ink odebírá proud jen při změně obrazu. Typický průměr je pár desítek miliampér, s úsporným režimem často méně.</p></div>
   <div class="card"><div class="feature-icon">☀</div><h3>Účinné panely</h3><p>Dnešní mono panely přemění zhruba 20 % slunečního světla. I panel 2 W o velikosti dlaně vyrobí za průměrný den víc energie, než uzel spotřebuje.</p></div>
-  <div class="card"><div class="feature-icon">🔋</div><h3>Baterie jako zásobník</h3><p>Jeden článek 18650 (≈ 11 Wh) pokryje několik dní bez slunce. Na zimu nebo pro routery přidej druhý článek paralelně.</p></div>
+  <div class="card"><div class="feature-icon">🔋</div><h3>Baterie</h3><p>Jeden článek 18650 (≈ 11 Wh) pokryje několik dní bez slunce. Na zimu nebo pro routery přidej druhý článek paralelně.</p></div>
 </div>
 
-<h2>Příklad dimenzování (odhad, změř si svůj uzel)</h2>
+<h2>Teoretický odhad dle datasheetu</h2>
 <div class="math">Průměr uzlu: 30 mA × 3,7 V ≈ 0,11 W → ≈ 2,7 Wh za den<br>
 Baterie: 1 × 18650, 3000 mAh × 3,7 V ≈ 11 Wh → ≈ 4 dny úplně bez slunce<br>
 Léto, panel 2 W: 2 W × 3 sluneční hodiny × 0,7 ztráty ≈ 4,2 Wh za den ✓<br>
 Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓</div>
-<div class="callout"><p><b>Zkuste vlastní čísla:</b> <a href="#/solar#solar-lab">solární kalkulačka v laboratoři</a> navrhne panel a baterii pro libovolný měsíc a nasimuluje dva týdny počasí.</p></div>
-<p class="small">Čísla jsou hrubé plánovací hodnoty, ne měření konkrétní desky. Skutečná spotřeba závisí na roli (klient nebo router), překreslování displeje, Bluetooth, GPS a vysílacím výkonu. Před dimenzováním změř spotřebu USB měřákem.</p>
+<div class="callout"><p><b>Zadejte údaje přímo z vaší jednotky:</b> do <a href="#/solar#solar-lab">solární kalkulačky</a> napište výkon panelu, kapacitu baterie a odběr. Spočítá výdrž pro libovolný měsíc a nasimuluje dva týdny počasí.</p></div>
+<p class="small">Kapacita článku a výkon panelu jsou jmenovité hodnoty, průměrný odběr a sluneční hodiny jsou odhad, ne měření konkrétní desky. Skutečná spotřeba závisí na roli (klient nebo router), překreslování displeje, Bluetooth, GPS a vysílacím výkonu. Před dimenzováním změř spotřebu USB měřákem.</p>
 
-<h2>Napájecí řetězec</h2>
+<h2 id="power">Napájecí řetězec</h2>
 {{POWER_CHAIN}}
-<p>Kompletní zapojení s čísly pinů: <a href="#/faq#wiring">Otázky a odpovědi → který pin kam</a>.</p>
+<p>Kompletní zapojení s čísly pinů: <a href="#/hardware#pins">Hardware → pinout DIY sestavy</a>.</p>
 
 <h2>Praktické tipy</h2>
 <ul>
@@ -375,31 +379,32 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
     access: `
 <p class="eyebrow">přístupnost</p>
 <h1>Mesh zprávy pro neslyšící, nevidomé a hluchoslepé</h1>
-<p class="lede">Každý uzel dorazí složený. Pokud jsi neslyšící, nevidomý nebo hluchoslepý, navrhovaný model počítá s tím, že ho stát dodá s doplňky, které ti sedí, nastavené a otestované. Hluchoslepí lidé ho dostanou <b>osobně</b> od instruktora, který komunikuje tak jako oni.</p>
+<p class="lede">Každý uzel dorazí složený. Pokud jsi neslyšící, nevidomý nebo hluchoslepý, navrhovaný model počítá s tím, že ho stát dodá s doplňky, které ti sedí, nastavené a otestované. Když potřebuješ pomoc, zaškrtni ve formuláři <b>doručení technikem</b>: uzel přiveze a nastaví ho s tebou.</p>
 <div class="toc"><a href="#/access#who">Kdo dostane co</a><a href="#/access#deafblind">Jak to funguje pro hluchoslepé</a><a href="#/access#build">Haptický náramek Pro: postav si sám</a><a href="#/access#sign">Zprávy ve znakovém jazyce</a><a href="#/access#compute">Jaký počítač nebo GPU</a><a href="#/form#adapted">Registrace</a></div>
 
 <h2 id="who">Kdo dostane co</h2>
 <div class="grid">
   <div class="card"><div class="feature-icon">⠿</div><h3>Nevidomí a slabozrací</h3>
     <ul><li><b>Braillova klávesnice</b> (6- nebo 8bodová, akordová), která píše přímo do uzlu.</li><li>Zprávy čte nahlas odečítač obrazovky v telefonu přes aplikaci Meshtastic ({{UP_DOCS}}).</li><li>Hmatové značky na krabičce a tlačítkách; rychlý návod v Braillově písmu a jako audio.</li></ul>
-    <p class="small">Doručení: kurýr, a pokud chceš, provedení po telefonu.</p></div>
+    <p class="small">Doručení: kurýr. V případě potřeby technik, <a href="#/form#technician">zaškrtni ve formuláři</a>.</p></div>
   <div class="card"><div class="feature-icon">≋</div><h3>Neslyšící a nedoslýchaví</h3>
     <ul><li><b>Haptický náramek Pro</b>, v navrhovaném modelu od státu: 8 motorků kolem zápěstí.</li><li>Přímo v náramku rozpozná důležité zvuky (siréna, požární hlásič, zvonek, klepání, tvoje jméno) a každému dá vlastní vibrační vzor.</li><li>Zprávy z mesh zavibrují a objeví se na E-Ink displeji.</li><li>Volitelný <b>poslechový hub</b>: živé titulky řeči v místnosti na E-Ink a v telefonu.</li><li><b>Znakový displej</b> k hubu: zprávy a varování v českém nebo polském znakovém jazyce. <a href="#/access#sign">Jak to funguje →</a></li></ul>
-    <p class="small">Doručení: kurýr, s videem nastavení v českém znakovém jazyce a textem.</p></div>
+    <p class="small">Doručení: kurýr, s videem nastavení v českém znakovém jazyce a textem. V případě potřeby technik, <a href="#/form#technician">zaškrtni ve formuláři</a>.</p></div>
   <div class="card"><div class="feature-icon">✋</div><h3>Hluchoslepí</h3>
     <ul><li><b>Haptický náramek Pro v Braillově rozložení</b>: 6 motorků na předloktí tvoří jeden Braillův znak, další 2 hlásí mezeru a poplach. Zprávy cítíš písmeno po písmenu.</li><li><b>Braillova klávesnice</b> pro odpověď; každou klávesu potvrdí vibrace.</li><li>Nic nezávisí na zraku ani sluchu.</li></ul>
-    <p class="small">Doručení: <b>osobně</b>, viz níže.</p></div>
+    <p class="small">Doručení: kurýr. V případě potřeby technik, <a href="#/form#technician">zaškrtni ve formuláři</a>.</p></div>
 </div>
+<div class="callout"><p><b>Komunikace s krizovým štábem je dobrovolná.</b> Varování ti uzel ukáže, i když štábu nikdy nenapíšeš a nenecháš na sebe kontakt.</p></div>
 
 <h2 id="deafblind">Jak to funguje pro hluchoslepé</h2>
 <div class="two">
   <div>
     <h3>Doručení a nastavení</h3>
     <ul>
-      <li>Žádné dopisy ani telefonáty: ozveme se přes kanál, který uvedeš ve formuláři, obvykle přes asistenta, tlumočníka nebo tvou organizaci.</li>
-      <li>Přijde vyškolený instruktor a komunikuje tak, jak ti vyhovuje: taktilní znakový jazyk, Lormova abeceda, psaní do dlaně nebo Braillovo písmo.</li>
-      <li>Společně nastavíte sílu vibrací a rychlost čtení, procvičíte vzory a namontujete uzel. Krabička má hmatové značky a solární konektor nejde zapojit obráceně.</li>
-      <li>Lze spárovat důvěryhodnou osobu, která dostane tvoje SOS. Po pár týdnech následná návštěva.</li>
+      <li>Komunikace s krizovým štábem je dobrovolná. Pokud o ni stojíš, ozveme se jen přes kanál, který uvedeš ve formuláři, třeba přes asistenta, tlumočníka nebo tvou organizaci.</li>
+      <li>V případě potřeby uzel doručí vyškolený technik. Stačí to <a href="#/form#technician">zaškrtnout ve formuláři</a>. Komunikuje tak, jak ti vyhovuje: taktilní znakový jazyk, Lormova abeceda, psaní do dlaně nebo Braillovo písmo.</li>
+      <li>S technikem nastavíš sílu vibrací a rychlost čtení, procvičíš vzory a namontujete uzel. Krabička má hmatové značky a solární konektor nejde zapojit obráceně.</li>
+      <li>Lze spárovat důvěryhodnou osobu, která dostane tvoje SOS. Když budeš chtít, technik po pár týdnech přijde znovu.</li>
     </ul>
   </div>
   <ol class="steps">
@@ -478,13 +483,17 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
     <label><span class="lbl">Město / region</span><input type="text" name="region"></label>
   </div>
   <label><span class="lbl">Doručovací adresa</span><textarea name="address" rows="3" autocomplete="street-address" required></textarea></label>
-  <label><span class="lbl">Jak tě máme kontaktovat?</span><select name="contact"><option>E-mail</option><option>SMS</option><option>Přes asistenta, tlumočníka nebo pečovatele</option><option>Přes mou organizaci neslyšících, nevidomých nebo hluchoslepých</option><option>Dopis v Braillově písmu</option></select></label>
+  <label><span class="lbl">Jak tě máme kontaktovat? (nepovinné)</span><select name="contact"><option value="">Nekontaktujte mě, stačí doručit</option><option>E-mail</option><option>SMS</option><option>Přes asistenta, tlumočníka nebo pečovatele</option><option>Přes mou organizaci neslyšících, nevidomých nebo hluchoslepých</option><option>Dopis v Braillově písmu</option></select></label>
   <label><span class="lbl">Co potřebuješ?</span><select name="request"><option>Upravenou verzi: složený uzel s doplňky (zdravotní postižení)</option><option>Neposílejte: postavím si vlastní</option><option>Pošlete i tak: stavím další uzel navíc</option></select></label>
   <h3 id="adapted-version">Upravená verze: jen při zdravotním postižení</h3>
   <fieldset><legend>Jsem</legend>
     <label class="check"><input type="checkbox" name="deaf"> Neslyšící nebo nedoslýchavý</label>
     <label class="check"><input type="checkbox" name="blind"> Nevidomý nebo slabozraký</label>
     <label class="check"><input type="checkbox" name="deafblind"> Hluchoslepý</label>
+  </fieldset>
+  <fieldset id="technician"><legend>Doručení a nastavení</legend>
+    <label class="check"><input type="checkbox" name="technician_visit"> Potřebuji, aby uzel doručil a nastavil technik (nepovinné, bez zaškrtnutí přijde kurýrem)</label>
+    <p class="small">Aby šel domluvit termín, vyber k tomu nahoře i způsob kontaktu.</p>
   </fieldset>
   <fieldset><legend>Potřebuji doplňky</legend>
     <label class="check"><input type="checkbox" name="braille"> Braillova klávesnice</label>
@@ -498,7 +507,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
     <label><span class="lbl">Braillovo rozložení</span><select name="braille_layout"><option>6bodové</option><option>8bodové</option><option>Nevím</option></select></label>
   </div>
   <label><span class="lbl">Znakový jazyk na displeji</span><select name="sign_lang"><option>Netýká se</option><option>Český znakový jazyk (ČZJ)</option><option>Polský znakový jazyk (PJM)</option><option>Mezinárodní znakový systém</option></select></label>
-  <label><span class="lbl">Hluchoslepí: jak s tebou má instruktor komunikovat?</span><select name="tactile"><option>Netýká se</option><option>Taktilní znakový jazyk</option><option>Lormova abeceda</option><option>Psaní do dlaně</option><option>Braillovo písmo</option><option>Přes mého tlumočníka nebo asistenta</option></select></label>
+  <label><span class="lbl">Hluchoslepí: jak s tebou má technik komunikovat?</span><select name="tactile"><option>Netýká se</option><option>Taktilní znakový jazyk</option><option>Lormova abeceda</option><option>Psaní do dlaně</option><option>Braillovo písmo</option><option>Přes mého tlumočníka nebo asistenta</option></select></label>
   <label><span class="lbl">Asistent, tlumočník nebo důvěryhodná osoba (nepovinné)</span><input type="text" name="trusted"></label>
   <h3 id="build">Postavím si sám: jen pokud stavíš</h3>
   <fieldset><legend>Co si postavíš?</legend>
@@ -523,10 +532,10 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
     faq: `
 <p class="eyebrow">otázky a odpovědi</p>
 <h1>Otázky a odpovědi: technické dotazy</h1>
-<p class="lede">Jak to složit dohromady, který pin je k čemu a jak se dostat do sítě. Nenašel jsi odpověď? <a href="#/faq#ask">Zeptej se krizového štábu</a>; odpověď se zveřejní ve všech třech jazycích v kanálu jen pro čtení.</p>
-<div class="toc"><a href="#/faq#assembly">Sestavení</a><a href="#/faq#wiring">Který pin kam</a><a href="#/faq#ask">Položit otázku</a><a href="#/faq#channel">Kanál jen pro čtení</a></div>
+<p class="lede">Jak uzel složit, zapojit a připojit do sítě. Nenašel jsi odpověď? <a href="#/faq#ask">Zeptej se krizového štábu</a>; odpověď se zveřejní ve všech třech jazycích v kanálu jen pro čtení.</p>
+<div class="toc"><a href="#/faq#assembly">FAQ</a><a href="#/faq#ask">Položit otázku</a><a href="#/faq#channel">Kanál jen pro čtení</a></div>
 
-<h2 id="assembly">Když uzel dorazí</h2>
+<h2 id="assembly">FAQ (Frequently Asked Questions, časté dotazy)</h2>
 <details class="qa" open><summary>Co mám udělat, když uzel dorazí?</summary><div>
 <p>Skoro nic. Dorazí <b>složený, zapájený, nahraný a nastavený</b>.</p>
 <ol>
@@ -540,7 +549,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <ol>
   <li><b>Nejdřív test na stole.</b> Připoj DevKitC přes USB, nahraj firmware (viz <a href="#/firmware#build">Sestav si firmware sám</a>) a ověř, že deska nabootuje, než cokoli zapojíš.</li>
   <li><b>Anténa na rádiový modul.</b> Anténu připoj vždy dřív, než rádio dostane napájení. Vysílání bez ní může zničit SX1262.</li>
-  <li><b>Zapoj rádio</b> (SPI + BUSY, DIO1, RESET) podle <a href="#/faq#wiring">schématu níže</a>. Vodiče krátké, pod 10 cm.</li>
+  <li><b>Zapoj rádio</b> (SPI + BUSY, DIO1, RESET) podle <a href="#/hardware#pins">pinoutu DIY sestavy</a>. Vodiče krátké, pod 10 cm.</li>
   <li><b>Zapoj e-paper modul</b> (SPI + DC, RST, BUSY). Sdílí 3V3 a GND.</li>
   <li><b>Nahraj DIY variantu</b> a ověř, že displej kreslí a rádio se inicializuje (sériový log na 115200 baud).</li>
   <li><b>Přidej napájení:</b> panel → nabíječka → baterie → regulátor 3,3 V → pin 3V3. Přidej dělič baterie 100k/100k na GPIO1.</li>
@@ -556,16 +565,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <details class="qa"><summary>Co mesh dělá při blackoutu?</summary><div><p>Doručuje zprávy dál, i když mobilní vysílače utichnou. Podívej se na <a href="#/demo">simulaci blackoutu</a>.</p></div></details>
 <details class="qa"><summary>Můžu tu chatovat s ostatními uživateli?</summary><div><p>Ne. Na tomto webu se můžeš ptát jen krizového štábu. Otázky a oficiální odpovědi se objevují v kanálu jen pro čtení; mezi uživateli nejsou odpovědi ani komentáře.</p></div></details>
 
-<h2 id="wiring">Který pin kam (DIY sestava)</h2>
-<p>ESP32-S3-DevKitC-1 k modulu SX1262 a SPI e-paper modulu. Čísla GPIO odpovídají rozložení Heltec Wireless Paper, takže varianta zůstává povědomá. Odpovídající definice pro firmware je v repu v <code>variants/diy_s3_eink/variant.h</code>.</p>
-{{BOARD}}
-{{PINS_DIY}}
-<div class="callout warn"><p><b>Než zapneš napájení:</b> anténa připojená · rádio i displej na <b>3,3 V</b>, nikdy 5 V · zkontroluj společnou zem GND · nenapájej pin 3V3 z regulátoru, když je zapojené USB, pokud deska nemá ochranu (při nahrávání odpoj baterii).</p></div>
-<h3>Zapojení napájení</h3>
-{{POWER_CHAIN}}
-<p>Piny Heltec Wireless Paper: <a href="#/hardware#heltec-pins">Hardware → piny</a>.</p>
-
-<h2 id="ask">Zeptej se krizového štábu</h2>
+<h2 id="ask">Zeptej se krizového štábu své obce</h2>
 <div class="two">
   <div>
     <p>Napiš otázku anglicky, česky nebo polsky. Po odeslání se otevře předvyplněný formulář na GitHubu; odešli ho tam (potřebuješ bezplatný účet GitHub).</p>
@@ -573,11 +573,17 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
       <li>Otázka se <b>automaticky přeloží</b> do EN, CS a PL.</li>
       <li>Zveřejní se v <b>kanálu jen pro čtení</b> níže a oficiální odpověď se doplní, jakmile bude hotová.</li>
       <li>Odpovídá jen krizový štáb. Vlákno je zamčené, takže si <b>uživatelé nemohou odpovídat mezi sebou</b>.</li>
-      <li>Otázky jsou veřejné: <b>nepiš osobní údaje</b>. Na osobní záležitosti použij <a href="#/access">registrační formulář</a>.</li>
+      <li>Otázky jsou veřejné: <b>nepiš osobní údaje</b>. U otázky se zobrazí i vybraná obec. Na osobní záležitosti použij <a href="#/access">registrační formulář</a>.</li>
     </ul>
   </div>
   <div class="card">
     <form class="f" id="ask-form">
+      <label><span class="lbl">Země</span><select name="country" required><option value="cz" selected>Česko</option><option value="pl">Polsko</option><option value="none">Obecný dotaz, bez obce</option></select></label>
+      <div class="place" id="ask-place" hidden>
+        <label><span class="lbl"></span><select name="region"></select></label>
+        <label><span class="lbl"></span><select name="district"></select></label>
+        <label><span class="lbl"></span><select name="municipality"></select></label>
+      </div>
       <label><span class="lbl">Krátký název</span><input type="text" name="title" maxlength="80" placeholder="např. Po nahrání zůstává displej prázdný"></label>
       <label><span class="lbl">Téma</span><select name="topic"><option>Sestavení / zapojení</option><option>Firmware / nahrávání</option><option>Solár / napájení</option><option>Síť / připojení</option><option>Doplňky pro přístupnost</option><option>Společný nákup</option><option>Jiné</option></select></label>
       <label><span class="lbl">Tvoje otázka</span><textarea name="question" required></textarea></label>

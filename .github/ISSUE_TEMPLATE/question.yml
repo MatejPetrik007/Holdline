@@ -28,6 +28,11 @@ body:
         - Group purchase
         - Other
   - type: input
+    id: municipality
+    attributes:
+      label: Municipality
+      description: Municipality, district, region and country. Leave empty for a general question. Shown publicly with the question.
+  - type: input
     id: language
     attributes:
       label: Language

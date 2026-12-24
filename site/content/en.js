@@ -76,9 +76,10 @@ export default {
       compare: 'Compare the key fingerprints above with the ones published in a second channel (the GitHub README or a printed card). If they differ, do not trust a PASS.',
     },
     releases: { testOnly: '<b>Only test and demo releases so far.</b> They have not been tried on hardware and are not for deployment.', board: 'Board', commit: 'Upstream commit', built: 'Built at', algs: 'Signature algs', file: 'File', size: 'Size', verify: 'Verify this release', none: 'No releases yet.' },
-    ask: { tooShort: 'Please write a bit more (at least 10 characters).', opened: 'A GitHub form opened in a new tab. Submit it there; your question will be translated and appear in the channel below.' },
+    ask: { place: { cz: ['Region (kraj)', 'District (okres)', 'Municipality (obec)'], pl: ['Voivodeship (województwo)', 'County (powiat)', 'Municipality (gmina)'], pick: 'Choose…', failed: 'The list of municipalities could not be loaded. Reload the page or choose a general question.' }, tooShort: 'Please write a bit more (at least 10 characters).', opened: 'A GitHub form opened in a new tab. Submit it there; your question will be translated and appear in the channel below.' },
     channel: { answered: 'answered', pending: 'waiting for answer', authority: 'Crisis centre', translatedFrom: 'translated from', empty: 'No questions published yet. Be the first to ask.' },
     form: {
+      techContact: 'Choose how to contact you, so that the technician can arrange a date.',
       sent: 'Your e-mail app opened with the registration filled in. Press send there to deliver it to the crisis centre.',
       noInbox: '<b>The registration inbox is not configured yet.</b> Your answers are below (and copied to your clipboard if allowed). Keep them; you can send them as soon as the address is published in the channel.',
       copied: 'Copied to clipboard.',
@@ -223,7 +224,7 @@ export default {
 <p class="eyebrow">open hardware</p>
 <h1>Delivered assembled. Open, so you can build it yourself.</h1>
 <p class="lede">In the proposed model, every household would receive a node <b>fully assembled, flashed and tested</b> by the state. You don't need to solder anything. The schematics, pinout and parts list are open so that anyone who wants to can build, repair or improve one at home.</p>
-<div class="toc"><a href="#/hardware#box">What arrives</a><a href="#/hardware#paths">Three ways to get a node</a><a href="#/hardware#boards">Supported boards</a><a href="#/hardware#pins">Which pin goes where</a><a href="#/hardware#bom">Parts and where to buy</a><a href="#/hardware#connect">Connect a self-built node</a><a href="#/hardware#sign">Sign language: parts</a><a href="#/form#build">Build it yourself: tell us</a></div>
+<div class="toc"><a href="#/hardware#box">What arrives</a><a href="#/hardware#paths">Three ways to get a node</a><a href="#/hardware#boards">Supported boards</a><a href="#/hardware#heltec-pins">Heltec pinout</a><a href="#/hardware#pins">DIY build pinout</a><a href="#/hardware#bom">Parts and where to buy</a><a href="#/hardware#connect">Connect a self-built node</a><a href="#/hardware#sign">Sign language: parts</a><a href="#/form#build">Build it yourself: tell us</a></div>
 
 <h2 id="box">What arrives in the box</h2>
 <div class="two">
@@ -247,7 +248,7 @@ export default {
 <div class="grid">
   <div class="card"><span class="num">A · DEFAULT</span><h3>Delivered assembled</h3><p>You don't need to do anything: every registered address receives an assembled node automatically. Soldering is never required. Delivery dates are published in the <a href="#/faq#channel">read-only channel</a>.</p></div>
   <a class="card" href="#/form#build"><span class="num">B · OPTIONAL</span><h3>Build it yourself</h3><p>Want to solder your own? Tell us with the form below, so that under the proposed model you wouldn't be sent one. Parts kits are available through the group purchase. →</p></a>
-  <a class="card" href="#/access"><span class="num">C</span><h3>Deaf, blind or deafblind</h3><p>Delivered assembled with the add-ons that fit you. Deafblind people get an in-person handover and set-up. →</p></a>
+  <a class="card" href="#/access"><span class="num">C</span><h3>Deaf, blind or deafblind</h3><p>Delivered assembled with the add-ons that fit you. If you need it, tick delivery and set-up by a technician. →</p></a>
 </div>
 
 <h2 id="boards">ESP32-S3 boards with E-Ink displays</h2>
@@ -263,7 +264,7 @@ export default {
 <tr><td><b>DIY: ESP32-S3-DevKitC-1 + SX1262 + e-paper</b></td><td><code>diy-s3-eink</code> (this repo)</td><td>2.13″ / 2.9″ SPI</td><td>SX1262 module</td><td>open hardware · <a href="#/hardware#pins">build guide</a></td></tr>
 </tbody></table></div>
 
-<h3 id="heltec-pins">Heltec Wireless Paper: which pin does what</h3>
+<h3 id="heltec-pins">Heltec Wireless Paper: pinout</h3>
 <p>Everything is already wired on the PCB. This map helps with debugging, add-ons and understanding the variant file. Source: <code>variants/heltec_wireless_paper/variant.h</code> ({{UP}}).</p>
 {{PINS_HELTEC}}
 <p class="small">Free GPIOs for add-ons (Braille keyboard, haptic band) depend on the board revision. Check the header pinout printed on your board and the variant file before connecting anything.</p>
@@ -275,10 +276,13 @@ export default {
   <li>Cross-check with the <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">official hardware docs</a> for supported devices and regional frequency notes.</li>
 </ol>
 
-<h2 id="pins">Which pin goes where</h2>
+<h2 id="pins">DIY build pinout (ESP32-S3-DevKitC-1)</h2>
 <p>Only needed if you build or repair a node yourself. Assembled nodes are already wired exactly like this.</p>
+<p>ESP32-S3-DevKitC-1 to SX1262 module and SPI e-paper module. GPIO numbers match the Heltec Wireless Paper layout, so the variant stays familiar. The matching firmware definition is in <code>variants/diy_s3_eink/variant.h</code> in the repo.</p>
 {{BOARD}}
-<p>Full tables: <a href="#/faq#wiring">Q&amp;A → wiring</a> · Heltec Wireless Paper (the board inside the delivered node): <a href="#/hardware#heltec-pins">Hardware → pins</a>.</p>
+{{PINS_DIY}}
+<div class="callout warn"><p><b>Before you power up:</b> antenna attached · radio and display on <b>3.3 V</b>, never 5 V · double-check that GND is shared · don't feed the 3V3 pin from the regulator while USB is plugged in unless your board has protection (disconnect the battery when flashing).</p></div>
+<p>Power wiring: <a href="#/solar#power">Solar → power chain</a>.</p>
 
 <h2 id="bom">Parts and where to buy</h2>
 {{BOM}}
@@ -342,26 +346,26 @@ git rev-parse HEAD   # must match upstream_commit in the manifest</code></pre></
 
     solar: `
 <p class="eyebrow">off-grid power</p>
-<h1>Today's solar panels run a node fully off-grid</h1>
+<h1>Solar panels run a node off-grid</h1>
 <p class="lede">A mesh node needs very little energy. Modern monocrystalline panels are efficient, cheap and still produce useful power under clouds, so a small panel plus one Li-ion cell keeps a node running day and night with no grid connection at all.</p>
 
 <div class="grid">
   <div class="card"><div class="feature-icon">⚡</div><h3>Tiny consumption</h3><p>An ESP32-S3 + SX1262 node mostly sleeps or listens. E-Ink only draws power while the image changes. A typical average is a few tens of milliamps, often less with power saving enabled.</p></div>
   <div class="card"><div class="feature-icon">☀</div><h3>Efficient panels</h3><p>Today's mono panels convert around 20 % of sunlight. Even a palm-sized 2 W panel produces more energy on an average day than a node uses.</p></div>
-  <div class="card"><div class="feature-icon">🔋</div><h3>Battery buffer</h3><p>One 18650 cell (≈ 11 Wh) covers several days without sun. Add a second cell in parallel for winter or for router nodes.</p></div>
+  <div class="card"><div class="feature-icon">🔋</div><h3>Battery</h3><p>One 18650 cell (≈ 11 Wh) covers several days without sun. Add a second cell in parallel for winter or for router nodes.</p></div>
 </div>
 
-<h2>Sizing example (estimate, measure your own node)</h2>
+<h2>Theoretical estimate from the datasheet</h2>
 <div class="math">Node average: 30 mA × 3.7 V ≈ 0.11 W → ≈ 2.7 Wh per day<br>
 Battery: 1 × 18650, 3000 mAh × 3.7 V ≈ 11 Wh → ≈ 4 days without any sun<br>
 Summer, 2 W panel: 2 W × 3 sun-hours × 0.7 losses ≈ 4.2 Wh per day ✓<br>
 Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</div>
-<div class="callout"><p><b>Try your own numbers:</b> the <a href="#/solar#solar-lab">solar calculator in the Lab</a> sizes a panel and battery for any month and simulates two weeks of weather.</p></div>
-<p class="small">Numbers are rough planning values, not measurements of a specific board. Real draw depends on role (client or router), screen refreshes, Bluetooth, GPS and transmit power. Measure with a USB power meter before you size the system.</p>
+<div class="callout"><p><b>Enter the figures from your own unit:</b> give the <a href="#/solar#solar-lab">solar calculator</a> your panel power, battery capacity and current draw. It works out the autonomy for any month and simulates two weeks of weather.</p></div>
+<p class="small">Cell capacity and panel power are rated values; average draw and sun-hours are estimates, not measurements of a specific board. Real draw depends on role (client or router), screen refreshes, Bluetooth, GPS and transmit power. Measure with a USB power meter before you size the system.</p>
 
-<h2>Power chain</h2>
+<h2 id="power">Power chain</h2>
 {{POWER_CHAIN}}
-<p>Full wiring with pin numbers: <a href="#/faq#wiring">Q&amp;A → which pin goes where</a>.</p>
+<p>Full wiring with pin numbers: <a href="#/hardware#pins">Hardware → DIY build pinout</a>.</p>
 
 <h2>Practical tips</h2>
 <ul>
@@ -375,31 +379,32 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
     access: `
 <p class="eyebrow">accessibility</p>
 <h1>Mesh messaging for deaf, blind and deafblind people</h1>
-<p class="lede">Every node arrives assembled. If you are deaf, blind or deafblind, the proposed model has the state supply it with the add-ons that fit you, set up and tested. Deafblind people receive theirs <b>in person</b>, from an instructor who communicates the way they do.</p>
+<p class="lede">Every node arrives assembled. If you are deaf, blind or deafblind, the proposed model has the state supply it with the add-ons that fit you, set up and tested. If you need help, tick <b>delivery by a technician</b> in the form: they bring the node and set it up with you.</p>
 <div class="toc"><a href="#/access#who">Who gets what</a><a href="#/access#deafblind">How it works for deafblind people</a><a href="#/access#build">Haptic band Pro: build it yourself</a><a href="#/access#sign">Messages in sign language</a><a href="#/access#compute">Which computer or GPU</a><a href="#/form#adapted">Registration</a></div>
 
 <h2 id="who">Who gets what</h2>
 <div class="grid">
   <div class="card"><div class="feature-icon">⠿</div><h3>Blind or partially sighted</h3>
     <ul><li><b>Braille keyboard</b> (6- or 8-dot, chorded) that types straight into the node.</li><li>Messages read aloud by your phone's screen reader through the Meshtastic app ({{UP_DOCS}}).</li><li>Tactile markings on the case and buttons; quick guide in Braille and as audio.</li></ul>
-    <p class="small">Delivery: courier, plus a phone walkthrough if you want one.</p></div>
+    <p class="small">Delivery: courier. A technician if you need one, <a href="#/form#technician">tick it in the form</a>.</p></div>
   <div class="card"><div class="feature-icon">≋</div><h3>Deaf or hard of hearing</h3>
     <ul><li><b>Haptic band Pro</b>, to be supplied by the state in the proposed model: 8 motors around the wrist.</li><li>Recognises important sounds on the band itself (siren, smoke alarm, doorbell, knock, your name) and gives each its own vibration pattern.</li><li>Mesh messages vibrate and appear on the E-Ink screen.</li><li>Optional <b>listening hub</b>: live captions of speech in the room on the E-Ink and your phone.</li><li><b>Sign-language screen</b> for the hub: messages and alerts in Czech or Polish Sign Language. <a href="#/access#sign">How it works →</a></li></ul>
-    <p class="small">Delivery: courier, with a set-up video in Czech or Polish sign language and as text.</p></div>
+    <p class="small">Delivery: courier, with a set-up video in Czech or Polish sign language and as text. A technician if you need one, <a href="#/form#technician">tick it in the form</a>.</p></div>
   <div class="card"><div class="feature-icon">✋</div><h3>Deafblind</h3>
     <ul><li><b>Haptic band Pro in Braille layout</b>: 6 motors on the forearm form one Braille cell, 2 more signal space and alerts. Messages are felt letter by letter.</li><li><b>Braille keyboard</b> to reply; every key is confirmed by vibration.</li><li>Nothing depends on sight or sound.</li></ul>
-    <p class="small">Delivery: <b>in person</b>, see below.</p></div>
+    <p class="small">Delivery: courier. A technician if you need one, <a href="#/form#technician">tick it in the form</a>.</p></div>
 </div>
+<div class="callout"><p><b>Communicating with the crisis centre is voluntary.</b> Your node shows alerts even if you never write to the centre or leave any contact details.</p></div>
 
 <h2 id="deafblind">How it works for deafblind people</h2>
 <div class="two">
   <div>
     <h3>Delivery and set-up</h3>
     <ul>
-      <li>No letters or calls to arrange it: we contact you through the channel you name in the form, usually a carer, an interpreter or your organisation.</li>
-      <li>A trained instructor visits and communicates the way you prefer: tactile sign language, Lorm, print-on-palm or Braille.</li>
-      <li>Together you set vibration strength and reading speed, practise the patterns, and mount the node. The case has tactile markings and a keyed solar plug.</li>
-      <li>A trusted contact can be paired to receive your SOS. A follow-up visit after a few weeks.</li>
+      <li>Communicating with the crisis centre is voluntary. If you want it, we contact you only through the channel you name in the form, such as a carer, an interpreter or your organisation.</li>
+      <li>If you need it, a trained technician delivers the node. Just <a href="#/form#technician">tick it in the form</a>. They communicate the way you prefer: tactile sign language, Lorm, print-on-palm or Braille.</li>
+      <li>With the technician you set vibration strength and reading speed, practise the patterns, and mount the node. The case has tactile markings and a keyed solar plug.</li>
+      <li>A trusted contact can be paired to receive your SOS. If you want, the technician visits again after a few weeks.</li>
     </ul>
   </div>
   <ol class="steps">
@@ -478,13 +483,17 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
     <label><span class="lbl">City / region</span><input type="text" name="region"></label>
   </div>
   <label><span class="lbl">Delivery address</span><textarea name="address" rows="3" autocomplete="street-address" required></textarea></label>
-  <label><span class="lbl">How should we contact you?</span><select name="contact"><option>E-mail</option><option>SMS / text message</option><option>Through a carer, interpreter or assistant</option><option>Through my organisation for deaf, blind or deafblind people</option><option>Letter in Braille</option></select></label>
+  <label><span class="lbl">How should we contact you? (optional)</span><select name="contact"><option value="">Don't contact me, just deliver it</option><option>E-mail</option><option>SMS / text message</option><option>Through a carer, interpreter or assistant</option><option>Through my organisation for deaf, blind or deafblind people</option><option>Letter in Braille</option></select></label>
   <label><span class="lbl">What do you need?</span><select name="request"><option>Adapted version: assembled node with add-ons (disability)</option><option>Don't deliver one: I'll build my own</option><option>Deliver it anyway: I'm building an extra node</option></select></label>
   <h3 id="adapted-version">Adapted version: only if you have a disability</h3>
   <fieldset><legend>I am</legend>
     <label class="check"><input type="checkbox" name="deaf"> Deaf or hard of hearing</label>
     <label class="check"><input type="checkbox" name="blind"> Blind or partially sighted</label>
     <label class="check"><input type="checkbox" name="deafblind"> Deafblind</label>
+  </fieldset>
+  <fieldset id="technician"><legend>Delivery and set-up</legend>
+    <label class="check"><input type="checkbox" name="technician_visit"> I need a technician to deliver the node and set it up (optional; otherwise it comes by courier)</label>
+    <p class="small">Choose a way to contact you above as well, so that a date can be arranged.</p>
   </fieldset>
   <fieldset><legend>Add-ons I need</legend>
     <label class="check"><input type="checkbox" name="braille"> Braille keyboard</label>
@@ -498,7 +507,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
     <label><span class="lbl">Braille layout</span><select name="braille_layout"><option>6-dot</option><option>8-dot</option><option>Not sure</option></select></label>
   </div>
   <label><span class="lbl">Sign language on the screen</span><select name="sign_lang"><option>Not applicable</option><option>Czech Sign Language (ČZJ)</option><option>Polish Sign Language (PJM)</option><option>International Sign</option></select></label>
-  <label><span class="lbl">Deafblind: how should the instructor communicate with you?</span><select name="tactile"><option>Not applicable</option><option>Tactile sign language</option><option>Lorm</option><option>Print-on-palm</option><option>Braille</option><option>Through my interpreter or carer</option></select></label>
+  <label><span class="lbl">Deafblind: how should the technician communicate with you?</span><select name="tactile"><option>Not applicable</option><option>Tactile sign language</option><option>Lorm</option><option>Print-on-palm</option><option>Braille</option><option>Through my interpreter or carer</option></select></label>
   <label><span class="lbl">Carer, interpreter or trusted contact (optional)</span><input type="text" name="trusted"></label>
   <h3 id="build">Build it yourself: only if you build</h3>
   <fieldset><legend>What will you build?</legend>
@@ -523,10 +532,10 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
     faq: `
 <p class="eyebrow">questions &amp; answers</p>
 <h1>Q&amp;A: technical questions</h1>
-<p class="lede">How to put it together, which pin is for what, and how to get on the network. Can't find your answer? <a href="#/faq#ask">Ask the crisis centre</a>; the answer is published in all three languages in the read-only channel.</p>
-<div class="toc"><a href="#/faq#assembly">Assembly</a><a href="#/faq#wiring">Which pin goes where</a><a href="#/faq#ask">Ask a question</a><a href="#/faq#channel">Read-only channel</a></div>
+<p class="lede">How to assemble the node, wire it and get it on the network. Can't find your answer? <a href="#/faq#ask">Ask the crisis centre</a>; the answer is published in all three languages in the read-only channel.</p>
+<div class="toc"><a href="#/faq#assembly">FAQ</a><a href="#/faq#ask">Ask a question</a><a href="#/faq#channel">Read-only channel</a></div>
 
-<h2 id="assembly">When your node arrives</h2>
+<h2 id="assembly">FAQ (Frequently Asked Questions)</h2>
 <details class="qa" open><summary>What do I have to do when the node arrives?</summary><div>
 <p>Almost nothing. It arrives <b>assembled, soldered, flashed and configured</b>.</p>
 <ol>
@@ -540,7 +549,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <ol>
   <li><b>Test on the bench first.</b> Plug the DevKitC into USB, flash the firmware (see <a href="#/firmware#build">Build the firmware yourself</a>) and confirm the board boots before wiring anything else.</li>
   <li><b>Antenna on the radio module.</b> Always connect the antenna before the radio gets power. Transmitting without one can destroy the SX1262.</li>
-  <li><b>Wire the radio</b> (SPI + BUSY, DIO1, RESET) using the <a href="#/faq#wiring">diagram below</a>. Keep wires short, under 10 cm.</li>
+  <li><b>Wire the radio</b> (SPI + BUSY, DIO1, RESET) using the <a href="#/hardware#pins">DIY build pinout</a>. Keep wires short, under 10 cm.</li>
   <li><b>Wire the e-paper module</b> (SPI + DC, RST, BUSY). It shares 3V3 and GND.</li>
   <li><b>Flash the DIY variant</b> and check the screen draws and the radio initialises (serial log at 115200 baud).</li>
   <li><b>Add power:</b> panel → charger → battery → 3.3 V regulator → 3V3 pin. Add the 100k/100k battery divider to GPIO1.</li>
@@ -556,16 +565,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <details class="qa"><summary>What does the mesh do in a blackout?</summary><div><p>It keeps delivering messages when cell towers go silent. See it in the <a href="#/demo">blackout demo</a>.</p></div></details>
 <details class="qa"><summary>Can I chat with other users here?</summary><div><p>No. On this site you can only ask the crisis centre. Questions and official answers appear in the read-only channel; there are no replies or comments between users.</p></div></details>
 
-<h2 id="wiring">Which pin goes where (DIY build)</h2>
-<p>ESP32-S3-DevKitC-1 to SX1262 module and SPI e-paper module. GPIO numbers match the Heltec Wireless Paper layout, so the variant stays familiar. The matching firmware definition is in <code>variants/diy_s3_eink/variant.h</code> in the repo.</p>
-{{BOARD}}
-{{PINS_DIY}}
-<div class="callout warn"><p><b>Before you power up:</b> antenna attached · radio and display on <b>3.3 V</b>, never 5 V · double-check that GND is shared · don't feed the 3V3 pin from the regulator while USB is plugged in unless your board has protection (disconnect the battery when flashing).</p></div>
-<h3>Power wiring</h3>
-{{POWER_CHAIN}}
-<p>Heltec Wireless Paper pinout: <a href="#/hardware#heltec-pins">Hardware → pins</a>.</p>
-
-<h2 id="ask">Ask the crisis centre</h2>
+<h2 id="ask">Ask your municipality's crisis centre</h2>
 <div class="two">
   <div>
     <p>Write your question in English, Czech or Polish. When you submit, a pre-filled GitHub form opens; send it there (free GitHub account needed).</p>
@@ -573,11 +573,17 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
       <li>Your question is <b>translated automatically</b> into EN, CS and PL.</li>
       <li>It is posted to the <b>read-only channel</b> below, and the official answer is added when it's ready.</li>
       <li>Only the crisis centre answers. The thread is locked, so <b>users cannot reply to each other</b>.</li>
-      <li>Questions are public: <b>don't include personal data</b>. For personal matters use the <a href="#/access">registration form</a>.</li>
+      <li>Questions are public: <b>don't include personal data</b>. The municipality you choose is shown with the question. For personal matters use the <a href="#/access">registration form</a>.</li>
     </ul>
   </div>
   <div class="card">
     <form class="f" id="ask-form">
+      <label><span class="lbl">Country</span><select name="country" required><option value="">Choose…</option><option value="cz">Czechia</option><option value="pl">Poland</option><option value="none">General question, no municipality</option></select></label>
+      <div class="place" id="ask-place" hidden>
+        <label><span class="lbl"></span><select name="region"></select></label>
+        <label><span class="lbl"></span><select name="district"></select></label>
+        <label><span class="lbl"></span><select name="municipality"></select></label>
+      </div>
       <label><span class="lbl">Short title</span><input type="text" name="title" maxlength="80" placeholder="e.g. Display stays blank after flashing"></label>
       <label><span class="lbl">Topic</span><select name="topic"><option>Assembly / wiring</option><option>Firmware / flashing</option><option>Solar / power</option><option>Network / connecting</option><option>Accessibility add-ons</option><option>Group purchase</option><option>Other</option></select></label>
       <label><span class="lbl">Your question</span><textarea name="question" required></textarea></label>

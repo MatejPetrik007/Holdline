@@ -38,12 +38,15 @@ function findPage(name) {
   return { page: page || 'home' };
 }
 
+// The wiring section moved from the Q&A page to Hardware.
+const movedAnchor = (page, anchor) => (page === 'faq' && anchor === 'wiring' ? { page: 'hardware', anchor: 'pins' } : { page, anchor });
+
 // "#/page#anchor" -> { page, anchor }, or null when the hash is an ordinary anchor.
 export function parseOldHash(hash) {
   if (!hash.startsWith('#/')) return null;
   const [name, anchor] = hash.slice(2).split('#');
   const f = findPage(name);
-  return { page: f.page, anchor: anchor || f.anchor || '' };
+  return movedAnchor(f.page, anchor || f.anchor || '');
 }
 
 // Current address -> { lang (null when the address has none), page, anchor }.
@@ -53,7 +56,7 @@ export function parseLocation({ pathname, hash }) {
   const old = parseOldHash(hash);
   if (old) return { lang, ...old };
   const f = findPage(parts[0] === 'index' ? '' : parts[0]);
-  return { lang, page: f.page, anchor: hash.slice(1) || f.anchor || '' };
+  return { lang, ...movedAnchor(f.page, hash.slice(1) || f.anchor || '') };
 }
 
 // First supported browser language; Slovak readers get Czech, other languages English.
