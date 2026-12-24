@@ -1,7 +1,7 @@
 // Turns the content strings into HTML. No DOM access, so both the browser (app.js) and the build (tools/pages.mjs) use it.
-import { CONFIG } from './config.js?v=16';
-import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=16';
-import { ROUTES, HIDDEN, href, localizeLinks } from './routes.js?v=16';
+import { CONFIG } from './config.js?v=17';
+import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=17';
+import { ROUTES, HIDDEN, href, localizeLinks } from './routes.js?v=17';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -112,7 +112,8 @@ const DEVICE = `<svg class="device" viewBox="0 0 420 360" role="img" aria-label=
 function fill(html) {
   return localizeLinks(html
     .replaceAll('{{DEVICE}}', DEVICE)
-    .replaceAll('{{UP}}', `<span class="up">${T.ui.up}</span>`)
+    .replaceAll('{{UP}}', `<a href="https://github.com/meshtastic/firmware" rel="noopener">${T.ui.up}</a>`)
+    .replaceAll('{{UP_DOCS}}', `<a href="https://meshtastic.org/docs/" rel="noopener">${T.ui.up}</a>`)
     .replaceAll('{{PINS_HELTEC}}', pinTable(PINS.heltec))
     .replaceAll('{{PINS_DIY}}', pinTable(PINS.diy))
     .replaceAll('{{PINS_ADDONS}}', () => pinTable(PINS.addons))

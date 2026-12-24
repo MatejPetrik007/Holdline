@@ -4,7 +4,7 @@ export default {
   ui: {
     brand: 'Holdline',
     nav: { crisis: 'Blackout a 72 hodin', home: 'Úvod', demo: 'Simulace blackoutu', hardware: 'Hardware', firmware: 'Firmware', solar: 'Solár', lab: 'Laboratoř', openhw: 'Open hardware', access: 'Přístupnost', form: 'Formulář', faq: 'Otázky a odpovědi', security: 'Bezpečnost', releases: 'Vydání', about: 'O projektu' },
-    up: 'ověř upstream',
+    up: 'viz upstream',
     copy: 'KOPÍROVAT', copied: 'ZKOPÍROVÁNO',
     pinCols: ['Součástka', 'Signál', 'Pin ESP32-S3', 'K čemu slouží'],
     bomCols: ["Díl", "Příklad", "Poznámka", "Kde koupit"],
@@ -159,7 +159,7 @@ export default {
 </section>
 
 <div class="grid">
-  <div class="card"><div class="feature-icon">⌁</div><span class="num">01</span><h3>Zprávy mimo síť</h3><p>Uzly tvoří decentralizovanou LoRa síť. Zprávy přeskakují z uzlu na uzel bez internetu, SIM karet a mobilní sítě. Podporované desky a nastavení kanálů: <a href="https://meshtastic.org/docs/" rel="noopener">oficiální dokumentace</a> {{UP}}.</p></div>
+  <div class="card"><div class="feature-icon">⌁</div><span class="num">01</span><h3>Zprávy mimo síť</h3><p>Uzly tvoří decentralizovanou LoRa síť. Zprávy přeskakují z uzlu na uzel bez internetu, SIM karet a mobilní sítě. Podporované desky a nastavení kanálů: <a href="https://meshtastic.org/docs/" rel="noopener">oficiální dokumentace</a>.</p></div>
   <div class="card"><div class="feature-icon">▤</div><span class="num">02</span><h3>Úsporný E-Ink displej</h3><p>E-Ink drží poslední obraz bez jakékoli spotřeby, takže uzel na baterii ukazuje zprávy a stav celé týdny. Konfigurace pinů je v <a href="https://github.com/meshtastic/firmware" rel="noopener">repozitáři firmwaru</a>.</p></div>
   <div class="card"><div class="feature-icon">✓</div><span class="num">03</span><h3>Ověřitelný firmware</h3><p>Každé vydání má manifest s SHA-256 hashi, podepsaný postkvantovým <b>ML-DSA-65 (FIPS 204)</b> a Ed25519. Platný podpis dokazuje pravost od vydavatele; není to schválení žádnou autoritou.</p></div>
   <a class="card" href="#/solar"><div class="feature-icon">☀</div><span class="num">04</span><h3>Běží na slunce</h3><p>Dnešní malé solární panely uzel bez problému napájí mimo síť. Panel 2–6 W a jeden článek 18650 ho udrží v chodu i v noci a za zataženo. →</p></a>
@@ -173,7 +173,7 @@ export default {
   <div>
     <h2>Jak tu funguje důvěra</h2>
     <p>Stránka <a href="#/firmware#verify">Firmware</a> spočítá SHA-256 hash tvého <code>.bin</code>, porovná ho s manifestem a ověří podpisy ML-DSA-65 a Ed25519 vůči veřejnému klíči vydavatele, vše lokálně v prohlížeči. Zobrazený otisk klíče pak porovnáš s otiskem zveřejněným druhým kanálem (repozitář na GitHubu nebo tištěná kartička). Podrobnosti na stránce <a href="#/security">Bezpečnost</a>.</p>
-    <p>Zdroje pravdy upstream: <a href="https://github.com/meshtastic/firmware" rel="noopener">repozitář firmwaru Meshtastic</a> a <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org</a>. Vše, co se může upstream změnit (seznam desek, build targety, postup nahrání), je označeno {{UP}}.</p>
+    <p>Zdroje pravdy upstream: <a href="https://github.com/meshtastic/firmware" rel="noopener">repozitář firmwaru Meshtastic</a> a <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org</a>. Seznam desek, build targety a postup nahrání se mohou změnit, platí vždy to, co je uvedené tam.</p>
   </div>
   <div>
     <h2>Jak tu fungují otázky</h2>
@@ -251,7 +251,7 @@ export default {
 
 <h2 id="boards">Desky ESP32-S3 s E-Ink displejem</h2>
 <p>Tento build cílí na desky ESP32-S3 s E-Ink (e-paper) displejem, takže uzel ukazuje zprávy a telemetrii a skoro nic nespotřebuje. Chceš si to zapojit sám? Viz <a href="#/hardware#pins">open-hardware DIY sestava</a>.</p>
-<div class="callout warn"><p><b>Specifikace si nevymýšlíme.</b> Velikosti displejů, rádiové čipy, mapování pinů a seznam podporovaných desek žijí upstream a mění se. Každou položku {{UP}} si před nákupem nebo nahráním ověř v <a href="https://github.com/meshtastic/firmware" rel="noopener">repozitáři firmwaru</a> (definice desek, <code>platformio.ini</code>) a na <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">meshtastic.org</a>.</p></div>
+<div class="callout warn"><p><b>Specifikace si nevymýšlíme.</b> Velikosti displejů, rádiové čipy, mapování pinů a seznam podporovaných desek žijí upstream a mění se. Každou položku si před nákupem nebo nahráním ověř v <a href="https://github.com/meshtastic/firmware" rel="noopener">repozitáři firmwaru</a> (definice desek, <code>platformio.ini</code>) a na <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">meshtastic.org</a>.</p></div>
 
 <h3>Kandidátní desky</h3>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Deska</th><th>Env</th><th>Displej</th><th>LoRa rádio</th><th>Stav</th></tr></thead><tbody>
@@ -263,7 +263,7 @@ export default {
 </tbody></table></div>
 
 <h3 id="heltec-pins">Heltec Wireless Paper: který pin je k čemu</h3>
-<p>Vše je už zapojené na desce. Mapa pomáhá při ladění, připojení doplňků a čtení variant souboru. Zdroj: <code>variants/heltec_wireless_paper/variant.h</code> {{UP}}.</p>
+<p>Vše je už zapojené na desce. Mapa pomáhá při ladění, připojení doplňků a čtení variant souboru. Zdroj: <code>variants/heltec_wireless_paper/variant.h</code> ({{UP}}).</p>
 {{PINS_HELTEC}}
 <p class="small">Volné GPIO pro doplňky (Braillova klávesnice, haptický pásek) závisí na revizi desky. Před připojením čehokoli zkontroluj potisk konektoru na desce a variant soubor.</p>
 
@@ -291,7 +291,7 @@ export default {
 <h2 id="connect">Připojení vlastního uzlu</h2>
 <p class="small">Dodané uzly jsou už nastavené. Tyto kroky jsou jen pro uzly, které sis postavil sám.</p>
 <ol class="steps">
-  <li><h3>Nastav region</h3><p>V aplikaci Meshtastic nebo v CLI nastav LoRa region <code>EU_868</code> pro Česko a Polsko (jiné země: ověř upstream).</p><pre><code>meshtastic --set lora.region EU_868</code></pre></li>
+  <li><h3>Nastav region</h3><p>V aplikaci Meshtastic nebo v CLI nastav LoRa region <code>EU_868</code> pro Česko a Polsko (jiné země: {{UP_DOCS}}).</p><pre><code>meshtastic --set lora.region EU_868</code></pre></li>
   <li><h3>Přidej kanál sítě</h3><p>Centrální autorita zveřejňuje URL / QR kód kanálu v <a href="#/faq#channel">kanálu jen pro čtení</a>.</p><pre><code>meshtastic --seturl "&lt;URL kanálu z kanálu jen pro čtení&gt;"</code></pre></li>
   <li><h3>Ověř, že jsi v síti</h3><p>Během pár minut by se v seznamu uzlů měli objevit sousedé. Nikdo? Dej anténu výš, zkontroluj region a přečti si <a href="#/faq">otázky a odpovědi</a>.</p></li>
 </ol>
@@ -317,22 +317,22 @@ export default {
 <div id="v-result" aria-live="polite"></div>
 
 <h2 id="build">Sestav si firmware sám</h2>
-<p>Sestavení ze zdrojových kódů je nejsilnější forma ověření: přeložíš přesně daný upstream commit sám a nemusíš věřit žádné hotové binárce. Názvy prostředí, cíle a postup nahrání se upstream mění, proto jsou konkrétní hodnoty označené {{UP}}.</p>
+<p>Sestavení ze zdrojových kódů je nejsilnější forma ověření: přeložíš přesně daný upstream commit sám a nemusíš věřit žádné hotové binárce. Názvy prostředí, cíle a postup nahrání se mohou měnit, aktuální hodnoty {{UP}}.</p>
 <ol class="steps">
-  <li><h3>Nainstaluj PlatformIO</h3><p>Build systém, který firmware Meshtastic používá. Nainstaluj CLI (nebo rozšíření pro VS Code) podle <a href="https://platformio.org" rel="noopener">platformio.org</a> {{UP}}.</p><pre><code>pip install platformio</code></pre></li>
+  <li><h3>Nainstaluj PlatformIO</h3><p>Build systém, který firmware Meshtastic používá. Nainstaluj CLI (nebo rozšíření pro VS Code) podle <a href="https://platformio.org" rel="noopener">platformio.org</a>.</p><pre><code>pip install platformio</code></pre></li>
   <li><h3>Naklonuj repozitář firmwaru Meshtastic</h3><p>Poznamenej si commit, ze kterého stavíš; porovnej ho s <code>upstream_commit</code> v manifestu vydání.</p><pre><code>git clone https://github.com/meshtastic/firmware.git
 cd firmware
 git rev-parse HEAD   # musí odpovídat upstream_commit v manifestu</code></pre></li>
-  <li><h3>Vyber prostředí pro svou desku</h3><p>Prostředí jsou sekce <code>[env:…]</code> v <code>platformio.ini</code>. Pro DIY desku nejdřív zkopíruj <code>variants/diy_s3_eink</code> z <a href="{{REPO}}">tohoto repa</a> do stromu firmwaru. Přesný <code>&lt;env-name&gt;</code> ověř {{UP}}.</p><pre><code>pio project config | grep "env:"   # nebo projdi platformio.ini</code></pre></li>
+  <li><h3>Vyber prostředí pro svou desku</h3><p>Prostředí jsou sekce <code>[env:…]</code> v <code>platformio.ini</code>. Pro DIY desku nejdřív zkopíruj <code>variants/diy_s3_eink</code> z <a href="{{REPO}}">tohoto repa</a> do stromu firmwaru. Přesný <code>&lt;env-name&gt;</code>: {{UP}}.</p><pre><code>pio project config | grep "env:"   # nebo projdi platformio.ini</code></pre></li>
   <li><h3>Sestav</h3><pre><code>pio run -e &lt;env-name&gt;</code></pre></li>
-  <li><h3>Nahraj</h3><p>Nahraj přes USB pomocí PlatformIO, nebo použij oficiální webový flasher <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a> {{UP}}. <b>Nejdřív připoj anténu.</b></p><pre><code>pio run -e &lt;env-name&gt; --target upload</code></pre></li>
+  <li><h3>Nahraj</h3><p>Nahraj přes USB pomocí PlatformIO, nebo použij oficiální webový flasher <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a>. <b>Nejdřív připoj anténu.</b></p><pre><code>pio run -e &lt;env-name&gt; --target upload</code></pre></li>
   <li><h3>Ověř, co jsi sestavil nebo stáhl</h3><p>Hotový <code>.bin</code> ověř <a href="#/firmware#verify">nahoře na této stránce</a>. Pokud jsi stavěl ze zdrojů, porovnej hash své binárky s hashem v manifestu pro stejný upstream commit.</p></li>
 </ol>
 <h3>Kde je pravda</h3>
 <ul>
-  <li>Zdrojový kód a build prostředí: <a href="https://github.com/meshtastic/firmware" rel="noopener">github.com/meshtastic/firmware</a> {{UP}}</li>
-  <li>Dokumentace: <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org/docs</a> {{UP}}</li>
-  <li>Webový flasher: <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a> {{UP}}</li>
+  <li>Zdrojový kód a build prostředí: <a href="https://github.com/meshtastic/firmware" rel="noopener">github.com/meshtastic/firmware</a></li>
+  <li>Dokumentace: <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org/docs</a></li>
+  <li>Webový flasher: <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a></li>
 </ul>`,
 
     solar: `
@@ -363,7 +363,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
   <li>Natoč panel na jih, se sklonem kolem 45–60° kvůli zimě. Strmější panel lépe shodí sníh.</li>
   <li><b>Li-ion se nesmí nabíjet pod 0 °C.</b> Na mráz použij nabíječku s teplotní ochranou, nebo článek LiFePO4 s odpovídající nabíječkou.</li>
   <li>Použij vodotěsnou krabičku IP65, odvětrávací ventilek a venkovní anténu co nejvýš: výška je důležitější než výkon.</li>
-  <li>Pro solární klienty zapni ve firmwaru úsporné režimy {{UP}}.</li>
+  <li>Pro solární klienty zapni ve firmwaru úsporné režimy ({{UP_DOCS}}).</li>
 </ul>`,
 
 
@@ -376,7 +376,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <h2 id="who">Kdo dostane co</h2>
 <div class="grid">
   <div class="card"><div class="feature-icon">⠿</div><h3>Nevidomí a slabozrací</h3>
-    <ul><li><b>Braillova klávesnice</b> (6- nebo 8bodová, akordová), která píše přímo do uzlu.</li><li>Zprávy čte nahlas odečítač obrazovky v telefonu přes aplikaci Meshtastic {{UP}}.</li><li>Hmatové značky na krabičce a tlačítkách; rychlý návod v Braillově písmu a jako audio.</li></ul>
+    <ul><li><b>Braillova klávesnice</b> (6- nebo 8bodová, akordová), která píše přímo do uzlu.</li><li>Zprávy čte nahlas odečítač obrazovky v telefonu přes aplikaci Meshtastic ({{UP_DOCS}}).</li><li>Hmatové značky na krabičce a tlačítkách; rychlý návod v Braillově písmu a jako audio.</li></ul>
     <p class="small">Doručení: kurýr, a pokud chceš, provedení po telefonu.</p></div>
   <div class="card"><div class="feature-icon">≋</div><h3>Neslyšící a nedoslýchaví</h3>
     <ul><li><b>Haptický náramek Pro</b>, v navrhovaném modelu od státu: 8 motorků kolem zápěstí.</li><li>Přímo v náramku rozpozná důležité zvuky (siréna, požární hlásič, zvonek, klepání, tvoje jméno) a každému dá vlastní vibrační vzor.</li><li>Zprávy z mesh zavibrují a objeví se na E-Ink displeji.</li><li>Volitelný <b>poslechový hub</b>: živé titulky řeči v místnosti na E-Ink a v telefonu.</li><li><b>Znakový displej</b> k hubu: zprávy a varování v českém nebo polském znakovém jazyce. <a href="#/access#sign">Jak to funguje →</a></li></ul>
@@ -407,7 +407,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 </div>
 
 <h2 id="build">Haptický náramek Pro: co to je, aby sis ho mohl postavit sám</h2>
-<p>V navrhovaném modelu by náramek dodával stát, ale je to open hardware jako všechno ostatní. Je to ESP32-S3 s mikrofonem, který přes haptické budiče ovládá 8 lineárních rezonančních aktuátorů (LRA). Funguje se <b>standardním Meshtasticem</b>: přijaté zprávy jdou do náramku přes Serial modul v režimu <code>TEXTMSG</code>, jednoduchý náramek s jedním motorkem může místo toho použít modul External Notification {{UP}}. Žádný fork firmwaru.</p>
+<p>V navrhovaném modelu by náramek dodával stát, ale je to open hardware jako všechno ostatní. Je to ESP32-S3 s mikrofonem, který přes haptické budiče ovládá 8 lineárních rezonančních aktuátorů (LRA). Funguje se <b>standardním Meshtasticem</b>: přijaté zprávy jdou do náramku přes Serial modul v režimu <code>TEXTMSG</code>, jednoduchý náramek s jedním motorkem může místo toho použít modul External Notification ({{UP_DOCS}}). Žádný fork firmwaru.</p>
 <div class="two">
   <div><h3>Zapojení</h3><ul>
     <li>XIAO <code>D4/SDA</code>, <code>D5/SCL</code> → I²C mux TCA9548A → 8 × DRV2605L (jeden na kanál muxu) → 8 × LRA.</li>
@@ -542,8 +542,8 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
   <li><b>Do krabičky:</b> IP65, kabelová průchodka pro panel, anténa venku, co nejvýš.</li>
 </ol>
 <p>Díly a kde je koupit: <a href="#/hardware#bom">Open hardware → díly</a>.</p></div></details>
-<details class="qa"><summary>Můžu místo SX1262 použít SX1276 / RFM95?</summary><div><p>Meshtastic podporuje víc rádií, ale sada pinů se liší (DIO0 místo BUSY/DIO1) a variantu je nutné upravit. SX1262 doporučujeme kvůli nižší spotřebě a lepší citlivosti. Podporu rádií ověř upstream {{UP}}.</p></div></details>
-<details class="qa"><summary>Jakou frekvenci použít v Česku a Polsku?</summary><div><p>Pásmo EU 868 MHz, region <code>EU_868</code> v Meshtasticu. Dodané uzly jsou už nastavené. Když stavíš vlastní, kup verzi rádia a antény na 868 MHz. Jiné země: ověř místní pravidla a seznam regionů upstream {{UP}}.</p></div></details>
+<details class="qa"><summary>Můžu místo SX1262 použít SX1276 / RFM95?</summary><div><p>Meshtastic podporuje víc rádií, ale sada pinů se liší (DIO0 místo BUSY/DIO1) a variantu je nutné upravit. SX1262 doporučujeme kvůli nižší spotřebě a lepší citlivosti. Podpora rádií: {{UP}}.</p></div></details>
+<details class="qa"><summary>Jakou frekvenci použít v Česku a Polsku?</summary><div><p>Pásmo EU 868 MHz, region <code>EU_868</code> v Meshtasticu. Dodané uzly jsou už nastavené. Když stavíš vlastní, kup verzi rádia a antény na 868 MHz. Jiné země: ověř místní pravidla a seznam regionů ({{UP_DOCS}}).</p></div></details>
 <details class="qa"><summary>Displej zůstává prázdný. Co teď?</summary><div><p>Dodaný uzel: zkontroluj solární konektor a nech baterii pár hodin nabíjet na denním světle, pak se zeptej v <a href="#/faq#ask">otázkách</a>. Vlastní stavba: zkontroluj zapojení BUSY a RST, ověř, že model displeje ve variantě odpovídá tvému panelu (2,13″ a 2,9″ mají jiné ovladače), a změř 3,3 V na modulu. Na deskách Heltec se displej napájí přes Vext (GPIO45, LOW = zap.).</p></div></details>
 <details class="qa"><summary>Jak připojím uzel do sítě?</summary><div><p>Dodané uzly jsou už připojené. Vlastní stavba: nastav region a pak použij URL kanálu zveřejněnou v kanálu jen pro čtení. Krok za krokem: <a href="#/hardware#connect">Open hardware → Připojení</a>.</p></div></details>
 <details class="qa"><summary>Jak poznám, že je firmware pravý?</summary><div><p>Použij stránku <a href="#/firmware#verify">Firmware</a>: zkontroluje hash SHA-256 a podpisy ML-DSA-65 + Ed25519 v prohlížeči, pak porovnej otisk klíče s tím v README na GitHubu.</p></div></details>
@@ -599,7 +599,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <p>Podpis je jen tak důvěryhodný jako klíč, vůči kterému ho ověřuješ. Stránka Firmware ukazuje SHA-256 otisk každého klíče vydavatele. Porovnej ho s otiskem zveřejněným druhým kanálem, například v README na GitHubu nebo na tištěné kartičce předané osobně. Pokud se liší, žádnému PASS nevěř.</p>
 <h2>Co podepisování firmwaru NECHRÁNÍ</h2>
 <ul>
-  <li><b>Šifrování zpráv je samostatná věc.</b> Provoz v síti šifruje Meshtastic vlastním mechanismem pro každý kanál; viz <a href="https://meshtastic.org/docs/overview/encryption/" rel="noopener">oficiální dokumentace</a> {{UP}}.</li>
+  <li><b>Šifrování zpráv je samostatná věc.</b> Provoz v síti šifruje Meshtastic vlastním mechanismem pro každý kanál; viz <a href="https://meshtastic.org/docs/overview/encryption/" rel="noopener">oficiální dokumentace</a>.</li>
   <li><b>Za legalitu vysílání odpovídáš ty.</b> Pásma, výkon a pravidla střídy se liší podle země.</li>
   <li><b>Tento web je neoficiální.</b> Zdrojem pravdy je <a href="https://github.com/meshtastic/firmware" rel="noopener">repozitář firmwaru Meshtastic</a>.</li>
 </ul>
