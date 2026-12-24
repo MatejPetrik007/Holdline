@@ -1,13 +1,13 @@
-import { CONFIG } from './config.js?v=18';
-import { esc, makeFill, navHtml } from './render.js?v=18';
-import { META } from './content/meta.js?v=18';
-import { mountDemo } from './demo.js?v=18';
-import { mountLab, labStrings } from './lab.js?v=18';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=18';
-import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=18';
-import en from './content/en.js?v=18';
-import cs from './content/cs.js?v=18';
-import pl from './content/pl.js?v=18';
+import { CONFIG } from './config.js?v=20';
+import { esc, makeFill, navHtml } from './render.js?v=20';
+import { META } from './content/meta.js?v=20';
+import { mountDemo } from './demo.js?v=20';
+import { mountLab, labStrings } from './lab.js?v=20';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=20';
+import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=20';
+import en from './content/en.js?v=20';
+import cs from './content/cs.js?v=20';
+import pl from './content/pl.js?v=20';
 
 const LANGS = { en, cs, pl };
 const $ = (s, el = document) => el.querySelector(s);
@@ -341,7 +341,7 @@ async function initFaq() {
   }
 }
 
-// ---------- registration forms (private: e-mail to central authority) ----------
+// ---------- registration forms (private: e-mail to crisis centre) ----------
 function initForms() {
   $$('form.reg').forEach((form) => {
     form.addEventListener('submit', async (e) => {

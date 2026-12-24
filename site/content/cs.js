@@ -77,9 +77,9 @@ export default {
     },
     releases: { testOnly: '<b>Zatím jen testovací a ukázková vydání.</b> Nejsou vyzkoušená na hardwaru a nejsou určená k nasazení.', board: 'Deska', commit: 'Upstream commit', built: 'Sestaveno', algs: 'Podpisové algoritmy', file: 'Soubor', size: 'Velikost', verify: 'Ověřit toto vydání', none: 'Zatím žádná vydání.' },
     ask: { tooShort: 'Napiš prosím trochu víc (alespoň 10 znaků).', opened: 'V nové záložce se otevřel formulář na GitHubu. Odešli ho tam; otázka se přeloží a objeví v kanálu níže.' },
-    channel: { answered: 'zodpovězeno', pending: 'čeká na odpověď', authority: 'Centrální autorita', translatedFrom: 'přeloženo z', empty: 'Zatím nejsou zveřejněné žádné otázky. Zeptej se jako první.' },
+    channel: { answered: 'zodpovězeno', pending: 'čeká na odpověď', authority: 'Krizový štáb', translatedFrom: 'přeloženo z', empty: 'Zatím nejsou zveřejněné žádné otázky. Zeptej se jako první.' },
     form: {
-      sent: 'Otevřela se tvoje e-mailová aplikace s vyplněnou registrací. Stiskni tam Odeslat a registrace dorazí centrální autoritě.',
+      sent: 'Otevřela se tvoje e-mailová aplikace s vyplněnou registrací. Stiskni tam Odeslat a registrace dorazí krizovému štábu.',
       noInbox: '<b>Registrační schránka zatím není nastavená.</b> Tvoje odpovědi jsou níže (a pokud to prohlížeč dovolí, i ve schránce). Uschovej si je; odeslat je můžeš, jakmile bude adresa zveřejněna v kanálu.',
       copied: 'Zkopírováno do schránky.',
     },
@@ -177,7 +177,7 @@ export default {
   </div>
   <div>
     <h2>Jak tu fungují otázky</h2>
-    <p>Na cokoli se můžeš zeptat <b>centrální autority</b>, anglicky, česky nebo polsky. Každá otázka se automaticky přeloží do všech tří jazyků a spolu s oficiální odpovědí se zveřejní v <b>kanálu jen pro čtení</b>.</p>
+    <p>Na cokoli se můžeš zeptat <b>krizového štábu</b>, anglicky, česky nebo polsky. Každá otázka se automaticky přeloží do všech tří jazyků a spolu s oficiální odpovědí se zveřejní v <b>kanálu jen pro čtení</b>.</p>
     <p>Uživatelé si na tomto webu nemohou psát mezi sebou; nejsou tu žádná vlákna ani komentáře. Odpovědi tak zůstávají oficiální a kanál bez šumu. <a href="#/faq#ask">Položit otázku →</a></p>
   </div>
 </div>`,
@@ -292,7 +292,7 @@ export default {
 <p class="small">Dodané uzly jsou už nastavené. Tyto kroky jsou jen pro uzly, které sis postavil sám.</p>
 <ol class="steps">
   <li><h3>Nastav region</h3><p>V aplikaci Meshtastic nebo v CLI nastav LoRa region <code>EU_868</code> pro Česko a Polsko (jiné země: {{UP_DOCS}}).</p><pre><code>meshtastic --set lora.region EU_868</code></pre></li>
-  <li><h3>Přidej kanál sítě</h3><p>Centrální autorita zveřejňuje URL / QR kód kanálu v <a href="#/faq#channel">kanálu jen pro čtení</a>.</p><pre><code>meshtastic --seturl "&lt;URL kanálu z kanálu jen pro čtení&gt;"</code></pre></li>
+  <li><h3>Přidej kanál sítě</h3><p>Krizový štáb zveřejňuje URL / QR kód kanálu v <a href="#/faq#channel">kanálu jen pro čtení</a>.</p><pre><code>meshtastic --seturl "&lt;URL kanálu z kanálu jen pro čtení&gt;"</code></pre></li>
   <li><h3>Ověř, že jsi v síti</h3><p>Během pár minut by se v seznamu uzlů měli objevit sousedé. Nikdo? Dej anténu výš, zkontroluj region a přečti si <a href="#/faq">otázky a odpovědi</a>.</p></li>
 </ol>
 
@@ -405,8 +405,8 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
     <li><h3>Přijde zpráva</h3><p>Uzel ji předá náramku. Všechny motorky dají dva dlouhé pulzy: pozor.</p></li>
     <li><h3>Začneš číst</h3><p>Ťukni na náramek. Písmena běží jako Braillovy znaky na motorcích 2 × 3, 1–4 za sekundu podle nastavení. Ťuknutí = pauza, dvojí ťuknutí = znovu.</p></li>
     <li><h3>Odpovíš</h3><p>Piš na Braillově klávesnici; každý znak se vrátí jako vibrace. Enter ho odešle do mesh.</p></li>
-    <li><h3>Varování nepřehlédneš</h3><p>Varování centrální autority má silný opakovaný vzor, který běží, dokud ho nepotvrdíš podržením klávesy.</p></li>
-    <li><h3>SOS</h3><p>Podrž dvě klávesy 3 sekundy: SOS odejde tvým důvěryhodným osobám a centrální autoritě.</p></li>
+    <li><h3>Varování nepřehlédneš</h3><p>Varování krizového štábu má silný opakovaný vzor, který běží, dokud ho nepotvrdíš podržením klávesy.</p></li>
+    <li><h3>SOS</h3><p>Podrž dvě klávesy 3 sekundy: SOS odejde tvým důvěryhodným osobám a krizovému štábu.</p></li>
   </ol>
 </div>
 
@@ -436,9 +436,9 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
   <div>
     <h3>Co uvidíš ve znakovém jazyce</h3>
     <ul>
-      <li><b>Varování centrální autority</b> (povodeň, evakuace, úkryt, pitná voda, výpadek proudu, konec nebezpečí…): předtočená videa, která natáčejí neslyšící rodilí mluvčí s organizacemi neslyšících. Varování nese kód šablony; místo a čas se doplní textem a prstovou abecedou.</li>
+      <li><b>Varování krizového štábu</b> (povodeň, evakuace, úkryt, pitná voda, výpadek proudu, konec nebezpečí…): předtočená videa, která natáčejí neslyšící rodilí mluvčí s organizacemi neslyšících. Varování nese kód šablony; místo a čas se doplní textem a prstovou abecedou.</li>
       <li><b>Ostatní zprávy</b> uvidíš jako velký čitelný text. Strojový překlad volného textu do znakového jazyka zatím není dost spolehlivý na to, abychom ho používali na varování.</li>
-      <li>Knihovnu videí aktualizuje centrální autorita <a href="#/firmware#verify">podepsaným vydáním</a>, stejně jako firmware.</li>
+      <li>Knihovnu videí aktualizuje krizový štáb <a href="#/firmware#verify">podepsaným vydáním</a>, stejně jako firmware.</li>
       <li>Jazyk vybereš v <a href="#/form#adapted">registraci</a>.</li>
     </ul>
   </div>
@@ -453,12 +453,12 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <div class="callout"><p><b>Raději si ho postavíš sám?</b> Použij <a href="#/form#build">formulář pro vlastní stavbu</a>; sady dílů jsou ve společném nákupu.</p></div>
 
 <h2 id="register">Registrační formulář</h2>
-<p>O upravený uzel s doplňky požádáš v <a href="#/form#adapted">registračním formuláři</a>. Je jeden pro všechno a údaje jdou soukromě jen centrální autoritě.</p>`,
+<p>O upravený uzel s doplňky požádáš v <a href="#/form#adapted">registračním formuláři</a>. Je jeden pro všechno a údaje jdou soukromě jen krizovému štábu.</p>`,
 
     form: `
 <p class="eyebrow">registrace</p>
 <h1>Registrační formulář</h1>
-<p class="lede">Běžný uzel dostane každá domácnost složený, aniž by cokoli vyplňovala. Tento jediný formulář vyplň, jen pokud kvůli zdravotnímu postižení potřebuješ upravenou verzi, nebo pokud si chceš uzel postavit sám. Údaje jdou soukromě centrální autoritě a nikdy se nezveřejňují.</p>
+<p class="lede">Běžný uzel dostane každá domácnost složený, aniž by cokoli vyplňovala. Tento jediný formulář vyplň, jen pokud kvůli zdravotnímu postižení potřebuješ upravenou verzi, nebo pokud si chceš uzel postavit sám. Údaje jdou soukromě krizovému štábu a nikdy se nezveřejňují.</p>
 <div class="callout" id="adapted"><p><b>Máš zdravotní postižení? Požádej o upravenou verzi.</b> V navrhovaném modelu by ti stát dodal uzel složený, s doplňky, které potřebuješ, už připojenými a nastavenými:</p>
 <ul><li>Braillova klávesnice</li><li>Haptický náramek Pro</li><li>Poslechový hub (řeč na text)</li><li>Znakový displej (zprávy ve znakovém jazyce)</li><li>Hmatové značky na krabičce a tlačítkách, stručný návod v Braillově písmu nebo jako audio</li></ul>
 <p class="small">Co který doplněk umí: <a href="#/access">Přístupnost</a>.</p></div>
@@ -513,7 +513,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
   </div>
   <label><span class="lbl">Zkušenosti</span><select name="experience"><option>První projekt s elektronikou</option><option>Umím pájet a nahrávat desky</option><option>Zkušený maker</option></select></label>
   <label><span class="lbl">Něco dalšího, co bychom měli vědět?</span><textarea name="notes" rows="3"></textarea></label>
-  <label class="check"><input type="checkbox" name="consent" required> Souhlasím, že centrální autorita zpracuje tyto údaje, aby mi dodala uzel a doplňky, upravila nebo zrušila mé doručení a zorganizovala společný nákup.</label>
+  <label class="check"><input type="checkbox" name="consent" required> Souhlasím, že krizový štáb zpracuje tyto údaje, aby mi dodal uzel a doplňky, upravil nebo zrušil mé doručení a zorganizovala společný nákup.</label>
   <button class="btn primary" type="submit">Odeslat registraci</button>
   <div class="form-msg" aria-live="polite"></div>
 </form>
@@ -522,7 +522,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
     faq: `
 <p class="eyebrow">otázky a odpovědi</p>
 <h1>Otázky a odpovědi: technické dotazy</h1>
-<p class="lede">Jak to složit dohromady, který pin je k čemu a jak se dostat do sítě. Nenašel jsi odpověď? <a href="#/faq#ask">Zeptej se centrální autority</a>; odpověď se zveřejní ve všech třech jazycích v kanálu jen pro čtení.</p>
+<p class="lede">Jak to složit dohromady, který pin je k čemu a jak se dostat do sítě. Nenašel jsi odpověď? <a href="#/faq#ask">Zeptej se krizového štábu</a>; odpověď se zveřejní ve všech třech jazycích v kanálu jen pro čtení.</p>
 <div class="toc"><a href="#/faq#assembly">Sestavení</a><a href="#/faq#wiring">Který pin kam</a><a href="#/faq#ask">Položit otázku</a><a href="#/faq#channel">Kanál jen pro čtení</a></div>
 
 <h2 id="assembly">Když uzel dorazí</h2>
@@ -553,7 +553,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <details class="qa"><summary>Jak poznám, že je firmware pravý?</summary><div><p>Použij stránku <a href="#/firmware#verify">Firmware</a>: zkontroluje hash SHA-256 a podpisy ML-DSA-65 + Ed25519 v prohlížeči, pak porovnej otisk klíče s tím v README na GitHubu.</p></div></details>
 <details class="qa"><summary>Můžu si Braillovu klávesnici nebo haptický náramek připojit sám?</summary><div><p>Ano. Oba doplňky jsou open hardware: klávesnice používá I²C na GPIO17/18, haptický náramek Pro sériový modul na GPIO15/16. Viz <a href="#/access#build">Přístupnost → postav si sám</a>.</p></div></details>
 <details class="qa"><summary>Co mesh dělá při blackoutu?</summary><div><p>Doručuje zprávy dál, i když mobilní vysílače utichnou. Podívej se na <a href="#/demo">simulaci blackoutu</a>.</p></div></details>
-<details class="qa"><summary>Můžu tu chatovat s ostatními uživateli?</summary><div><p>Ne. Na tomto webu se můžeš ptát jen centrální autority. Otázky a oficiální odpovědi se objevují v kanálu jen pro čtení; mezi uživateli nejsou odpovědi ani komentáře.</p></div></details>
+<details class="qa"><summary>Můžu tu chatovat s ostatními uživateli?</summary><div><p>Ne. Na tomto webu se můžeš ptát jen krizového štábu. Otázky a oficiální odpovědi se objevují v kanálu jen pro čtení; mezi uživateli nejsou odpovědi ani komentáře.</p></div></details>
 
 <h2 id="wiring">Který pin kam (DIY sestava)</h2>
 <p>ESP32-S3-DevKitC-1 k modulu SX1262 a SPI e-paper modulu. Čísla GPIO odpovídají rozložení Heltec Wireless Paper, takže varianta zůstává povědomá. Odpovídající definice pro firmware je v repu v <code>variants/diy_s3_eink/variant.h</code>.</p>
@@ -564,14 +564,14 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 {{POWER_CHAIN}}
 <p>Piny Heltec Wireless Paper: <a href="#/hardware#heltec-pins">Hardware → piny</a>.</p>
 
-<h2 id="ask">Zeptej se centrální autority</h2>
+<h2 id="ask">Zeptej se krizového štábu</h2>
 <div class="two">
   <div>
     <p>Napiš otázku anglicky, česky nebo polsky. Po odeslání se otevře předvyplněný formulář na GitHubu; odešli ho tam (potřebuješ bezplatný účet GitHub).</p>
     <ul>
       <li>Otázka se <b>automaticky přeloží</b> do EN, CS a PL.</li>
       <li>Zveřejní se v <b>kanálu jen pro čtení</b> níže a oficiální odpověď se doplní, jakmile bude hotová.</li>
-      <li>Odpovídá jen centrální autorita. Vlákno je zamčené, takže si <b>uživatelé nemohou odpovídat mezi sebou</b>.</li>
+      <li>Odpovídá jen krizový štáb. Vlákno je zamčené, takže si <b>uživatelé nemohou odpovídat mezi sebou</b>.</li>
       <li>Otázky jsou veřejné: <b>nepiš osobní údaje</b>. Na osobní záležitosti použij <a href="#/access">registrační formulář</a>.</li>
     </ul>
   </div>
@@ -580,14 +580,14 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
       <label><span class="lbl">Krátký název</span><input type="text" name="title" maxlength="80" placeholder="např. Po nahrání zůstává displej prázdný"></label>
       <label><span class="lbl">Téma</span><select name="topic"><option>Sestavení / zapojení</option><option>Firmware / nahrávání</option><option>Solár / napájení</option><option>Síť / připojení</option><option>Doplňky pro přístupnost</option><option>Společný nákup</option><option>Jiné</option></select></label>
       <label><span class="lbl">Tvoje otázka</span><textarea name="question" required></textarea></label>
-      <button class="btn primary" type="submit">Zeptat se centrální autority →</button>
+      <button class="btn primary" type="submit">Zeptat se krizového štábu →</button>
       <div class="form-msg" id="ask-msg" aria-live="polite"></div>
     </form>
   </div>
 </div>
 
 <h2 id="channel" class="channel-head">Kanál jen pro čtení <span class="lock">🔒 jen pro čtení</span></h2>
-<p class="small">Otázky a oficiální odpovědi, automaticky přeložené. Kromě centrální autority sem nikdo nepíše.</p>
+<p class="small">Otázky a oficiální odpovědi, automaticky přeložené. Kromě krizového štábu sem nikdo nepíše.</p>
 <div class="channel" id="channel"><p class="empty">…</p></div>`,
 
     security: `

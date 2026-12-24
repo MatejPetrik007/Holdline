@@ -2,7 +2,7 @@
 
 Licence: **CERN-OHL-S-2.0** (see `LICENSE-HARDWARE`). You may build, modify, sell and share this design, as long as you share your modifications under the same licence.
 
-> **Every household receives this node fully assembled, flashed and configured.** The only connection people make themselves is the keyed solar plug. Everything below is for those who choose to build or repair their own (and should tell the central authority via the self-build form on the website, so no assembled node is sent).
+> **Every household receives this node fully assembled, flashed and configured.** The only connection people make themselves is the keyed solar plug. Everything below is for those who choose to build or repair their own (and should tell the crisis centre via the self-build form on the website, so no assembled node is sent).
 
 > Status: reference wiring. It has not yet been validated as a PCB. Check every item marked *check upstream* against [meshtastic/firmware](https://github.com/meshtastic/firmware) before building.
 

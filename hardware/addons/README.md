@@ -18,7 +18,7 @@ An ESP32-S3 band with a microphone and 8 linear resonant actuators (LRA). It wor
 - **Link to the node:** Meshtastic **Serial module** in `TEXTMSG` mode (*check upstream*). Node GPIO15 (TX) → band RX, node GPIO16 (RX) ← band TX, common GND. Received text messages arrive on the band; text typed on the band is sent to the mesh. Wireless BLE link planned.
 - **Hardware:** Seeed XIAO ESP32S3 Sense (built-in mic, 8 MB PSRAM) → I²C (D4/D5) → TCA9548A mux → 8 × DRV2605L → 8 × 10 mm LRA. 1S LiPo 500–1000 mAh on the XIAO battery pads.
 - **Deaf layout:** 8 motors in a ring around the wrist. On-device sound recognition (siren, smoke alarm, doorbell, knock, own name) with a small TensorFlow Lite Micro / ESP-DL model; each sound gets its own pattern, and the ring can show direction.
-- **Deafblind layout:** 6 motors as one Braille cell (2 × 3) on the forearm + 2 control motors (space, alert). Messages are played letter by letter, 1–4 characters per second; tap to pause, double-tap to repeat. Replies on the Braille keyboard, each key echoed as vibration. Central-authority alerts repeat until acknowledged; holding two keys for 3 s sends SOS.
+- **Deafblind layout:** 6 motors as one Braille cell (2 × 3) on the forearm + 2 control motors (space, alert). Messages are played letter by letter, 1–4 characters per second; tap to pause, double-tap to repeat. Replies on the Braille keyboard, each key echoed as vibration. Crisis centre alerts repeat until acknowledged; holding two keys for 3 s sends SOS.
 - **Deafblind delivery:** in person, by an instructor who communicates in the person's preferred way (tactile sign language, Lorm, print-on-palm, Braille), with a follow-up visit.
 
 ### Simple version
@@ -43,7 +43,7 @@ Rough planning values. Software: [whisper.cpp](https://github.com/ggml-org/whisp
 For Deaf users whose first language is a sign language (Czech ČZJ, Polish PJM, International Sign). Runs on the **same NVIDIA Jetson Orin Nano** as the listening hub, fully offline.
 
 - **Flow:** the node passes a message to the band → the band stores it and vibrates the *sign language* pattern (three waves around the wrist) → the user presses the big power button on the screen stand → the Jetson boots (about a minute), pulls stored messages from the band over BLE and plays them in sign language with captions → it shuts down after 10 minutes idle to save the battery.
-- **Content:** central-authority alerts use pre-recorded clips made by Deaf native signers with Deaf organisations, selected by a template code; place and time are added as text and fingerspelling. Other messages are shown as large text: free-text machine translation into sign language is not reliable enough for alerts. The clip library is updated as a signed release, like the firmware.
+- **Content:** crisis centre alerts use pre-recorded clips made by Deaf native signers with Deaf organisations, selected by a template code; place and time are added as text and fingerspelling. Other messages are shown as large text: free-text machine translation into sign language is not reliable enough for alerts. The clip library is updated as a signed release, like the firmware.
 - **Parts:** Jetson Orin Nano Super 8 GB (shared with the hub), 10.1″ HDMI touchscreen, 256 GB NVMe SSD for the clip library, 12 V LiFePO4 20–50 Ah for blackouts (check the dev kit input range upstream), large latching power button on the Jetson power header.
 - The band and E-Ink always deliver alerts, even if the screen is never switched on.
 

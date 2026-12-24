@@ -9,7 +9,7 @@ An open-hardware, solar-powered [Meshtastic](https://meshtastic.org) LoRa node f
 - **Or build it at home** with a parts list (with shop links), an interactive pin diagram, a pin-by-pin wiring guide and a DIY firmware variant ([`hardware/`](hardware/), [`variants/diy_s3_eink/`](variants/diy_s3_eink/)).
 - **Runs off-grid on solar**: a 2–6 W panel plus one 18650 cell.
 - **Accessibility add-ons** for deaf, blind and deafblind people: a Braille keyboard and the haptic band Pro (proposed for state supply) (with sound recognition and an optional speech-to-text hub), both open hardware; deafblind people get an in-person handover ([`hardware/addons/`](hardware/addons/)). One registration form (Form tab) covers adapted units for people with disabilities and self-build / group purchase.
-- **Central-authority Q&A**: people ask only the central authority, never each other. Questions are auto-translated into EN / CS / PL and published with the official answer in a read-only channel.
+- **Crisis centre Q&A**: people ask only the crisis centre, never each other. Questions are auto-translated into EN / CS / PL and published with the official answer in a read-only channel.
 - **Lab** (on the Solar tab): type a message to see its bytes, time on air, link budget and LoRa chirps for every preset; size a solar setup per month and simulate two weeks of weather.
 - **Verifiable firmware**: SHA-256 manifests signed with ML-DSA-65 (FIPS 204) + Ed25519, verified entirely in the browser.
 
@@ -45,7 +45,7 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 
 1. A visitor fills in the question form on the website. It opens a pre-filled GitHub issue (`.github/ISSUE_TEMPLATE/question.yml`).
 2. `.github/workflows/question-channel.yml` **locks the issue**, so only maintainers can comment and users can't talk to each other. It then translates the question into EN / CS / PL and adds it to `site/channel.json`.
-3. A maintainer (the central authority) comments on the issue. That comment is the official answer: it is translated, published to the channel, and the issue is closed.
+3. A maintainer (the crisis centre) comments on the issue. That comment is the official answer: it is translated, published to the channel, and the issue is closed.
 4. The site redeploys automatically.
 
 **Setup:** add the repository secret `ANTHROPIC_API_KEY` (Settings → Secrets → Actions). Without it, questions are still published, just untranslated.
