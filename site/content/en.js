@@ -3,7 +3,7 @@ const DISCLAIMER = `<p><b>Disclaimer:</b> this is an unofficial community build 
 export default {
   ui: {
     brand: 'Holdline',
-    nav: { home: 'Home', demo: 'Blackout demo', hardware: 'Hardware', build: 'Build', solar: 'Solar', lab: 'Lab', openhw: 'Open hardware', access: 'Accessibility', form: 'Form', faq: 'Q&A', verify: 'Verify', security: 'Security', releases: 'Releases', about: 'About' },
+    nav: { home: 'Home', demo: 'Blackout demo', hardware: 'Hardware', firmware: 'Firmware', solar: 'Solar', lab: 'Lab', openhw: 'Open hardware', access: 'Accessibility', form: 'Form', faq: 'Q&A', security: 'Security', releases: 'Releases', about: 'About' },
     up: 'check upstream',
     copy: 'COPY', copied: 'COPIED',
     pinCols: ['Part', 'Signal', 'ESP32-S3 pin', 'What it does'],
@@ -127,12 +127,12 @@ export default {
   <a class="card" href="#/access"><div class="feature-icon">⠿</div><span class="num">06</span><h3>Accessible for deaf and blind people</h3><p>Register for add-ons such as a Braille keyboard or a haptic skin band. They are open source too, so you can also build them yourself. →</p></a>
 </div>
 
-<div class="cta"><a class="btn accent" href="#/verify">Verify a firmware file</a><a class="btn" href="#/build">Build the firmware yourself</a><a class="btn" href="#/solar#lab">Open the Lab: airtime &amp; solar calculators →</a></div>
+<div class="cta"><a class="btn accent" href="#/firmware#verify">Verify a firmware file</a><a class="btn" href="#/firmware#build">Build the firmware yourself</a><a class="btn" href="#/solar#lab">Open the Lab: airtime &amp; solar calculators →</a></div>
 
 <div class="two">
   <div>
     <h2>How trust works here</h2>
-    <p>The <a href="#/verify">Verify page</a> checks the SHA-256 hash of your <code>.bin</code> against the manifest and verifies the manifest's ML-DSA-65 and Ed25519 signatures against the publisher public key, all locally in your browser. You then compare the shown key fingerprint with one published through a second channel (the GitHub repo or a printed card). Details on the <a href="#/security">Security page</a>.</p>
+    <p>The <a href="#/firmware#verify">Firmware page</a> checks the SHA-256 hash of your <code>.bin</code> against the manifest and verifies the manifest's ML-DSA-65 and Ed25519 signatures against the publisher public key, all locally in your browser. You then compare the shown key fingerprint with one published through a second channel (the GitHub repo or a printed card). Details on the <a href="#/security">Security page</a>.</p>
     <p>Upstream sources of truth: the <a href="https://github.com/meshtastic/firmware" rel="noopener">Meshtastic firmware repository</a> and <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org</a>. Anything that could change upstream (board lists, build targets, flashing steps) is marked {{UP}}.</p>
   </div>
   <div>
@@ -188,7 +188,7 @@ export default {
 <div class="two">
   <div>
     <ul>
-      <li><b>The node, assembled</b> in a weatherproof IP65 case: board, LoRa radio, E-Ink screen, battery, charger and regulator, all wired, soldered, flashed with <a href="#/verify">verified firmware</a> and already set to region <code>EU_868</code> and the network channel.</li>
+      <li><b>The node, assembled</b> in a weatherproof IP65 case: board, LoRa radio, E-Ink screen, battery, charger and regulator, all wired, soldered, flashed with <a href="#/firmware#verify">verified firmware</a> and already set to region <code>EU_868</code> and the network channel.</li>
       <li><b>Antenna</b> (screw-on SMA).</li>
       <li><b>Solar panel</b> with a keyed plug-in lead that can't be connected the wrong way round.</li>
       <li><b>Mounting bracket</b> and a printed quick guide (Braille or large print on request).</li>
@@ -259,10 +259,25 @@ export default {
 <h2 id="selfhost">Build it yourself: tell us</h2>
 <p>Want to build your own node or add-ons? Tell us in the <a href="#/form#build">registration form</a>, so that under the proposed model you aren't sent a node and parts kits can be reserved for you.</p>`,
 
-    build: `
-<p class="eyebrow">build</p>
-<h1>Build the firmware yourself</h1>
-<p class="lede">Building from source is the strongest form of verification: you compile the exact upstream commit yourself instead of trusting any prebuilt binary. Exact environment names, targets and flashing steps change upstream, so specific values are marked {{UP}}.</p>
+    firmware: `
+<p class="eyebrow">firmware</p>
+<h1>Verify your firmware, or build it yourself</h1>
+<p class="lede">Downloaded a release? Check that nobody tampered with it. Would you rather trust no prebuilt binary at all? Build it from source using the steps below.</p>
+<div class="toc"><a href="#/firmware#verify">Verify a firmware file</a><a href="#/firmware#build">Build it yourself</a></div>
+
+<h2 id="verify">Verify a firmware build</h2>
+<p>Drop the three release files below. Everything is checked locally in your browser with WebCrypto and a bundled post-quantum library. No file is ever uploaded.</p>
+<p>Releases are signed with NIST-standardized post-quantum cryptography (<b>ML-DSA-65, FIPS 204</b>), plus <b>Ed25519</b> as a hybrid fallback. A valid signature means the release really comes from the publisher of this site. It proves authenticity, <b>not</b> endorsement by any government or other authority.</p>
+<div class="drops">
+  <label class="drop" data-kind="bin"><b>firmware.bin</b><span class="small">the binary you want to flash</span><span class="fname">drop file or click</span><input type="file" accept=".bin,application/octet-stream"></label>
+  <label class="drop" data-kind="manifest"><b>manifest.json</b><span class="small">lists the file hash</span><span class="fname">drop file or click</span><input type="file" accept=".json,application/json"></label>
+  <label class="drop" data-kind="sig"><b>manifest.sig</b><span class="small">{ "ML-DSA-65": "…", "Ed25519": "…" }</span><span class="fname">drop file or click</span><input type="file"></label>
+</div>
+<div class="cta" style="margin-top:0"><button class="btn" id="v-demo" type="button">Try with the demo release</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">waiting for files: 0/3</span></div>
+<div id="v-result" aria-live="polite"></div>
+
+<h2 id="build">Build the firmware yourself</h2>
+<p>Building from source is the strongest form of verification: you compile the exact upstream commit yourself instead of trusting any prebuilt binary. Exact environment names, targets and flashing steps change upstream, so specific values are marked {{UP}}.</p>
 <ol class="steps">
   <li><h3>Install PlatformIO</h3><p>The build system the Meshtastic firmware uses. Install the CLI (or the VS Code extension) as described at <a href="https://platformio.org" rel="noopener">platformio.org</a> {{UP}}.</p><pre><code>pip install platformio</code></pre></li>
   <li><h3>Clone the Meshtastic firmware repository</h3><p>Note the commit you build from; compare it with <code>upstream_commit</code> in the release manifest.</p><pre><code>git clone https://github.com/meshtastic/firmware.git
@@ -271,9 +286,9 @@ git rev-parse HEAD   # must match upstream_commit in the manifest</code></pre></
   <li><h3>Choose the environment for your board</h3><p>Environments are <code>[env:…]</code> sections in <code>platformio.ini</code>. For the DIY board, copy <code>variants/diy_s3_eink</code> from <a href="{{REPO}}">this repo</a> into the firmware tree first. Confirm the exact <code>&lt;env-name&gt;</code> {{UP}}.</p><pre><code>pio project config | grep "env:"   # or browse platformio.ini</code></pre></li>
   <li><h3>Build</h3><pre><code>pio run -e &lt;env-name&gt;</code></pre></li>
   <li><h3>Flash</h3><p>Flash over USB with PlatformIO, or use the official web flasher at <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a> {{UP}}. <b>Attach the antenna first.</b></p><pre><code>pio run -e &lt;env-name&gt; --target upload</code></pre></li>
-  <li><h3>Verify what you built or downloaded</h3><p>For a prebuilt <code>.bin</code>, use the <a href="#/verify">Verify page</a>. If you built from source, compare your binary's hash with the manifest hash for the same upstream commit.</p></li>
+  <li><h3>Verify what you built or downloaded</h3><p>For a prebuilt <code>.bin</code>, check it <a href="#/firmware#verify">at the top of this page</a>. If you built from source, compare your binary's hash with the manifest hash for the same upstream commit.</p></li>
 </ol>
-<h2>Where the truth lives</h2>
+<h3>Where the truth lives</h3>
 <ul>
   <li>Source and build environments: <a href="https://github.com/meshtastic/firmware" rel="noopener">github.com/meshtastic/firmware</a> {{UP}}</li>
   <li>Documentation: <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org/docs</a> {{UP}}</li>
@@ -379,7 +394,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
     <ul>
       <li><b>Central-authority alerts</b> (flood, evacuation, shelter, drinking water, power outage, all clear…): pre-recorded videos made by Deaf native signers together with Deaf organisations. Each alert carries a template code; place and time are added as text and fingerspelling.</li>
       <li><b>Other messages</b> are shown as large, readable text. Machine translation of free text into sign language isn't reliable enough yet to use for alerts.</li>
-      <li>The central authority updates the video library through a <a href="#/verify">signed release</a>, just like the firmware.</li>
+      <li>The central authority updates the video library through a <a href="#/firmware#verify">signed release</a>, just like the firmware.</li>
       <li>You choose the language in the <a href="#/form#adapted">registration</a>.</li>
     </ul>
   </div>
@@ -478,7 +493,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <details class="qa"><summary>Do I need to solder?</summary><div><p><b>No.</b> Every node is delivered fully assembled. Soldering is only for people who choose to build their own; that's why the schematics and pinout are published. If you want to, tell us with the <a href="#/form#build">self-build form</a> so that under the proposed model you aren't sent one.</p></div></details>
 <details class="qa"><summary>I want to build my own. How do I assemble it, step by step?</summary><div>
 <ol>
-  <li><b>Test on the bench first.</b> Plug the DevKitC into USB, flash the firmware (see <a href="#/build">Build</a>) and confirm the board boots before wiring anything else.</li>
+  <li><b>Test on the bench first.</b> Plug the DevKitC into USB, flash the firmware (see <a href="#/firmware#build">Build the firmware yourself</a>) and confirm the board boots before wiring anything else.</li>
   <li><b>Antenna on the radio module.</b> Always connect the antenna before the radio gets power. Transmitting without one can destroy the SX1262.</li>
   <li><b>Wire the radio</b> (SPI + BUSY, DIO1, RESET) using the <a href="#/faq#wiring">diagram below</a>. Keep wires short, under 10 cm.</li>
   <li><b>Wire the e-paper module</b> (SPI + DC, RST, BUSY). It shares 3V3 and GND.</li>
@@ -491,7 +506,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <details class="qa"><summary>Which frequency do I use in Czechia and Poland?</summary><div><p>The EU 868 MHz band, region <code>EU_868</code> in Meshtastic. Delivered nodes are already set. If you build your own, buy the 868 MHz version of the radio and antenna. Other countries: check your local rules and the upstream region list {{UP}}.</p></div></details>
 <details class="qa"><summary>The screen stays blank. What now?</summary><div><p>Delivered node: check the solar plug and that the battery has charged in daylight for a few hours, then ask in the <a href="#/faq#ask">Q&amp;A</a>. Self-built: check BUSY and RST wiring, make sure the display model in the variant matches your panel (2.13″ and 2.9″ use different drivers), and verify 3.3 V on the module. On Heltec boards the display is powered through Vext (GPIO45, LOW = on).</p></div></details>
 <details class="qa"><summary>How do I connect my node to the network?</summary><div><p>Delivered nodes are already connected. Self-built: set the region, then apply the channel URL published in the read-only channel. Step by step: <a href="#/hardware#connect">Open hardware → Connect</a>.</p></div></details>
-<details class="qa"><summary>How do I know the firmware is genuine?</summary><div><p>Use the <a href="#/verify">Verify page</a>: it checks the SHA-256 hash and the ML-DSA-65 + Ed25519 signatures in your browser, then compare the key fingerprint with the one in the GitHub README.</p></div></details>
+<details class="qa"><summary>How do I know the firmware is genuine?</summary><div><p>Use the <a href="#/firmware#verify">Firmware page</a>: it checks the SHA-256 hash and the ML-DSA-65 + Ed25519 signatures in your browser, then compare the key fingerprint with the one in the GitHub README.</p></div></details>
 <details class="qa"><summary>Can I connect a Braille keyboard or a haptic band myself?</summary><div><p>Yes. Both add-ons are open hardware: the keyboard uses I²C on GPIO17/18, the haptic band Pro uses the serial module on GPIO15/16. See <a href="#/access#build">Accessibility → build it yourself</a>.</p></div></details>
 <details class="qa"><summary>What does the mesh do in a blackout?</summary><div><p>It keeps delivering messages when cell towers go silent. See it in the <a href="#/demo">blackout demo</a>.</p></div></details>
 <details class="qa"><summary>Can I chat with other users here?</summary><div><p>No. On this site you can only ask the central authority. Questions and official answers appear in the read-only channel; there are no replies or comments between users.</p></div></details>
@@ -531,30 +546,17 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <p class="small">Questions and official answers, automatically translated. Nobody can post here except the central authority.</p>
 <div class="channel" id="channel"><p class="empty">…</p></div>`,
 
-    verify: `
-<p class="eyebrow">verify</p>
-<h1>Verify a firmware build</h1>
-<p class="lede">Drop the three release files below. Everything is checked locally in your browser with WebCrypto and a bundled post-quantum library. No file is ever uploaded.</p>
-<p>Releases are signed with NIST-standardized post-quantum cryptography (<b>ML-DSA-65, FIPS 204</b>), plus <b>Ed25519</b> as a hybrid fallback. A valid signature means the release really comes from the publisher of this site. It proves authenticity, <b>not</b> endorsement by any government or other authority.</p>
-<div class="drops">
-  <label class="drop" data-kind="bin"><b>firmware.bin</b><span class="small">the binary you want to flash</span><span class="fname">drop file or click</span><input type="file" accept=".bin,application/octet-stream"></label>
-  <label class="drop" data-kind="manifest"><b>manifest.json</b><span class="small">lists the file hash</span><span class="fname">drop file or click</span><input type="file" accept=".json,application/json"></label>
-  <label class="drop" data-kind="sig"><b>manifest.sig</b><span class="small">{ "ML-DSA-65": "…", "Ed25519": "…" }</span><span class="fname">drop file or click</span><input type="file"></label>
-</div>
-<div class="cta" style="margin-top:0"><button class="btn" id="v-demo" type="button">Try with the demo release</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">waiting for files: 0/3</span></div>
-<div id="v-result" aria-live="polite"></div>`,
-
     security: `
 <p class="eyebrow">security model</p>
 <h1>What the hash and the signatures actually protect</h1>
 <h2>Hash vs. signature, in plain language</h2>
-<p>A <b>SHA-256 hash</b> is a fingerprint of a file. If even one bit of the firmware changes, the hash changes completely. The manifest lists the expected hash, so the <a href="#/verify">Verify page</a> can tell you whether your <code>.bin</code> is bit-for-bit the file the publisher built. A hash alone cannot tell you <i>who</i> built it.</p>
-<p>A <b>signature</b> is the publisher's cryptographic stamp on the manifest. If anyone edits the manifest or swaps the firmware, the signature stops matching. The Verify page checks it against the publisher key shipped with this site as <code>pubkey.json</code>.</p>
+<p>A <b>SHA-256 hash</b> is a fingerprint of a file. If even one bit of the firmware changes, the hash changes completely. The manifest lists the expected hash, so the <a href="#/firmware#verify">Firmware page</a> can tell you whether your <code>.bin</code> is bit-for-bit the file the publisher built. A hash alone cannot tell you <i>who</i> built it.</p>
+<p>A <b>signature</b> is the publisher's cryptographic stamp on the manifest. If anyone edits the manifest or swaps the firmware, the signature stops matching. The Firmware page checks it against the publisher key shipped with this site as <code>pubkey.json</code>.</p>
 <h2>Why post-quantum</h2>
 <p>Today's signatures (like Ed25519) rely on math that future large quantum computers could break. ML-DSA (FIPS 204) is NIST-standardized and designed to resist quantum attackers. Ed25519 is kept alongside as a hybrid fallback.</p>
 <div class="callout"><p>A valid signature proves the release was published by the holder of this site's private key. It is <b>not</b> an endorsement by any government, regulator or authority, and it does not certify that the firmware is safe, legal in your country, or bug-free.</p></div>
 <h2>Trusting the public key itself</h2>
-<p>A signature is only as trustworthy as the key you check it against. The Verify page shows the SHA-256 fingerprint of each publisher key. Compare it with the fingerprint published through a second channel, such as the GitHub README or a printed card handed out in person. If they differ, do not trust any PASS.</p>
+<p>A signature is only as trustworthy as the key you check it against. The Firmware page shows the SHA-256 fingerprint of each publisher key. Compare it with the fingerprint published through a second channel, such as the GitHub README or a printed card handed out in person. If they differ, do not trust any PASS.</p>
 <h2>What firmware signing does NOT protect</h2>
 <ul>
   <li><b>Message encryption is separate.</b> Mesh traffic is encrypted by Meshtastic's own per-channel mechanism; see the <a href="https://meshtastic.org/docs/overview/encryption/" rel="noopener">official docs</a> {{UP}}.</li>
@@ -573,7 +575,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
     releases: `
 <p class="eyebrow">releases</p>
 <h1>Releases</h1>
-<p class="lede">Generated from <code>releases.json</code>. Each release has a <code>firmware.bin</code>, <code>manifest.json</code> and <code>manifest.sig</code> you can check on the <a href="#/verify">Verify page</a>.</p>
+<p class="lede">Generated from <code>releases.json</code>. Each release has a <code>firmware.bin</code>, <code>manifest.json</code> and <code>manifest.sig</code> you can check on the <a href="#/firmware#verify">Firmware page</a>.</p>
 <div id="rel-list" class="grid" style="grid-template-columns:1fr"><p>…</p></div>`,
   },
 };

@@ -38,7 +38,7 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 90px; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 116px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--sans); }
 body::before { /* faint e-paper grain */
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; opacity: .5;

@@ -1,13 +1,13 @@
-// Writes one HTML file per address (/cs/sestaveni-fw -> cs/sestaveni-fw.html) plus 404.html, from site/index.html.
+// Writes one HTML file per address (/cs/firmware -> cs/firmware.html) plus 404.html, from site/index.html.
 // Usage: node tools/pages.mjs [site directory]. Run by .github/workflows/pages.yml before each deploy.
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const src = fileURLToPath(new URL('../site', import.meta.url));
 const out = process.argv[2] || src;
 const load = (f) => import(pathToFileURL(join(src, f)).href);
-const { ROUTES, LANG_CODES, SLUGS, href } = await load('routes.js');
+const { ROUTES, LANG_CODES, SLUGS, OLD_SLUGS, href, parseLocation } = await load('routes.js');
 const ORIGIN = 'https://holdline.cz';
 const html = await readFile(join(src, 'index.html'), 'utf8');
 
@@ -28,6 +28,11 @@ for (const lang of LANG_CODES) {
     h = swap(h, `<link rel="canonical" href="${ORIGIN}/">`, `<link rel="canonical" href="${url}">${alternates}`);
     h = swap(h, `<meta property="og:url" content="${ORIGIN}/">`, `<meta property="og:url" content="${url}">`);
     await writeFile(join(out, lang, `${SLUGS[page][lang] || 'index'}.html`), h);
+  }
+  // Addresses of merged pages serve the page they moved to; the site then corrects the address bar.
+  for (const old of Object.values(OLD_SLUGS)) {
+    const { page } = parseLocation({ pathname: `/${lang}/${old[lang]}`, hash: '' });
+    await copyFile(join(out, lang, `${SLUGS[page][lang]}.html`), join(out, lang, `${old[lang]}.html`));
   }
 }
 await writeFile(join(out, '404.html'), html);
