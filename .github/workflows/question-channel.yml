@@ -1,64 +1,68 @@
 name: Question channel
-# Crisis centre Q&A: lock each question so users cannot talk to each other,
-# translate it into EN / CS / PL and publish it to the read-only channel
-# (site/channel.json). A comment by a maintainer is the official answer.
+# Crisis centre Q&A. Nothing a visitor wrote reaches the website until a maintainer approves it:
+# with the "approved" label, or by answering. The question is then translated into EN / CS / PL and
+# published in the read-only channel (site/channel.json). A maintainer's comment is the official answer.
 on:
   issues:
-    types: [opened]
+    types: [labeled] # GitHub lets only people with triage or write access set a label
   issue_comment:
     types: [created]
 
-permissions:
-  contents: write
-  issues: write
-
-concurrency:
-  group: channel
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
-  question:
-    if: github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'question')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Lock conversation (only the crisis centre can reply)
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh issue lock ${{ github.event.issue.number }} --repo ${{ github.repository }} --reason resolved || true
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm ci
-      - run: node tools/channel.mjs question
-        env: { ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}" }
-      - name: Publish
-        run: |
-          git config user.name "channel-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/channel.json
-          git commit -m "channel: question #${{ github.event.issue.number }}" || exit 0
-          git pull --rebase && git push
-
-  answer:
+  translate:
     # Only maintainers (owner / members / collaborators) can answer.
     if: >-
-      github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
-      contains(github.event.issue.labels.*.name, 'question') &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+      contains(github.event.issue.labels.*.name, 'question') && !github.event.issue.pull_request && (
+        (github.event_name == 'issues' && github.event.label.name == 'approved') ||
+        (github.event_name == 'issue_comment' &&
+         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+      )
     runs-on: ubuntu-latest
+    # npm packages run here, so this job can only read.
+    permissions:
+      contents: read
+    outputs:
+      entry: ${{ steps.channel.outputs.entry }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22 }
-      - run: npm ci
-      - run: node tools/channel.mjs answer
+      - run: npm ci --ignore-scripts
+      - id: channel
+        run: node tools/channel.mjs ${{ github.event_name == 'issues' && 'question' || 'answer' }}
         env: { ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}" }
-      - name: Publish and close
-        env: { GH_TOKEN: "${{ github.token }}" }
+
+  publish:
+    needs: translate
+    runs-on: ubuntu-latest
+    # This job can write, so it runs nothing but this repository's own script.
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { ref: main }
+      - name: Publish
+        env:
+          ENTRY: ${{ needs.translate.outputs.entry }}
+          MESSAGE: "channel: ${{ github.event_name == 'issues' && 'question' || 'answer' }} #${{ github.event.issue.number }}"
         run: |
           git config user.name "channel-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/channel.json
-          git commit -m "channel: answer #${{ github.event.issue.number }}" || exit 0
-          git pull --rebase && git push
+          for attempt in 1 2 3; do # another question may be published at the same moment
+            git fetch -q origin main && git reset -q --hard origin/main
+            node tools/channel.mjs merge
+            git diff --quiet && exit 0
+            git commit -qam "$MESSAGE"
+            git push -q origin HEAD:main && exit 0
+          done
+          exit 1
+      - name: Close the answered question
+        if: github.event_name == 'issue_comment'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
           gh issue edit ${{ github.event.issue.number }} --repo ${{ github.repository }} --add-label answered || true
           gh issue close ${{ github.event.issue.number }} --repo ${{ github.repository }} || true

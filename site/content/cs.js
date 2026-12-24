@@ -72,11 +72,12 @@ export default {
       waiting: 'čekám na soubory: {n}/3',
       hash: 'SHA-256 firmwaru odpovídá manifestu', sig: 'Podpis', sigOk: 'platný pro klíč vydavatele', sigBad: 'NEPLATNÝ nebo chybí',
       fp: 'Otisk klíče vydavatele', meta: 'Vydání', error: 'Nelze ověřit',
-      pass: 'PASS · pravé vydání', fail: 'FAIL · nenahrávat',
+      pass: 'PASS · pravé vydání', fail: 'FAIL · nenahrávat', test: 'TEST · pravé, ale nenasazovat',
+      testNote: 'Soubor opravdu vydal tento projekt, ale je to jen testovací nebo ukázkové sestavení. Testovací firmware věří vývojovému klíči, který je veřejný, takže falešné varování pro něj podepíše kdokoli. Do uzlu pro domácnost nepatří.',
       compare: 'Porovnej otisky klíčů výše s otisky zveřejněnými druhým kanálem (README na GitHubu nebo tištěná kartička). Pokud se liší, výsledku PASS nevěř.',
     },
     releases: { testOnly: '<b>Zatím jen testovací a ukázková vydání.</b> Nejsou vyzkoušená na hardwaru a nejsou určená k nasazení.', board: 'Deska', commit: 'Upstream commit', built: 'Sestaveno', algs: 'Podpisové algoritmy', file: 'Soubor', size: 'Velikost', verify: 'Ověřit toto vydání', none: 'Zatím žádná vydání.' },
-    ask: { place: { cz: ['Kraj', 'Okres', 'Obec'], pl: ['Vojvodství (województwo)', 'Okres (powiat)', 'Obec (gmina)'], pick: 'Vyber…', failed: 'Seznam obcí se nepodařilo načíst. Obnov stránku, nebo zvol obecný dotaz.' }, tooShort: 'Napiš prosím trochu víc (alespoň 10 znaků).', opened: 'V nové záložce se otevřel formulář na GitHubu. Odešli ho tam; otázka se přeloží a objeví v kanálu níže.' },
+    ask: { place: { cz: ['Kraj', 'Okres', 'Obec'], pl: ['Vojvodství (województwo)', 'Okres (powiat)', 'Obec (gmina)'], pick: 'Vyber…', failed: 'Seznam obcí se nepodařilo načíst. Obnov stránku, nebo zvol obecný dotaz.' }, tooShort: 'Napiš prosím trochu víc (alespoň 10 znaků).', opened: 'V nové záložce se otevřel formulář na GitHubu. Odešli ho tam; po schválení se otázka přeloží a objeví v kanálu níže.' },
     channel: { answered: 'zodpovězeno', pending: 'čeká na odpověď', authority: 'Krizový štáb', translatedFrom: 'přeloženo z', empty: 'Zatím nejsou zveřejněné žádné otázky. Zeptej se jako první.' },
     form: {
       techContact: 'Aby s tebou technik mohl domluvit termín, vyber způsob kontaktu.',
@@ -179,7 +180,7 @@ export default {
   </div>
   <div>
     <h2>Jak tu fungují otázky</h2>
-    <p>Na cokoli se můžeš zeptat <b>krizového štábu</b>, anglicky, česky nebo polsky. Každá otázka se automaticky přeloží do všech tří jazyků a spolu s oficiální odpovědí se zveřejní v <b>kanálu jen pro čtení</b>.</p>
+    <p>Na cokoli se můžeš zeptat <b>krizového štábu</b>, anglicky, česky nebo polsky. Každá schválená otázka se automaticky přeloží do všech tří jazyků a spolu s oficiální odpovědí se zveřejní v <b>kanálu jen pro čtení</b>.</p>
     <p>Uživatelé si na tomto webu nemohou psát mezi sebou; nejsou tu žádná vlákna ani komentáře. Odpovědi tak zůstávají oficiální a kanál bez šumu. <a href="#/faq#ask">Položit otázku →</a></p>
   </div>
 </div>`,
@@ -570,10 +571,10 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
   <div>
     <p>Napiš otázku anglicky, česky nebo polsky. Po odeslání se otevře předvyplněný formulář na GitHubu; odešli ho tam (potřebuješ bezplatný účet GitHub).</p>
     <ul>
-      <li>Otázka se <b>automaticky přeloží</b> do EN, CS a PL.</li>
-      <li>Zveřejní se v <b>kanálu jen pro čtení</b> níže a oficiální odpověď se doplní, jakmile bude hotová.</li>
+      <li>Otázku nejdřív <b>zkontroluje správce</b>. Teprve potom se zveřejní v <b>kanálu jen pro čtení</b> níže a oficiální odpověď se doplní, jakmile bude hotová.</li>
+      <li>Schválené otázky se <b>automaticky překládají</b> do EN, CS a PL.</li>
       <li>Odpovídá jen krizový štáb. Vlákno je zamčené, takže si <b>uživatelé nemohou odpovídat mezi sebou</b>.</li>
-      <li>Otázky jsou veřejné: <b>nepiš osobní údaje</b>. U otázky se zobrazí i vybraná obec. Na osobní záležitosti použij <a href="#/access">registrační formulář</a>.</li>
+      <li>Otázky jsou veřejné, na GitHubu hned po odeslání: <b>nepiš osobní údaje</b>. U otázky se zobrazí i vybraná obec. Na osobní záležitosti použij <a href="#/access">registrační formulář</a>.</li>
     </ul>
   </div>
   <div class="card">

@@ -15,3 +15,4 @@ authority/
 /site/sitemap.xml
 /site/robots.txt
 /site/llms.txt
+/site/.well-known/

@@ -1,5 +1,5 @@
 name: Question for the crisis centre
-description: Ask a technical question. It is translated into EN / CS / PL and published with the official answer in the read-only channel on the website.
+description: Ask a technical question. A maintainer checks it, then it is translated into EN / CS / PL and published with the official answer in the read-only channel on the website.
 title: "[Q] "
 labels: ["question"]
 body:

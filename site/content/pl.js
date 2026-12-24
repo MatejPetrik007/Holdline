@@ -72,11 +72,12 @@ export default {
       waiting: 'czekam na pliki: {n}/3',
       hash: 'SHA-256 firmware\'u zgadza się z manifestem', sig: 'Podpis', sigOk: 'ważny dla klucza wydawcy', sigBad: 'NIEWAŻNY lub brak',
       fp: 'Odcisk klucza wydawcy', meta: 'Wydanie', error: 'Nie można zweryfikować',
-      pass: 'PASS · autentyczne wydanie', fail: 'FAIL · nie wgrywaj',
+      pass: 'PASS · autentyczne wydanie', fail: 'FAIL · nie wgrywaj', test: 'TEST · autentyczne, ale nie wdrażaj',
+      testNote: 'Ten plik naprawdę opublikował ten projekt, ale to tylko kompilacja testowa lub demonstracyjna. Testowy firmware ufa kluczowi deweloperskiemu, który jest publiczny, więc fałszywe ostrzeżenie dla niego może podpisać każdy. Nie wgrywaj go na węzeł dla gospodarstwa domowego.',
       compare: 'Porównaj powyższe odciski kluczy z odciskami opublikowanymi drugim kanałem (README na GitHubie lub wydrukowana karta). Jeśli się różnią, nie ufaj wynikowi PASS.',
     },
     releases: { testOnly: '<b>Na razie tylko wydania testowe i demonstracyjne.</b> Nie były sprawdzone na sprzęcie i nie są przeznaczone do wdrożenia.', board: 'Płytka', commit: 'Commit upstream', built: 'Zbudowano', algs: 'Algorytmy podpisu', file: 'Plik', size: 'Rozmiar', verify: 'Zweryfikuj to wydanie', none: 'Brak wydań.' },
-    ask: { place: { cz: ['Kraj (region)', 'Okres (powiat)', 'Obec (gmina)'], pl: ['Województwo', 'Powiat', 'Gmina'], pick: 'Wybierz…', failed: 'Nie udało się wczytać listy gmin. Odśwież stronę albo wybierz pytanie ogólne.' }, tooShort: 'Napisz proszę trochę więcej (co najmniej 10 znaków).', opened: 'W nowej karcie otworzył się formularz na GitHubie. Wyślij go tam; pytanie zostanie przetłumaczone i pojawi się w kanale poniżej.' },
+    ask: { place: { cz: ['Kraj (region)', 'Okres (powiat)', 'Obec (gmina)'], pl: ['Województwo', 'Powiat', 'Gmina'], pick: 'Wybierz…', failed: 'Nie udało się wczytać listy gmin. Odśwież stronę albo wybierz pytanie ogólne.' }, tooShort: 'Napisz proszę trochę więcej (co najmniej 10 znaków).', opened: 'W nowej karcie otworzył się formularz na GitHubie. Wyślij go tam; po zatwierdzeniu pytanie zostanie przetłumaczone i pojawi się w kanale poniżej.' },
     channel: { answered: 'odpowiedziano', pending: 'czeka na odpowiedź', authority: 'Sztab kryzysowy', translatedFrom: 'przetłumaczono z', empty: 'Nie opublikowano jeszcze żadnych pytań. Zapytaj jako pierwszy.' },
     form: {
       techContact: 'Wybierz sposób kontaktu, aby technik mógł ustalić z tobą termin.',
@@ -179,7 +180,7 @@ export default {
   </div>
   <div>
     <h2>Jak działają tu pytania</h2>
-    <p>O wszystko możesz zapytać <b>sztab kryzysowy</b>, po angielsku, czesku lub polsku. Każde pytanie jest automatycznie tłumaczone na wszystkie trzy języki i publikowane razem z oficjalną odpowiedzią w <b>kanale tylko do odczytu</b>.</p>
+    <p>O wszystko możesz zapytać <b>sztab kryzysowy</b>, po angielsku, czesku lub polsku. Każde zatwierdzone pytanie jest automatycznie tłumaczone na wszystkie trzy języki i publikowane razem z oficjalną odpowiedzią w <b>kanale tylko do odczytu</b>.</p>
     <p>Użytkownicy nie mogą tu pisać do siebie nawzajem; nie ma wątków ani komentarzy. Dzięki temu odpowiedzi pozostają oficjalne, a kanał bez szumu. <a href="#/faq#ask">Zadaj pytanie →</a></p>
   </div>
 </div>`,
@@ -570,10 +571,10 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
   <div>
     <p>Napisz pytanie po angielsku, czesku lub polsku. Po wysłaniu otworzy się wstępnie wypełniony formularz na GitHubie; wyślij go tam (potrzebne darmowe konto GitHub).</p>
     <ul>
-      <li>Pytanie zostanie <b>automatycznie przetłumaczone</b> na EN, CS i PL.</li>
-      <li>Zostanie opublikowane w <b>kanale tylko do odczytu</b> poniżej, a oficjalna odpowiedź zostanie dodana, gdy będzie gotowa.</li>
+      <li>Każde pytanie <b>najpierw sprawdza administrator</b>. Dopiero potem trafia do <b>kanału tylko do odczytu</b> poniżej, a oficjalna odpowiedź zostanie dodana, gdy będzie gotowa.</li>
+      <li>Zatwierdzone pytania są <b>automatycznie tłumaczone</b> na EN, CS i PL.</li>
       <li>Odpowiada wyłącznie sztab kryzysowy. Wątek jest zablokowany, więc <b>użytkownicy nie mogą odpowiadać sobie nawzajem</b>.</li>
-      <li>Pytania są publiczne: <b>nie podawaj danych osobowych</b>. Przy pytaniu będzie widoczna wybrana gmina. W sprawach osobistych użyj <a href="#/access">formularza rejestracyjnego</a>.</li>
+      <li>Pytania są publiczne, na GitHubie od razu po wysłaniu: <b>nie podawaj danych osobowych</b>. Przy pytaniu będzie widoczna wybrana gmina. W sprawach osobistych użyj <a href="#/access">formularza rejestracyjnego</a>.</li>
     </ul>
   </div>
   <div class="card">

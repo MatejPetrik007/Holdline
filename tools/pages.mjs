@@ -1,6 +1,6 @@
 // Writes one complete HTML file per address (/cs/firmware -> cs/firmware.html) from site/index.html, with the page's
 // text, title, description and structured data already in it, so search engines and AI crawlers can read it without JavaScript.
-// Also writes 404.html, sitemap.xml, robots.txt and llms.txt.
+// Also writes 404.html, sitemap.xml, robots.txt, llms.txt and .well-known/security.txt.
 // Usage: node tools/pages.mjs [site directory]. Run by .github/workflows/pages.yml before each deploy.
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -118,6 +118,15 @@ Allow: /
 Sitemap: ${ORIGIN}/sitemap.xml
 `);
 
+// Where to report a vulnerability (RFC 9116). The date must stay less than a year ahead, so every deploy renews it.
+await mkdir(join(out, '.well-known'), { recursive: true });
+await writeFile(join(out, '.well-known', 'security.txt'), `Contact: mailto:founder@holdline.cz
+Expires: ${new Date(Date.now() + 364 * 86400e3).toISOString()}
+Preferred-Languages: cs, sk, en
+Canonical: ${ORIGIN}/.well-known/security.txt
+Policy: https://github.com/${CONFIG.repo}/security/policy
+`);
+
 const list = (l) => ROUTES.map((p) => `- [${META[l][p][0].replace(/ \| Holdline$/, '')}](${ORIGIN + href(p, l)}): ${META[l][p][1]}`).join('\n');
 await writeFile(join(out, 'llms.txt'), `# Holdline
 
@@ -141,4 +150,4 @@ ${list('cs')}
 
 ${list('pl')}
 `);
-console.log(`${LANG_CODES.length * ROUTES.length} pages, 404.html, sitemap.xml, robots.txt and llms.txt written to ${out}`);
+console.log(`${LANG_CODES.length * ROUTES.length} pages, 404.html, sitemap.xml, robots.txt, llms.txt and security.txt written to ${out}`);

@@ -72,11 +72,12 @@ export default {
       waiting: 'waiting for files: {n}/3',
       hash: 'SHA-256 of firmware matches manifest', sig: 'Signature', sigOk: 'valid for publisher key', sigBad: 'INVALID or missing',
       fp: 'Publisher key fingerprint', meta: 'Release', error: 'Could not verify',
-      pass: 'PASS · authentic release', fail: 'FAIL · do not flash',
+      pass: 'PASS · authentic release', fail: 'FAIL · do not flash', test: 'TEST · authentic, do not deploy',
+      testNote: 'This file really was published by this project, but it is only a test or demo build. Test firmware trusts the development key, which is public, so anyone can sign a false alert for it. It does not belong on a node for a household.',
       compare: 'Compare the key fingerprints above with the ones published in a second channel (the GitHub README or a printed card). If they differ, do not trust a PASS.',
     },
     releases: { testOnly: '<b>Only test and demo releases so far.</b> They have not been tried on hardware and are not for deployment.', board: 'Board', commit: 'Upstream commit', built: 'Built at', algs: 'Signature algs', file: 'File', size: 'Size', verify: 'Verify this release', none: 'No releases yet.' },
-    ask: { place: { cz: ['Region (kraj)', 'District (okres)', 'Municipality (obec)'], pl: ['Voivodeship (województwo)', 'County (powiat)', 'Municipality (gmina)'], pick: 'Choose…', failed: 'The list of municipalities could not be loaded. Reload the page or choose a general question.' }, tooShort: 'Please write a bit more (at least 10 characters).', opened: 'A GitHub form opened in a new tab. Submit it there; your question will be translated and appear in the channel below.' },
+    ask: { place: { cz: ['Region (kraj)', 'District (okres)', 'Municipality (obec)'], pl: ['Voivodeship (województwo)', 'County (powiat)', 'Municipality (gmina)'], pick: 'Choose…', failed: 'The list of municipalities could not be loaded. Reload the page or choose a general question.' }, tooShort: 'Please write a bit more (at least 10 characters).', opened: 'A GitHub form opened in a new tab. Submit it there; once approved, your question will be translated and appear in the channel below.' },
     channel: { answered: 'answered', pending: 'waiting for answer', authority: 'Crisis centre', translatedFrom: 'translated from', empty: 'No questions published yet. Be the first to ask.' },
     form: {
       techContact: 'Choose how to contact you, so that the technician can arrange a date.',
@@ -179,7 +180,7 @@ export default {
   </div>
   <div>
     <h2>How questions work here</h2>
-    <p>You can ask the <b>crisis centre</b> anything, in English, Czech or Polish. Each question is translated automatically into all three languages and published, together with the official answer, in a <b>read-only channel</b>.</p>
+    <p>You can ask the <b>crisis centre</b> anything, in English, Czech or Polish. Each approved question is translated automatically into all three languages and published, together with the official answer, in a <b>read-only channel</b>.</p>
     <p>Users cannot message each other on this site; there are no comment threads. That keeps answers authoritative and the channel free of noise. <a href="#/faq#ask">Ask a question →</a></p>
   </div>
 </div>`,
@@ -570,10 +571,10 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
   <div>
     <p>Write your question in English, Czech or Polish. When you submit, a pre-filled GitHub form opens; send it there (free GitHub account needed).</p>
     <ul>
-      <li>Your question is <b>translated automatically</b> into EN, CS and PL.</li>
-      <li>It is posted to the <b>read-only channel</b> below, and the official answer is added when it's ready.</li>
+      <li>A maintainer <b>checks every question first</b>. Only then is it posted to the <b>read-only channel</b> below, and the official answer is added when it's ready.</li>
+      <li>Approved questions are <b>translated automatically</b> into EN, CS and PL.</li>
       <li>Only the crisis centre answers. The thread is locked, so <b>users cannot reply to each other</b>.</li>
-      <li>Questions are public: <b>don't include personal data</b>. The municipality you choose is shown with the question. For personal matters use the <a href="#/access">registration form</a>.</li>
+      <li>Questions are public, on GitHub as soon as you send them: <b>don't include personal data</b>. The municipality you choose is shown with the question. For personal matters use the <a href="#/access">registration form</a>.</li>
     </ul>
   </div>
   <div class="card">
