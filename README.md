@@ -97,6 +97,26 @@ node tools/sign.mjs sign path/to/firmware.bin site/releases/v1.0.0 \
 
 Then commit `site/releases/`, `site/releases.json` and (after keygen) `site/pubkey.json`, and update the fingerprints in this README.
 
+### Keeping the two keys apart
+
+A release needs both signatures. While both private keys are in one file, stealing that file is enough to sign one. `split` writes the same keys into two files, each encrypted with its own passphrase. The public keys and the fingerprints stay as they are.
+
+```bash
+node tools/sign.mjs split           # keys/private.json -> keys/ml-dsa-65.json + keys/ed25519.json
+```
+
+Move one file to another device, make backups of both, and then delete `keys/private.json` and every copy of it. From then on a release takes two steps:
+
+```bash
+# device 1
+node tools/sign.mjs sign path/to/firmware.bin site/releases/v1.0.0 \
+  --version 1.0.0 --board heltec-wireless-paper --commit <upstream sha> --key keys/ml-dsa-65.json
+# device 2, after comparing the hash with a build of its own
+node tools/sign.mjs cosign site/releases/v1.0.0 --key keys/ed25519.json --note-cs "..." --note-pl "..."
+```
+
+`cosign` first checks the other signature and the hash of `firmware.bin`. Only then does it sign and add the release to `site/releases.json`.
+
 ## Run locally
 
 ```bash
