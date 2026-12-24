@@ -3,7 +3,7 @@ const DISCLAIMER = `<p><b>Zastrzeżenie:</b> to nieoficjalny, społecznościowy 
 export default {
   ui: {
     brand: 'Holdline',
-    nav: { crisis: 'Blackout i 72 godziny', home: 'Start', demo: 'Symulacja blackoutu', hardware: 'Sprzęt', firmware: 'Firmware', solar: 'Solar', lab: 'Laboratorium', openhw: 'Open hardware', access: 'Dostępność', form: 'Formularz', faq: 'Pytania i odpowiedzi', security: 'Bezpieczeństwo', releases: 'Wydania', about: 'O projekcie' },
+    nav: { crisis: 'Blackout i 72 godziny', home: 'Start', demo: 'Symulacja blackoutu', hardware: 'Sprzęt', firmware: 'Firmware', solar: 'Solar', lab: 'Laboratorium', openhw: 'Open hardware', access: 'Dostępność', form: 'Formularz', faq: 'Pytania i odpowiedzi', security: 'Bezpieczeństwo', about: 'O projekcie' },
     up: 'zob. upstream',
     copy: 'KOPIUJ', copied: 'SKOPIOWANO',
     pinCols: ['Element', 'Sygnał', 'Pin ESP32-S3', 'Do czego służy'],
@@ -75,7 +75,7 @@ export default {
       pass: 'PASS · autentyczne wydanie', fail: 'FAIL · nie wgrywaj',
       compare: 'Porównaj powyższe odciski kluczy z odciskami opublikowanymi drugim kanałem (README na GitHubie lub wydrukowana karta). Jeśli się różnią, nie ufaj wynikowi PASS.',
     },
-    releases: { board: 'Płytka', commit: 'Commit upstream', built: 'Zbudowano', algs: 'Algorytmy podpisu', file: 'Plik', size: 'Rozmiar', verify: 'Zweryfikuj to wydanie', none: 'Brak wydań.' },
+    releases: { testOnly: '<b>Na razie tylko wydania testowe i demonstracyjne.</b> Nie były sprawdzone na sprzęcie i nie są przeznaczone do wdrożenia.', board: 'Płytka', commit: 'Commit upstream', built: 'Zbudowano', algs: 'Algorytmy podpisu', file: 'Plik', size: 'Rozmiar', verify: 'Zweryfikuj to wydanie', none: 'Brak wydań.' },
     ask: { tooShort: 'Napisz proszę trochę więcej (co najmniej 10 znaków).', opened: 'W nowej karcie otworzył się formularz na GitHubie. Wyślij go tam; pytanie zostanie przetłumaczone i pojawi się w kanale poniżej.' },
     channel: { answered: 'odpowiedziano', pending: 'czeka na odpowiedź', authority: 'Centralny organ', translatedFrom: 'przetłumaczono z', empty: 'Nie opublikowano jeszcze żadnych pytań. Zapytaj jako pierwszy.' },
     form: {
@@ -301,9 +301,13 @@ export default {
 
     firmware: `
 <p class="eyebrow">firmware</p>
-<h1>Zweryfikuj firmware albo skompiluj go sam</h1>
-<p class="lede">Masz pobrane gotowe wydanie? Sprawdź, czy nikt go nie zmienił. Nie chcesz ufać żadnej gotowej binarce? Skompiluj firmware ze źródeł według kroków poniżej.</p>
-<div class="toc"><a href="#/firmware#verify">Zweryfikuj plik firmware'u</a><a href="#/firmware#build">Skompiluj firmware sam</a></div>
+<h1>Pobierz firmware, zweryfikuj go albo skompiluj sam</h1>
+<p class="lede">Pobierz pliki dla swojej płytki i sprawdź, czy nikt ich nie zmienił. Nie chcesz ufać żadnej gotowej binarce? Skompiluj firmware ze źródeł według kroków poniżej.</p>
+<div class="toc"><a href="#/firmware#releases">Pobierz firmware</a><a href="#/firmware#verify">Zweryfikuj plik firmware'u</a><a href="#/firmware#build">Skompiluj firmware sam</a></div>
+
+<h2 id="releases">Pobierz firmware</h2>
+<p>Wybierz swoją płytkę i pobierz trzy pliki: <code>firmware.bin</code>, <code>manifest.json</code> i <code>manifest.sig</code>. Potem <a href="#/firmware#verify">zweryfikuj je poniżej</a>.</p>
+<div id="rel-list"><p>…</p></div>
 
 <h2 id="verify">Zweryfikuj build firmware'u</h2>
 <p>Upuść tutaj trzy pliki wydania. Wszystko sprawdzane jest lokalnie w przeglądarce za pomocą WebCrypto i dołączonej biblioteki postkwantowej. Żaden plik nie jest nigdzie wysyłany.</p>
@@ -326,7 +330,7 @@ git rev-parse HEAD   # musi zgadzać się z upstream_commit w manifeście</code>
   <li><h3>Wybierz środowisko dla swojej płytki</h3><p>Środowiska to sekcje <code>[env:…]</code> w <code>platformio.ini</code>. Dla płytki DIY najpierw skopiuj <code>variants/diy_s3_eink</code> z <a href="{{REPO}}">tego repo</a> do drzewa firmware'u. Dokładna nazwa <code>&lt;env-name&gt;</code>: {{UP}}.</p><pre><code>pio project config | grep "env:"   # lub przejrzyj platformio.ini</code></pre></li>
   <li><h3>Skompiluj</h3><pre><code>pio run -e &lt;env-name&gt;</code></pre></li>
   <li><h3>Wgraj</h3><p>Wgraj przez USB za pomocą PlatformIO albo użyj oficjalnego flashera webowego <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a>. <b>Najpierw podłącz antenę.</b></p><pre><code>pio run -e &lt;env-name&gt; --target upload</code></pre></li>
-  <li><h3>Zweryfikuj, co zbudowałeś lub pobrałeś</h3><p>Gotowy <code>.bin</code> sprawdź <a href="#/firmware#verify">na górze tej strony</a>. Jeśli kompilowałeś ze źródeł, porównaj hash swojej binarki z hashem w manifeście dla tego samego commita upstream.</p></li>
+  <li><h3>Zweryfikuj, co zbudowałeś lub pobrałeś</h3><p>Gotowy <code>.bin</code> sprawdź <a href="#/firmware#verify">wyżej na tej stronie</a>. Jeśli kompilowałeś ze źródeł, porównaj hash swojej binarki z hashem w manifeście dla tego samego commita upstream.</p></li>
 </ol>
 <h3>Gdzie jest prawda</h3>
 <ul>
@@ -612,10 +616,5 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 </ol>
 <p>Wydawcy podpisują wydania za pomocą <code>node tools/sign.mjs</code>; zob. README.</p>`,
 
-    releases: `
-<p class="eyebrow">wydania</p>
-<h1>Wydania</h1>
-<p class="lede">Generowane z <code>releases.json</code>. Każde wydanie ma <code>firmware.bin</code>, <code>manifest.json</code> i <code>manifest.sig</code>, które sprawdzisz na stronie <a href="#/firmware#verify">Firmware</a>.</p>
-<div id="rel-list" class="grid" style="grid-template-columns:1fr"><p>…</p></div>`,
   },
 };

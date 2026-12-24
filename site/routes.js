@@ -4,13 +4,12 @@ export const SLUGS = {
   home: { en: '', cs: '', pl: '' },
   demo: { en: 'blackout', cs: 'blackout', pl: 'blackout' },
   hardware: { en: 'hardware', cs: 'hardware', pl: 'sprzet' },
-  firmware: { en: 'firmware', cs: 'firmware', pl: 'firmware' },
   solar: { en: 'solar', cs: 'solar', pl: 'solar' },
   access: { en: 'accessibility', cs: 'pristupnost', pl: 'dostepnosc' },
-  form: { en: 'form', cs: 'formular', pl: 'formularz' },
   faq: { en: 'faq', cs: 'faq', pl: 'faq' },
+  form: { en: 'form', cs: 'formular', pl: 'formularz' },
+  firmware: { en: 'firmware', cs: 'firmware', pl: 'firmware' },
   security: { en: 'security', cs: 'bezpecnost', pl: 'bezpieczenstwo' },
-  releases: { en: 'releases', cs: 'vydani', pl: 'wydania' },
   crisis: { en: '72-hours-blackout', cs: '72-hodin-blackout', pl: '72-godziny-blackout' },
   about: { en: 'about', cs: 'o-projektu', pl: 'o-projekcie' },
 };
@@ -20,10 +19,11 @@ export const HIDDEN = ['crisis'];
 
 export const href = (page, lang, anchor) => `/${lang}/${SLUGS[page][lang]}${anchor ? '#' + anchor : ''}`;
 
-// Old tabs merged into other pages: Lab lives under Solar, Open hardware under Hardware, Verify and Build under Firmware.
-const MOVED = { lab: ['solar', 'lab'], openhw: ['hardware', ''], verify: ['firmware', 'verify'], build: ['firmware', 'build'] };
+// Old tabs merged into other pages: Lab lives under Solar, Open hardware under Hardware, Releases, Verify and Build under Firmware.
+const MOVED = { releases: ['firmware', 'releases'], lab: ['solar', 'lab'], openhw: ['hardware', ''], verify: ['firmware', 'verify'], build: ['firmware', 'build'] };
 // Published addresses of merged pages. They keep working: tools/pages.mjs still writes a file for each one.
 export const OLD_SLUGS = {
+  releases: { en: 'releases', cs: 'vydani', pl: 'wydania' },
   verify: { en: 'verify', cs: 'overeni', pl: 'weryfikacja' },
   build: { en: 'build', cs: 'sestaveni-fw', pl: 'kompilacja' },
 };

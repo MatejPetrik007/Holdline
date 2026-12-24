@@ -3,7 +3,7 @@ const DISCLAIMER = `<p><b>Disclaimer:</b> this is an unofficial community build 
 export default {
   ui: {
     brand: 'Holdline',
-    nav: { crisis: '72 hours without power', home: 'Home', demo: 'Blackout demo', hardware: 'Hardware', firmware: 'Firmware', solar: 'Solar', lab: 'Lab', openhw: 'Open hardware', access: 'Accessibility', form: 'Form', faq: 'Q&A', security: 'Security', releases: 'Releases', about: 'About' },
+    nav: { crisis: '72 hours without power', home: 'Home', demo: 'Blackout demo', hardware: 'Hardware', firmware: 'Firmware', solar: 'Solar', lab: 'Lab', openhw: 'Open hardware', access: 'Accessibility', form: 'Form', faq: 'Q&A', security: 'Security', about: 'About' },
     up: 'see upstream',
     copy: 'COPY', copied: 'COPIED',
     pinCols: ['Part', 'Signal', 'ESP32-S3 pin', 'What it does'],
@@ -75,7 +75,7 @@ export default {
       pass: 'PASS · authentic release', fail: 'FAIL · do not flash',
       compare: 'Compare the key fingerprints above with the ones published in a second channel (the GitHub README or a printed card). If they differ, do not trust a PASS.',
     },
-    releases: { board: 'Board', commit: 'Upstream commit', built: 'Built at', algs: 'Signature algs', file: 'File', size: 'Size', verify: 'Verify this release', none: 'No releases yet.' },
+    releases: { testOnly: '<b>Only test and demo releases so far.</b> They have not been tried on hardware and are not for deployment.', board: 'Board', commit: 'Upstream commit', built: 'Built at', algs: 'Signature algs', file: 'File', size: 'Size', verify: 'Verify this release', none: 'No releases yet.' },
     ask: { tooShort: 'Please write a bit more (at least 10 characters).', opened: 'A GitHub form opened in a new tab. Submit it there; your question will be translated and appear in the channel below.' },
     channel: { answered: 'answered', pending: 'waiting for answer', authority: 'Central authority', translatedFrom: 'translated from', empty: 'No questions published yet. Be the first to ask.' },
     form: {
@@ -301,9 +301,13 @@ export default {
 
     firmware: `
 <p class="eyebrow">firmware</p>
-<h1>Verify your firmware, or build it yourself</h1>
-<p class="lede">Downloaded a release? Check that nobody tampered with it. Would you rather trust no prebuilt binary at all? Build it from source using the steps below.</p>
-<div class="toc"><a href="#/firmware#verify">Verify a firmware file</a><a href="#/firmware#build">Build it yourself</a></div>
+<h1>Download firmware, verify it, or build it yourself</h1>
+<p class="lede">Download the files for your board and check that nobody tampered with them. Would you rather trust no prebuilt binary at all? Build the firmware from source using the steps below.</p>
+<div class="toc"><a href="#/firmware#releases">Download firmware</a><a href="#/firmware#verify">Verify a firmware file</a><a href="#/firmware#build">Build it yourself</a></div>
+
+<h2 id="releases">Download the firmware</h2>
+<p>Pick your board and download three files: <code>firmware.bin</code>, <code>manifest.json</code> and <code>manifest.sig</code>. Then <a href="#/firmware#verify">verify them below</a>.</p>
+<div id="rel-list"><p>…</p></div>
 
 <h2 id="verify">Verify a firmware build</h2>
 <p>Drop the three release files below. Everything is checked locally in your browser with WebCrypto and a bundled post-quantum library. No file is ever uploaded.</p>
@@ -326,7 +330,7 @@ git rev-parse HEAD   # must match upstream_commit in the manifest</code></pre></
   <li><h3>Choose the environment for your board</h3><p>Environments are <code>[env:…]</code> sections in <code>platformio.ini</code>. For the DIY board, copy <code>variants/diy_s3_eink</code> from <a href="{{REPO}}">this repo</a> into the firmware tree first. For the exact <code>&lt;env-name&gt;</code>, {{UP}}.</p><pre><code>pio project config | grep "env:"   # or browse platformio.ini</code></pre></li>
   <li><h3>Build</h3><pre><code>pio run -e &lt;env-name&gt;</code></pre></li>
   <li><h3>Flash</h3><p>Flash over USB with PlatformIO, or use the official web flasher at <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a>. <b>Attach the antenna first.</b></p><pre><code>pio run -e &lt;env-name&gt; --target upload</code></pre></li>
-  <li><h3>Verify what you built or downloaded</h3><p>For a prebuilt <code>.bin</code>, check it <a href="#/firmware#verify">at the top of this page</a>. If you built from source, compare your binary's hash with the manifest hash for the same upstream commit.</p></li>
+  <li><h3>Verify what you built or downloaded</h3><p>For a prebuilt <code>.bin</code>, check it <a href="#/firmware#verify">higher up on this page</a>. If you built from source, compare your binary's hash with the manifest hash for the same upstream commit.</p></li>
 </ol>
 <h3>Where the truth lives</h3>
 <ul>
@@ -612,10 +616,5 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 </ol>
 <p>Publishers sign releases with <code>node tools/sign.mjs</code>; see the README.</p>`,
 
-    releases: `
-<p class="eyebrow">releases</p>
-<h1>Releases</h1>
-<p class="lede">Generated from <code>releases.json</code>. Each release has a <code>firmware.bin</code>, <code>manifest.json</code> and <code>manifest.sig</code> you can check on the <a href="#/firmware#verify">Firmware page</a>.</p>
-<div id="rel-list" class="grid" style="grid-template-columns:1fr"><p>…</p></div>`,
   },
 };
