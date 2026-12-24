@@ -62,23 +62,34 @@ void InkHUD::HoldlineAlertApplet::onRender(bool)
     std::string title = ui(info.severity >= hl::kWarning ? hl::Ui::AlertTitle : hl::Ui::InfoTitle);
     if (info.expired)
         title += " · " + ui(hl::Ui::Expired);
-    drawHeader(parse(title));
 
     hl::Chosen chosen = hl::chooseText(alert, lang());
     std::string text = parse(s(chosen.text));
-    char note[96] = {0};
+    char issued[48], note[96] = {0};
+    hl::issuedNote(lang(), info.issued_at, issued, sizeof(issued)); // an old alert must look old
     if (chosen.is_fallback) // "original PL · no translation was sent"
         hl::originalNote(lang(), chosen.lang, note, sizeof(note));
+    // The time goes to the bottom line. When a long text needs that line, it goes to the header instead.
+    std::string foot = note[0] ? std::string(issued) + " · " + note : issued;
     setFont(fontSmall);
-    const int16_t noteHeight = note[0] ? (int16_t)getWrappedTextHeight(0, width(), parse(note)) + 2 : 0;
+    int16_t footHeight = (int16_t)getWrappedTextHeight(0, width(), parse(foot)) + 2;
+    if (top + (int32_t)getWrappedTextHeight(0, width(), text) > height() - footHeight) {
+        std::string when = strchr(issued, ' ') ? strchr(issued, ' ') + 1 : issued; // without the word "Issued"
+        if (getTextWidth(parse(title + " · " + when)) > width())
+            when = when.substr(0, when.find(' ')); // the date is what tells an old alert
+        title += " · " + when;
+        foot = note;
+        footHeight = note[0] ? (int16_t)getWrappedTextHeight(0, width(), parse(foot)) + 2 : 0;
+    }
+    drawHeader(parse(title));
     // The largest font that fits; the user can force the small one (accessibility: more text at once).
     setFont(fontMedium);
-    if (holdlineModule->textSizeSmall || top + (int32_t)getWrappedTextHeight(0, width(), text) > height() - noteHeight)
+    if (holdlineModule->textSizeSmall || top + (int32_t)getWrappedTextHeight(0, width(), text) > height() - footHeight)
         setFont(fontSmall);
     printWrapped(0, top, width(), text);
-    if (note[0]) {
+    if (!foot.empty()) {
         setFont(fontSmall);
-        printWrapped(0, height() - noteHeight, width(), parse(note));
+        printWrapped(0, height() - footHeight, width(), parse(foot));
     }
 }
 

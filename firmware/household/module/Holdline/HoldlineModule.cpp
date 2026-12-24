@@ -8,12 +8,17 @@
 #include "HoldlineModule.h"
 #include "HoldlineApplets.h"
 #include "HoldlinePinnedKeys.h"
+#include "FloodingRouter.h"
 #include "MeshService.h"
 #include "NodeDB.h"
 #include "Router.h"
+#include "airtime.h"
 #include "configuration.h"
+#include "core/hl_sha256.h"
 #include "main.h"
 #include "mesh/Channels.h"
+#include "mesh/generated/meshtastic/admin.pb.h"
+#include "mesh/mesh-pb-constants.h"
 #include <new>
 
 HoldlineModule *holdlineModule = nullptr;
@@ -25,6 +30,120 @@ constexpr uint8_t kHopLimit = 3; // SPEC 5.3: standard hop-limit handling; the a
 
 inline hl::Bytes payloadOf(const meshtastic_MeshPacket &p) { return hl::Bytes(p.decoded.payload.bytes, p.decoded.payload.size); }
 inline bool isDecoded(const meshtastic_MeshPacket *p) { return p->which_payload_variant == meshtastic_MeshPacket_decoded_tag; }
+
+// ---- what was heard on the air and what this unit did with it
+//
+// Upstream recognises a packet by its sender and id alone. Neither proves anything: whoever hears a packet
+// can send it again, as often as he likes, with some bits changed (the channel cipher, AES-CTR, does not
+// notice) or with other hop counts. So this unit also remembers what the packets contained.
+constexpr uint8_t kMaxCopies = 4;          // different contents accepted under one sender and id
+constexpr uint8_t kMaxRelaysPerCopy = 2;   // a repeated packet is not relayed more often than this
+constexpr float kAirTimeForVerified = 0.25f; // share of the duty cycle kept for alerts this unit has verified
+struct Heard {
+    uint32_t from = 0, id = 0;
+    uint8_t copies = 0;  // contents so far; 0 = unused entry
+    uint8_t current = 0; // the one being processed (receiving is single-threaded)
+    uint8_t relayed[kMaxCopies] = {0};
+    uint8_t digest[kMaxCopies][8];
+} heard[48];
+size_t heardNext = 0;
+
+Heard *findHeard(uint32_t from, uint32_t id)
+{
+    for (Heard &h : heard)
+        if (h.copies && h.from == from && h.id == id)
+            return &h;
+    return nullptr;
+}
+
+// Parts of an alert or cancellation that the rate limits held back. When the whole message has verified,
+// they are relayed after all, so that a flood of forged or repeated packets cannot stop a real alert.
+struct HeldBack {
+    meshtastic_MeshPacket *p = nullptr;
+    uint32_t since = 0;
+    uint8_t copy = 0;
+} heldBack[8];
+size_t heldBackNext = 0;
+constexpr uint32_t kHeldBackS = 900; // as long as the engine waits for the missing parts
+
+void dropHeldBack(HeldBack &slot)
+{
+    if (slot.p)
+        packetPool.release(slot.p);
+    slot.p = nullptr;
+}
+
+void holdBack(const meshtastic_MeshPacket *p)
+{
+    hl::Header h;
+    if (!isBroadcast(p->to) || !hl::parseHeader(payloadOf(*p), h) || (h.type != hl::kAlert && h.type != hl::kCancel) || h.parts < 2)
+        return; // a single packet is verified before it is relayed: nothing to wait for
+    if (p->hop_limit == 0 || config.device.role == meshtastic_Config_DeviceConfig_Role_CLIENT_MUTE ||
+        config.device.rebroadcast_mode == meshtastic_Config_DeviceConfig_RebroadcastMode_NONE)
+        return; // upstream would not relay it either
+    const Heard *seen = findHeard(getFrom(p), p->id);
+    for (const HeldBack &s : heldBack)
+        if (s.p && s.p->from == p->from && s.p->id == p->id && s.copy == (seen ? seen->current : 0))
+            return; // heard again
+    HeldBack &slot = heldBack[heldBackNext];
+    heldBackNext = (heldBackNext + 1) % (sizeof(heldBack) / sizeof(heldBack[0]));
+    dropHeldBack(slot);
+    slot.p = packetPool.allocCopy(*p, 0);
+    slot.since = holdline::platform().uptimeSeconds();
+    slot.copy = seen ? seen->current : 0;
+}
+
+// `msg_id` was verified a moment ago. The unit engine lets exactly its authentic parts pass.
+void relayHeldBack(uint32_t msg_id)
+{
+    for (HeldBack &slot : heldBack) {
+        hl::Header h;
+        if (!slot.p || !hl::parseHeader(payloadOf(*slot.p), h) || h.msg_id != msg_id)
+            continue;
+        meshtastic_MeshPacket *p = slot.p;
+        slot.p = nullptr;
+        Heard *seen = findHeard(getFrom(p), p->id);
+        if ((seen && seen->relayed[slot.copy] >= kMaxRelaysPerCopy) ||
+            !holdlineModule->unit().mayRelay(payloadOf(*p), getFrom(p), p->to, true, true)) {
+            packetPool.release(p);
+            continue;
+        }
+        if (seen)
+            seen->relayed[slot.copy]++;
+        p->hop_limit--;
+        // As NextHopRouter::perhapsRebroadcast sends a relay. ReliableRouter::send would repeat it until acknowledged.
+        if (static_cast<FloodingRouter *>(router)->FloodingRouter::send(p) == ERRNO_SHOULD_RELEASE)
+            packetPool.release(p);
+    }
+}
+
+// Remote administration by radio is one key for every unit. It may do everything except erase a unit, replace
+// its keys or make it load firmware past the publisher's signatures. New keys come in a bundle, by cable.
+bool erasesOrRekeys(const meshtastic_MeshPacket &mp)
+{
+    static meshtastic_AdminMessage m; // about 500 bytes; modules run one at a time
+    memset(&m, 0, sizeof(m));
+    if (!pb_decode_from_bytes(mp.decoded.payload.bytes, mp.decoded.payload.size, &meshtastic_AdminMessage_msg, &m))
+        return true;
+    switch (m.which_payload_variant) {
+    case meshtastic_AdminMessage_factory_reset_device_tag:
+    case meshtastic_AdminMessage_factory_reset_config_tag:
+    case meshtastic_AdminMessage_nodedb_reset_tag:
+    case meshtastic_AdminMessage_delete_file_request_tag:
+    case meshtastic_AdminMessage_restore_preferences_tag:
+    case meshtastic_AdminMessage_remove_backup_preferences_tag:
+    case meshtastic_AdminMessage_set_channel_tag:
+    case meshtastic_AdminMessage_set_ham_mode_tag: // switches the encryption off
+    case meshtastic_AdminMessage_enter_dfu_mode_request_tag:
+    case meshtastic_AdminMessage_reboot_ota_seconds_tag:
+    case meshtastic_AdminMessage_ota_request_tag:
+        return true;
+    case meshtastic_AdminMessage_set_config_tag:
+        return m.set_config.which_payload_variant == meshtastic_Config_security_tag;
+    default:
+        return false;
+    }
+}
 } // namespace
 
 void setupHoldline()
@@ -34,7 +153,18 @@ void setupHoldline()
 }
 
 // ------------------------------------------------------------------ hooks
-__attribute__((weak)) bool holdlineGatewayMayOriginate(const meshtastic_MeshPacket *) { return false; }
+// What holdlineGatewayMayOriginate() is unless the authority's private build replaces it at link time.
+extern "C" bool holdlineHouseholdMayOriginate(const meshtastic_MeshPacket *) { return false; }
+__attribute__((weak, alias("holdlineHouseholdMayOriginate"))) bool holdlineGatewayMayOriginate(const meshtastic_MeshPacket *);
+
+__attribute__((weak)) bool holdlineRestrictsClients()
+{
+    // volatile: which function it is has been decided by the linker, so the compiler must not guess
+    bool (*volatile linked)(const meshtastic_MeshPacket *) = holdlineGatewayMayOriginate;
+    return linked == holdlineHouseholdMayOriginate;
+}
+
+bool holdlineClientRestricted() { return holdlineModule && holdlineModule->unit().provisioned() && holdlineRestrictsClients(); }
 
 bool holdlineIsOwnPort(const meshtastic_MeshPacket *p) { return isDecoded(p) && p->decoded.portnum == kPort; }
 
@@ -42,7 +172,52 @@ bool holdlineRelayAllowed(const meshtastic_MeshPacket *p)
 {
     if (!holdlineModule || !holdlineIsOwnPort(p))
         return false; // SPEC 5.3: everything else is dropped without rebroadcast
-    return holdlineModule->unit().shouldRelay(payloadOf(*p), getFrom(p), p->to, isBroadcast(p->to));
+    Heard *h = findHeard(getFrom(p), p->id);
+    if (h && h->relayed[h->current] >= kMaxRelaysPerCopy)
+        return false; // before it costs a token of the rate limits
+    const bool airTimeShort = airTime && airTime->utilizationTXPercent() > getEffectiveDutyCycle() * (1 - kAirTimeForVerified);
+    if (!holdlineModule->unit().mayRelay(payloadOf(*p), getFrom(p), p->to, isBroadcast(p->to), airTimeShort)) {
+        holdBack(p);
+        return false;
+    }
+    if (h)
+        h->relayed[h->current]++;
+    return true;
+}
+
+HoldlineCopy holdlineCompareCopy(const meshtastic_MeshPacket *p)
+{
+    if (p->which_payload_variant != meshtastic_MeshPacket_encrypted_tag || p->id == 0 || isFromUs(p))
+        return HoldlineCopy::Same; // upstream knows what this node has sent itself
+    uint8_t digest[32];
+    hl::sha256(hl::Bytes(p->encrypted.bytes, p->encrypted.size), digest);
+    Heard *h = findHeard(getFrom(p), p->id);
+    if (!h) { // the first copy: upstream's own history decides
+        h = &heard[heardNext];
+        heardNext = (heardNext + 1) % (sizeof(heard) / sizeof(heard[0]));
+        *h = Heard();
+        h->from = getFrom(p);
+        h->id = p->id;
+        h->copies = 1;
+        memcpy(h->digest[0], digest, 8);
+        return HoldlineCopy::Same;
+    }
+    for (uint8_t i = 0; i < h->copies; i++)
+        if (memcmp(h->digest[i], digest, 8) == 0) {
+            h->current = i;
+            return h->copies == 1 ? HoldlineCopy::Same : HoldlineCopy::Contested;
+        }
+    if (h->copies == kMaxCopies)
+        return HoldlineCopy::Surplus;
+    h->current = h->copies++;
+    memcpy(h->digest[h->current], digest, 8);
+    return HoldlineCopy::New;
+}
+
+bool holdlineNotYetRelayed(const meshtastic_MeshPacket *p)
+{
+    const Heard *h = findHeard(getFrom(p), p->id);
+    return h && h->relayed[h->current] == 0;
 }
 
 bool holdlineMayCancelDupe(const meshtastic_MeshPacket *p)
@@ -55,7 +230,7 @@ bool holdlineMayCancelDupe(const meshtastic_MeshPacket *p)
 bool holdlineSendAllowed(meshtastic_MeshPacket *p)
 {
     if (!isFromUs(p))
-        return true; // a relay; holdlineRelayAllowed() already decided
+        return holdlineIsOwnPort(p); // a relay: only what holdlineRelayAllowed() could read and has let pass
     if (!holdlineModule || !isDecoded(p))
         return false;
     const hl::TrustStore &trust = holdlineModule->unit().trust();
@@ -109,9 +284,10 @@ bool holdlineDeliverAllowed(const meshtastic_MeshPacket &mp, RxSource src)
         return false;
     switch ((int)mp.decoded.portnum) {
     case hl::kPortNum:
-    case meshtastic_PortNum_ADMIN_APP:   // AdminModule enforces is_managed and the admin key
     case meshtastic_PortNum_ROUTING_APP: // acknowledgements and errors for our own packets
         return true;
+    case meshtastic_PortNum_ADMIN_APP: // AdminModule enforces is_managed and the admin key
+        return src != RX_SRC_RADIO || !erasesOrRekeys(mp);
     default:
         return false; // SPEC 5.2: foreign text and everything else is neither shown nor passed to the phone
     }
@@ -185,9 +361,11 @@ void HoldlineModule::applyLockedConfig()
                 memcpy(config.security.admin_key[0].bytes, rc.admin_key, 32);
                 changed = true;
             }
-            // Managed: local configuration changes are refused once the unit is locked.
-            HL_SET(config.security.is_managed, unit_->provisioned());
         }
+        // Managed: local configuration changes are refused once the unit is locked, in a household unit also
+        // when the bundle carries no key for remote administration.
+        if (rc.has_admin_key || holdlineRestrictsClients())
+            HL_SET(config.security.is_managed, unit_->provisioned());
         meshtastic_Channel ch = channels.getByIndex(0);
         if (ch.role != meshtastic_Channel_Role_PRIMARY || strncmp(ch.settings.name, rc.channel_name, sizeof(ch.settings.name)) != 0 ||
             ch.settings.psk.size != 32 || memcmp(ch.settings.psk.bytes, rc.channel_psk, 32) != 0) {
@@ -235,6 +413,9 @@ ProcessMessage HoldlineModule::handleReceived(const meshtastic_MeshPacket &mp)
         hl::Result r = unit_->onPacket(payload);
         if (r != hl::Result::Incomplete && r != hl::Result::Duplicate)
             LOG_INFO("Holdline rx type %u from %08x: %s", payload.size > 1 ? payload.data[1] : 0, (unsigned)getFrom(&mp), hl::resultName(r));
+        hl::Header h;
+        if (r == hl::Result::Ok && hl::parseHeader(payload, h) && (h.type == hl::kAlert || h.type == hl::kCancel))
+            relayHeldBack(h.msg_id);
     }
     return ProcessMessage::CONTINUE;
 }
@@ -250,8 +431,12 @@ int32_t HoldlineModule::runOnce()
     if (up != lastTick_ && up % 5 == 0) {
         lastTick_ = up;
         sendPendingQuestion();
-        if (up % 60 == 0)
+        if (up % 60 == 0) {
             unit_->tick();
+            for (HeldBack &slot : heldBack)
+                if (slot.p && up - slot.since > kHeldBackS)
+                    dropHeldBack(slot);
+        }
     }
     return 100;
 }
@@ -354,8 +539,11 @@ void HoldlineModule::onFaq(uint32_t faq_id, uint32_t question_id)
         if (unit_->faqAt(i, f, buf, sizeof(buf)) && f.faq_id == faq_id) {
             hl::ChosenFaq c = hl::chooseFaq(f, unit_->language());
             static char line[hl::kMaxMessage + 96];
-            snprintf(line, sizeof(line), "HL FAQ id=%u own=%u lang=%.*s q=%.*s | a=%.*s", (unsigned)faq_id, question_id ? 1 : 0, (int)c.lang.size, c.lang.data,
-                     (int)c.question.size, c.question.data, (int)c.answer.size, c.answer.data);
+            int n = snprintf(line, sizeof(line), "HL FAQ id=%u own=%u lang=%.*s q=", (unsigned)faq_id, question_id ? 1 : 0, (int)c.lang.size, c.lang.data);
+            // The question was written by somebody else: the separator in it must not start an answer.
+            for (size_t k = 0; k < c.question.size && n < (int)sizeof(line) - 1; k++)
+                line[n++] = c.question.data[k] == '|' ? '/' : c.question.data[k];
+            snprintf(line + n, sizeof(line) - n, " | a=%.*s", (int)c.answer.size, c.answer.data);
             holdline::bandSend(line);
             break;
         }
