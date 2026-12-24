@@ -1,4 +1,4 @@
-const DISCLAIMER = `<p><b>Zastrzeżenie:</b> to nieoficjalny, społecznościowy build i strona z dokumentacją. Nie jest powiązana z projektem Meshtastic, nie jest przez niego zatwierdzona ani wspierana. Każdego firmware'u używasz na własne ryzyko. Korzystanie z radia LoRa jest regulowane: pasma, limity mocy i zasady licencyjne różnią się w zależności od kraju. Przed nadawaniem sprawdź przepisy dla swojej lokalizacji, np. w <a href="https://meshtastic.org/docs/" rel="noopener">oficjalnej dokumentacji Meshtastic</a>.</p>`;
+const DISCLAIMER = `<p><b>Zastrzeżenie:</b> to nieoficjalny, społecznościowy build i strona z dokumentacją. Nie jest powiązana z projektem Meshtastic, nie jest przez niego zatwierdzona ani wspierana. Każdego firmware'u używasz na własne ryzyko. Korzystanie z radia LoRa jest regulowane: pasma, limity mocy i zasady licencyjne różnią się w zależności od kraju. Przed nadawaniem sprawdź przepisy dla swojej lokalizacji, np. w <a href="https://meshtastic.org/docs/" rel="noopener">oficjalnej dokumentacji Meshtastic</a>. Holdline to propozycja projektu. Dostarczanie urządzeń przez państwo to zakładany model, niezatwierdzony przez żaden urząd.</p>`;
 
 export default {
   ui: {
@@ -89,7 +89,6 @@ export default {
   pages: {
     about: `
 <h1>O projekcie Holdline</h1>
-<p class="lede">Holdline to propozycja projektu. Dostarczanie urządzeń przez państwo to zakładany model, niezatwierdzony przez żaden urząd.</p>
 
 <h2>Kto stoi za Holdline</h2>
 <div class="founder">
