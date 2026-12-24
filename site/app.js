@@ -1,13 +1,13 @@
-import { CONFIG } from './config.js?v=22';
-import { esc, makeFill, navHtml } from './render.js?v=22';
-import { META } from './content/meta.js?v=22';
-import { mountDemo } from './demo.js?v=22';
-import { mountLab, labStrings } from './lab.js?v=22';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=22';
-import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=22';
-import en from './content/en.js?v=22';
-import cs from './content/cs.js?v=22';
-import pl from './content/pl.js?v=22';
+import { CONFIG } from './config.js?v=23';
+import { esc, makeFill, navHtml } from './render.js?v=23';
+import { META } from './content/meta.js?v=23';
+import { mountDemo } from './demo.js?v=23';
+import { mountLab, labStrings } from './lab.js?v=23';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=23';
+import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=23';
+import en from './content/en.js?v=23';
+import cs from './content/cs.js?v=23';
+import pl from './content/pl.js?v=23';
 
 const LANGS = { en, cs, pl };
 const $ = (s, el = document) => el.querySelector(s);
