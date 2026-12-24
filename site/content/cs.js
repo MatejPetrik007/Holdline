@@ -513,7 +513,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
   </div>
   <label><span class="lbl">Zkušenosti</span><select name="experience"><option>První projekt s elektronikou</option><option>Umím pájet a nahrávat desky</option><option>Zkušený maker</option></select></label>
   <label><span class="lbl">Něco dalšího, co bychom měli vědět?</span><textarea name="notes" rows="3"></textarea></label>
-  <label class="check"><input type="checkbox" name="consent" required> Souhlasím, že krizový štáb zpracuje tyto údaje, aby mi dodal uzel a doplňky, upravil nebo zrušil mé doručení a zorganizovala společný nákup.</label>
+  <label class="check"><input type="checkbox" name="consent" required> Souhlasím, že krizový štáb zpracuje tyto údaje, aby mi dodal uzel a doplňky, upravil nebo zrušil mé doručení a zorganizoval společný nákup.</label>
   <button class="btn primary" type="submit">Odeslat registraci</button>
   <div class="form-msg" aria-live="polite"></div>
 </form>
