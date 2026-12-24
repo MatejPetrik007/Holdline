@@ -251,7 +251,7 @@ export default {
 
 <h2 id="boards">Płytki ESP32-S3 z wyświetlaczem E-Ink</h2>
 <p>Ten build jest przeznaczony dla płytek ESP32-S3 z wyświetlaczem E-Ink (e-papier), dzięki czemu węzeł pokazuje wiadomości i telemetrię, prawie nie pobierając prądu. Wolisz połączyć wszystko sam? Zobacz <a href="#/hardware#pins">zestaw DIY open hardware</a>.</p>
-<div class="callout warn"><p><b>Nie wymyślamy specyfikacji.</b> Rozmiary wyświetlaczy, układy radiowe, mapowanie pinów i lista obsługiwanych płytek są utrzymywane upstream i się zmieniają. Każdą pozycję sprawdź przed zakupem lub wgraniem w <a href="https://github.com/meshtastic/firmware" rel="noopener">repozytorium firmware'u</a> (definicje płytek, <code>platformio.ini</code>) i na <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">meshtastic.org</a>.</p></div>
+<div class="callout warn"><p>Rozmiary wyświetlaczy, układy radiowe, mapowanie pinów i lista obsługiwanych płytek są utrzymywane upstream i się zmieniają. Każdą pozycję sprawdź przed zakupem lub wgraniem w <a href="https://github.com/meshtastic/firmware" rel="noopener">repozytorium firmware'u</a> (definicje płytek, <code>platformio.ini</code>) i na <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">meshtastic.org</a>.</p></div>
 
 <h3>Płytki kandydujące</h3>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Płytka</th><th>Env</th><th>Wyświetlacz</th><th>Radio LoRa</th><th>Status</th></tr></thead><tbody>

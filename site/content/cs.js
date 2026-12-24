@@ -251,7 +251,7 @@ export default {
 
 <h2 id="boards">Desky ESP32-S3 s E-Ink displejem</h2>
 <p>Tento build cílí na desky ESP32-S3 s E-Ink (e-paper) displejem, takže uzel ukazuje zprávy a telemetrii a skoro nic nespotřebuje. Chceš si to zapojit sám? Viz <a href="#/hardware#pins">open-hardware DIY sestava</a>.</p>
-<div class="callout warn"><p><b>Specifikace si nevymýšlíme.</b> Velikosti displejů, rádiové čipy, mapování pinů a seznam podporovaných desek žijí upstream a mění se. Každou položku si před nákupem nebo nahráním ověř v <a href="https://github.com/meshtastic/firmware" rel="noopener">repozitáři firmwaru</a> (definice desek, <code>platformio.ini</code>) a na <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">meshtastic.org</a>.</p></div>
+<div class="callout warn"><p>Velikosti displejů, rádiové čipy, mapování pinů a seznam podporovaných desek žijí upstream a mění se. Každou položku si před nákupem nebo nahráním ověř v <a href="https://github.com/meshtastic/firmware" rel="noopener">repozitáři firmwaru</a> (definice desek, <code>platformio.ini</code>) a na <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">meshtastic.org</a>.</p></div>
 
 <h3>Kandidátní desky</h3>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Deska</th><th>Env</th><th>Displej</th><th>LoRa rádio</th><th>Stav</th></tr></thead><tbody>
