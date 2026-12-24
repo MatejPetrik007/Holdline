@@ -1,13 +1,13 @@
-import { CONFIG } from './config.js?v=24';
-import { esc, makeFill, navHtml } from './render.js?v=24';
-import { META } from './content/meta.js?v=24';
-import { mountDemo } from './demo.js?v=24';
-import { mountLab, labStrings } from './lab.js?v=24';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=24';
-import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=24';
-import en from './content/en.js?v=24';
-import cs from './content/cs.js?v=24';
-import pl from './content/pl.js?v=24';
+import { CONFIG } from './config.js?v=25';
+import { esc, makeFill, navHtml } from './render.js?v=25';
+import { META } from './content/meta.js?v=25';
+import { mountDemo } from './demo.js?v=25';
+import { mountLab, labStrings } from './lab.js?v=25';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=25';
+import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=25';
+import en from './content/en.js?v=25';
+import cs from './content/cs.js?v=25';
+import pl from './content/pl.js?v=25';
 
 const LANGS = { en, cs, pl };
 const $ = (s, el = document) => el.querySelector(s);
@@ -245,11 +245,13 @@ async function runVerify(files, out) {
   const V = T.ui.verify;
   const rows = [];
   let pass = true;
+  let test = false; // a version with a suffix (0.0.0-dev, 0.0.1-demo, 1.0.0-rc1) is never meant for deployment
   const row = (ok, label, detail) => { if (ok !== null && !ok) pass = false; rows.push({ ok, label, detail }); };
   try {
     const manifestText = new TextDecoder().decode(files.manifest);
     const manifest = JSON.parse(manifestText);
     const sig = JSON.parse(new TextDecoder().decode(files.sig));
+    test = String(manifest.version).split('+')[0].includes('-');
     const pub = await (await fetch('/pubkey.json', { cache: 'no-store' })).json();
     const { ml_dsa65, ed25519 } = await import('./vendor/noble.js');
 
@@ -257,8 +259,8 @@ async function runVerify(files, out) {
     const entry = (manifest.files || []).find((f) => f.sha256?.toLowerCase() === binHash) || (manifest.files || [])[0];
     row(entry?.sha256?.toLowerCase() === binHash, V.hash, `${binHash}`);
 
-    const algs = manifest.signature_algs || ['ML-DSA-65', 'Ed25519'];
-    for (const alg of algs) {
+    // Both signatures are always required. The manifest is the thing being checked, so it has no say in how.
+    for (const alg of ['ML-DSA-65', 'Ed25519']) {
       let ok = false;
       try {
         if (alg === 'ML-DSA-65') ok = ml_dsa65.verify(unhex(sig[alg]), files.manifest, unhex(pub[alg]));
@@ -272,7 +274,9 @@ async function runVerify(files, out) {
     pass = false;
     rows.push({ ok: false, label: V.error, detail: String(e.message || e) });
   }
-  out.innerHTML = `<div class="verdict ${pass ? 'pass' : 'fail'}">${pass ? V.pass : V.fail}</div>
+  const verdict = !pass ? 'fail' : test ? 'test' : 'pass';
+  out.innerHTML = `<div class="verdict ${verdict}">${V[verdict]}</div>
+  ${verdict === 'test' ? `<div class="callout warn"><p>${V.testNote}</p></div>` : ''}
   <ul class="checks">${rows.map((r) => `<li class="${r.ok === null ? 'info' : r.ok ? 'ok' : 'bad'}"><span>${r.ok === null ? 'ⓘ' : r.ok ? '✓' : '✗'}</span><div><b>${esc(r.label)}</b><code>${esc(r.detail)}</code></div></li>`).join('')}</ul>
   <p class="small">${V.compare}</p>`;
 }

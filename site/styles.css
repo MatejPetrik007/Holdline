@@ -189,6 +189,7 @@ form.f .check input { margin-top: 4px; accent-color: var(--accent); width: 18px;
 .verdict { font: 700 1.5rem var(--mono); padding: 14px 18px; border-radius: 12px; margin: 16px 0 10px; }
 .verdict.pass { background: var(--ok-soft); color: var(--ok); }
 .verdict.fail { background: var(--bad-soft); color: var(--bad); }
+.verdict.test { background: var(--warn-soft); color: var(--warn); }
 .checks { list-style: none; padding: 0; display: grid; gap: 8px; }
 .checks li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; max-width: none; }
 .checks li > span { font-weight: 700; }

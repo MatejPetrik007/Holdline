@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // Read-only Q&A channel updater, run by .github/workflows/question-channel.yml.
 //
-//   node tools/channel.mjs question   (issue opened)       -> translate question, add to site/channel.json
-//   node tools/channel.mjs answer     (maintainer comment) -> translate answer, attach it to the entry
+//   node tools/channel.mjs question   (label "approved")   -> translate the question
+//   node tools/channel.mjs answer     (maintainer comment) -> translate the answer; answering approves the question too
+//   node tools/channel.mjs merge                           -> write the result (env ENTRY) into site/channel.json
+//
+// The first two run npm packages, so the workflow runs them in a job that cannot write to the
+// repository. They hand the result over as the step output "entry"; "merge" needs no packages.
 //
 // Translation uses the Claude API when ANTHROPIC_API_KEY is set; otherwise the
 // original text is published in all three language slots, flagged untranslated.
-import Anthropic from '@anthropic-ai/sdk';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,6 +47,7 @@ async function translate(text) {
   if (!process.env.ANTHROPIC_API_KEY) {
     return { original_lang: 'other', en: text, cs: text, pl: text, untranslated: true };
   }
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const client = new Anthropic();
   const response = await client.beta.messages.create({
     model: 'claude-opus-5-5',
@@ -66,12 +70,11 @@ async function translate(text) {
 const items = JSON.parse(readFileSync(CHANNEL, 'utf8'));
 const id = issue.number;
 
-if (mode === 'question') {
+async function questionFields() {
   const question = clean(formField(issue.body, 'Your question') || issue.body);
   const title = clean(issue.title.replace(/^\[Q\]\s*/i, '')).slice(0, 120);
   const [q, t] = await Promise.all([translate(question), translate(title)]);
-  const entry = {
-    id,
+  return {
     asked_at: issue.created_at,
     topic: clean(formField(issue.body, 'Topic')),
     municipality: clean(formField(issue.body, 'Municipality')).slice(0, 160),
@@ -79,23 +82,31 @@ if (mode === 'question') {
     translated: !q.untranslated,
     title: { en: t.en, cs: t.cs, pl: t.pl },
     question: { en: q.en, cs: q.cs, pl: q.pl },
-    answer: null,
     url: issue.html_url,
   };
-  const i = items.findIndex((x) => x.id === id);
-  if (i >= 0) items[i] = { ...items[i], ...entry, answer: items[i].answer };
-  else items.unshift(entry);
-} else if (mode === 'answer') {
-  const text = clean(event.comment.body);
-  const a = await translate(text);
-  const i = items.findIndex((x) => x.id === id);
-  if (i < 0) throw new Error(`Question #${id} not in channel yet`);
-  items[i].answer = { en: a.en, cs: a.cs, pl: a.pl };
-  items[i].answered_at = event.comment.created_at;
-} else {
-  console.error('usage: channel.mjs question|answer');
-  process.exit(1);
 }
 
-writeFileSync(CHANNEL, JSON.stringify(items, null, 2) + '\n');
-console.log(`channel.json updated (${mode} #${id})`);
+function handOver(entry) { // JSON.stringify leaves no line break, so the value is one line
+  appendFileSync(process.env.GITHUB_OUTPUT, `entry=${JSON.stringify(entry)}\n`);
+  console.log(`translated (${mode} #${id})`);
+}
+
+if (mode === 'question') {
+  handOver({ id, ...(await questionFields()) });
+} else if (mode === 'answer') {
+  const published = items.some((x) => x.id === id);
+  const [a, fields] = await Promise.all([translate(clean(event.comment.body)), published ? {} : questionFields()]);
+  handOver({ id, ...fields, answer: { en: a.en, cs: a.cs, pl: a.pl }, answered_at: event.comment.created_at });
+} else if (mode === 'merge') {
+  const entry = JSON.parse(process.env.ENTRY);
+  if (entry.id !== id) throw new Error(`entry #${entry.id} does not belong to question #${id}`);
+  const i = items.findIndex((x) => x.id === id);
+  if (i >= 0) items[i] = { ...items[i], ...entry };
+  else items.push({ ...entry, answer: entry.answer ?? null });
+  items.sort((x, y) => y.id - x.id); // newest first
+  writeFileSync(CHANNEL, JSON.stringify(items, null, 2) + '\n');
+  console.log(`channel.json updated (#${id})`);
+} else {
+  console.error('usage: channel.mjs question|answer|merge');
+  process.exit(1);
+}
