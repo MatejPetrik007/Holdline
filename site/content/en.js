@@ -4,7 +4,7 @@ export default {
   ui: {
     brand: 'Holdline',
     nav: { crisis: '72 hours without power', home: 'Home', demo: 'Blackout demo', hardware: 'Hardware', firmware: 'Firmware', solar: 'Solar', lab: 'Lab', openhw: 'Open hardware', access: 'Accessibility', form: 'Form', faq: 'Q&A', security: 'Security', releases: 'Releases', about: 'About' },
-    up: 'check upstream',
+    up: 'see upstream',
     copy: 'COPY', copied: 'COPIED',
     pinCols: ['Part', 'Signal', 'ESP32-S3 pin', 'What it does'],
     bomCols: ["Part", "Example", "Notes", "Where to buy"],
@@ -159,7 +159,7 @@ export default {
 </section>
 
 <div class="grid">
-  <div class="card"><div class="feature-icon">⌁</div><span class="num">01</span><h3>Off-grid mesh messaging</h3><p>Nodes form a decentralized LoRa mesh. Messages hop node to node without internet, SIM cards or a mobile network. Board support and channel settings: see the <a href="https://meshtastic.org/docs/" rel="noopener">official docs</a> {{UP}}.</p></div>
+  <div class="card"><div class="feature-icon">⌁</div><span class="num">01</span><h3>Off-grid mesh messaging</h3><p>Nodes form a decentralized LoRa mesh. Messages hop node to node without internet, SIM cards or a mobile network. Board support and channel settings: see the <a href="https://meshtastic.org/docs/" rel="noopener">official docs</a>.</p></div>
   <div class="card"><div class="feature-icon">▤</div><span class="num">02</span><h3>Low-power E-Ink display</h3><p>E-Ink keeps the last screen visible with zero power draw, so a battery node can show messages and node info for weeks. Pin configs are defined upstream in the <a href="https://github.com/meshtastic/firmware" rel="noopener">firmware repository</a>.</p></div>
   <div class="card"><div class="feature-icon">✓</div><span class="num">03</span><h3>Verifiable firmware</h3><p>Every release ships a manifest with SHA-256 hashes, signed with post-quantum <b>ML-DSA-65 (FIPS 204)</b> plus Ed25519. A valid signature proves the release is authentic from its publisher; it is not an endorsement by any authority.</p></div>
   <a class="card" href="#/solar"><div class="feature-icon">☀</div><span class="num">04</span><h3>Runs on sunlight</h3><p>Today's small solar panels easily power a node off-grid. A 2–6 W panel and one 18650 cell keep it running through nights and cloudy days. →</p></a>
@@ -173,7 +173,7 @@ export default {
   <div>
     <h2>How trust works here</h2>
     <p>The <a href="#/firmware#verify">Firmware page</a> checks the SHA-256 hash of your <code>.bin</code> against the manifest and verifies the manifest's ML-DSA-65 and Ed25519 signatures against the publisher public key, all locally in your browser. You then compare the shown key fingerprint with one published through a second channel (the GitHub repo or a printed card). Details on the <a href="#/security">Security page</a>.</p>
-    <p>Upstream sources of truth: the <a href="https://github.com/meshtastic/firmware" rel="noopener">Meshtastic firmware repository</a> and <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org</a>. Anything that could change upstream (board lists, build targets, flashing steps) is marked {{UP}}.</p>
+    <p>Upstream sources of truth: the <a href="https://github.com/meshtastic/firmware" rel="noopener">Meshtastic firmware repository</a> and <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org</a>. Board lists, build targets and flashing steps can change; what is published there always applies.</p>
   </div>
   <div>
     <h2>How questions work here</h2>
@@ -251,7 +251,7 @@ export default {
 
 <h2 id="boards">ESP32-S3 boards with E-Ink displays</h2>
 <p>This build targets ESP32-S3 boards that pair the MCU with an E-Ink (e-paper) display, so the node can show messages and telemetry while drawing almost no power. Prefer to wire your own? See the <a href="#/hardware#pins">open-hardware DIY build</a>.</p>
-<div class="callout warn"><p><b>We do not invent specifications.</b> Display sizes, radio chips, pin mappings and the supported board list live upstream and change over time. Confirm every {{UP}} item against the <a href="https://github.com/meshtastic/firmware" rel="noopener">firmware repository</a> (board definitions, <code>platformio.ini</code>) and <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">meshtastic.org</a> before you buy or flash.</p></div>
+<div class="callout warn"><p><b>We do not invent specifications.</b> Display sizes, radio chips, pin mappings and the supported board list live upstream and change over time. Confirm every item against the <a href="https://github.com/meshtastic/firmware" rel="noopener">firmware repository</a> (board definitions, <code>platformio.ini</code>) and <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">meshtastic.org</a> before you buy or flash.</p></div>
 
 <h3>Candidate boards</h3>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Board</th><th>Env hint</th><th>Display</th><th>LoRa radio</th><th>Status</th></tr></thead><tbody>
@@ -263,7 +263,7 @@ export default {
 </tbody></table></div>
 
 <h3 id="heltec-pins">Heltec Wireless Paper: which pin does what</h3>
-<p>Everything is already wired on the PCB. This map helps with debugging, add-ons and understanding the variant file. Source: <code>variants/heltec_wireless_paper/variant.h</code> {{UP}}.</p>
+<p>Everything is already wired on the PCB. This map helps with debugging, add-ons and understanding the variant file. Source: <code>variants/heltec_wireless_paper/variant.h</code> ({{UP}}).</p>
 {{PINS_HELTEC}}
 <p class="small">Free GPIOs for add-ons (Braille keyboard, haptic band) depend on the board revision. Check the header pinout printed on your board and the variant file before connecting anything.</p>
 
@@ -291,7 +291,7 @@ export default {
 <h2 id="connect">Connect a self-built node</h2>
 <p class="small">Delivered nodes are already configured. These steps are only for nodes you built yourself.</p>
 <ol class="steps">
-  <li><h3>Set the region</h3><p>In the Meshtastic app or CLI set LoRa region <code>EU_868</code> for Czechia and Poland (other countries: check upstream).</p><pre><code>meshtastic --set lora.region EU_868</code></pre></li>
+  <li><h3>Set the region</h3><p>In the Meshtastic app or CLI set LoRa region <code>EU_868</code> for Czechia and Poland (other countries: {{UP_DOCS}}).</p><pre><code>meshtastic --set lora.region EU_868</code></pre></li>
   <li><h3>Add the network channel</h3><p>The central authority publishes the channel URL / QR code in the <a href="#/faq#channel">read-only channel</a>.</p><pre><code>meshtastic --seturl "&lt;channel URL from the read-only channel&gt;"</code></pre></li>
   <li><h3>Check you're in</h3><p>Within minutes your node list should show neighbours. No neighbours? Raise the antenna, check the region, and read the <a href="#/faq">Q&amp;A</a>.</p></li>
 </ol>
@@ -317,22 +317,22 @@ export default {
 <div id="v-result" aria-live="polite"></div>
 
 <h2 id="build">Build the firmware yourself</h2>
-<p>Building from source is the strongest form of verification: you compile the exact upstream commit yourself instead of trusting any prebuilt binary. Exact environment names, targets and flashing steps change upstream, so specific values are marked {{UP}}.</p>
+<p>Building from source is the strongest form of verification: you compile the exact upstream commit yourself instead of trusting any prebuilt binary. Exact environment names, targets and flashing steps can change; for current values {{UP}}.</p>
 <ol class="steps">
-  <li><h3>Install PlatformIO</h3><p>The build system the Meshtastic firmware uses. Install the CLI (or the VS Code extension) as described at <a href="https://platformio.org" rel="noopener">platformio.org</a> {{UP}}.</p><pre><code>pip install platformio</code></pre></li>
+  <li><h3>Install PlatformIO</h3><p>The build system the Meshtastic firmware uses. Install the CLI (or the VS Code extension) as described at <a href="https://platformio.org" rel="noopener">platformio.org</a>.</p><pre><code>pip install platformio</code></pre></li>
   <li><h3>Clone the Meshtastic firmware repository</h3><p>Note the commit you build from; compare it with <code>upstream_commit</code> in the release manifest.</p><pre><code>git clone https://github.com/meshtastic/firmware.git
 cd firmware
 git rev-parse HEAD   # must match upstream_commit in the manifest</code></pre></li>
-  <li><h3>Choose the environment for your board</h3><p>Environments are <code>[env:…]</code> sections in <code>platformio.ini</code>. For the DIY board, copy <code>variants/diy_s3_eink</code> from <a href="{{REPO}}">this repo</a> into the firmware tree first. Confirm the exact <code>&lt;env-name&gt;</code> {{UP}}.</p><pre><code>pio project config | grep "env:"   # or browse platformio.ini</code></pre></li>
+  <li><h3>Choose the environment for your board</h3><p>Environments are <code>[env:…]</code> sections in <code>platformio.ini</code>. For the DIY board, copy <code>variants/diy_s3_eink</code> from <a href="{{REPO}}">this repo</a> into the firmware tree first. For the exact <code>&lt;env-name&gt;</code>, {{UP}}.</p><pre><code>pio project config | grep "env:"   # or browse platformio.ini</code></pre></li>
   <li><h3>Build</h3><pre><code>pio run -e &lt;env-name&gt;</code></pre></li>
-  <li><h3>Flash</h3><p>Flash over USB with PlatformIO, or use the official web flasher at <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a> {{UP}}. <b>Attach the antenna first.</b></p><pre><code>pio run -e &lt;env-name&gt; --target upload</code></pre></li>
+  <li><h3>Flash</h3><p>Flash over USB with PlatformIO, or use the official web flasher at <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a>. <b>Attach the antenna first.</b></p><pre><code>pio run -e &lt;env-name&gt; --target upload</code></pre></li>
   <li><h3>Verify what you built or downloaded</h3><p>For a prebuilt <code>.bin</code>, check it <a href="#/firmware#verify">at the top of this page</a>. If you built from source, compare your binary's hash with the manifest hash for the same upstream commit.</p></li>
 </ol>
 <h3>Where the truth lives</h3>
 <ul>
-  <li>Source and build environments: <a href="https://github.com/meshtastic/firmware" rel="noopener">github.com/meshtastic/firmware</a> {{UP}}</li>
-  <li>Documentation: <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org/docs</a> {{UP}}</li>
-  <li>Web flasher: <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a> {{UP}}</li>
+  <li>Source and build environments: <a href="https://github.com/meshtastic/firmware" rel="noopener">github.com/meshtastic/firmware</a></li>
+  <li>Documentation: <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org/docs</a></li>
+  <li>Web flasher: <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a></li>
 </ul>`,
 
     solar: `
@@ -363,7 +363,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
   <li>Point the panel south (northern hemisphere), tilted around 45–60° for winter performance. Steeper sheds snow.</li>
   <li><b>Li-ion must not be charged below 0 °C.</b> For frost, use a charger with temperature cutoff or a LiFePO4 cell with a matching charger.</li>
   <li>Use a waterproof IP65 box, a breathable vent and an outdoor antenna mounted as high as possible: height matters more than power.</li>
-  <li>Enable the firmware's power-saving options for solar clients {{UP}}.</li>
+  <li>Enable the firmware's power-saving options for solar clients ({{UP_DOCS}}).</li>
 </ul>`,
 
 
@@ -376,7 +376,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <h2 id="who">Who gets what</h2>
 <div class="grid">
   <div class="card"><div class="feature-icon">⠿</div><h3>Blind or partially sighted</h3>
-    <ul><li><b>Braille keyboard</b> (6- or 8-dot, chorded) that types straight into the node.</li><li>Messages read aloud by your phone's screen reader through the Meshtastic app {{UP}}.</li><li>Tactile markings on the case and buttons; quick guide in Braille and as audio.</li></ul>
+    <ul><li><b>Braille keyboard</b> (6- or 8-dot, chorded) that types straight into the node.</li><li>Messages read aloud by your phone's screen reader through the Meshtastic app ({{UP_DOCS}}).</li><li>Tactile markings on the case and buttons; quick guide in Braille and as audio.</li></ul>
     <p class="small">Delivery: courier, plus a phone walkthrough if you want one.</p></div>
   <div class="card"><div class="feature-icon">≋</div><h3>Deaf or hard of hearing</h3>
     <ul><li><b>Haptic band Pro</b>, to be supplied by the state in the proposed model: 8 motors around the wrist.</li><li>Recognises important sounds on the band itself (siren, smoke alarm, doorbell, knock, your name) and gives each its own vibration pattern.</li><li>Mesh messages vibrate and appear on the E-Ink screen.</li><li>Optional <b>listening hub</b>: live captions of speech in the room on the E-Ink and your phone.</li><li><b>Sign-language screen</b> for the hub: messages and alerts in Czech or Polish Sign Language. <a href="#/access#sign">How it works →</a></li></ul>
@@ -407,7 +407,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 </div>
 
 <h2 id="build">Haptic band Pro: what it is, so you can build it yourself</h2>
-<p>In the proposed model the state would supply the band, but it is open hardware like everything else. It is an ESP32-S3 with a microphone driving 8 linear resonant actuators (LRA) through haptic driver chips. It works with <b>standard Meshtastic</b>: received messages reach the band through the Serial module in <code>TEXTMSG</code> mode, and a simple single-motor band can use the External Notification module instead {{UP}}. No firmware fork needed.</p>
+<p>In the proposed model the state would supply the band, but it is open hardware like everything else. It is an ESP32-S3 with a microphone driving 8 linear resonant actuators (LRA) through haptic driver chips. It works with <b>standard Meshtastic</b>: received messages reach the band through the Serial module in <code>TEXTMSG</code> mode, and a simple single-motor band can use the External Notification module instead ({{UP_DOCS}}). No firmware fork needed.</p>
 <div class="two">
   <div><h3>Wiring</h3><ul>
     <li>XIAO <code>D4/SDA</code>, <code>D5/SCL</code> → TCA9548A I²C mux → 8 × DRV2605L (one per mux channel) → 8 × LRA.</li>
@@ -542,8 +542,8 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
   <li><b>Box it:</b> IP65 enclosure, cable gland for the panel lead, antenna outside, mounted as high as possible.</li>
 </ol>
 <p>Parts and where to buy them: <a href="#/hardware#bom">Open hardware → parts</a>.</p></div></details>
-<details class="qa"><summary>Can I use an SX1276 / RFM95 radio instead of the SX1262?</summary><div><p>Meshtastic supports several radios, but the pin set differs (DIO0 instead of BUSY/DIO1) and the variant file must be changed. SX1262 is recommended for lower power and better sensitivity. Check radio support upstream {{UP}}.</p></div></details>
-<details class="qa"><summary>Which frequency do I use in Czechia and Poland?</summary><div><p>The EU 868 MHz band, region <code>EU_868</code> in Meshtastic. Delivered nodes are already set. If you build your own, buy the 868 MHz version of the radio and antenna. Other countries: check your local rules and the upstream region list {{UP}}.</p></div></details>
+<details class="qa"><summary>Can I use an SX1276 / RFM95 radio instead of the SX1262?</summary><div><p>Meshtastic supports several radios, but the pin set differs (DIO0 instead of BUSY/DIO1) and the variant file must be changed. SX1262 is recommended for lower power and better sensitivity. Radio support: {{UP}}.</p></div></details>
+<details class="qa"><summary>Which frequency do I use in Czechia and Poland?</summary><div><p>The EU 868 MHz band, region <code>EU_868</code> in Meshtastic. Delivered nodes are already set. If you build your own, buy the 868 MHz version of the radio and antenna. Other countries: check your local rules and the region list ({{UP_DOCS}}).</p></div></details>
 <details class="qa"><summary>The screen stays blank. What now?</summary><div><p>Delivered node: check the solar plug and that the battery has charged in daylight for a few hours, then ask in the <a href="#/faq#ask">Q&amp;A</a>. Self-built: check BUSY and RST wiring, make sure the display model in the variant matches your panel (2.13″ and 2.9″ use different drivers), and verify 3.3 V on the module. On Heltec boards the display is powered through Vext (GPIO45, LOW = on).</p></div></details>
 <details class="qa"><summary>How do I connect my node to the network?</summary><div><p>Delivered nodes are already connected. Self-built: set the region, then apply the channel URL published in the read-only channel. Step by step: <a href="#/hardware#connect">Open hardware → Connect</a>.</p></div></details>
 <details class="qa"><summary>How do I know the firmware is genuine?</summary><div><p>Use the <a href="#/firmware#verify">Firmware page</a>: it checks the SHA-256 hash and the ML-DSA-65 + Ed25519 signatures in your browser, then compare the key fingerprint with the one in the GitHub README.</p></div></details>
@@ -599,7 +599,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <p>A signature is only as trustworthy as the key you check it against. The Firmware page shows the SHA-256 fingerprint of each publisher key. Compare it with the fingerprint published through a second channel, such as the GitHub README or a printed card handed out in person. If they differ, do not trust any PASS.</p>
 <h2>What firmware signing does NOT protect</h2>
 <ul>
-  <li><b>Message encryption is separate.</b> Mesh traffic is encrypted by Meshtastic's own per-channel mechanism; see the <a href="https://meshtastic.org/docs/overview/encryption/" rel="noopener">official docs</a> {{UP}}.</li>
+  <li><b>Message encryption is separate.</b> Mesh traffic is encrypted by Meshtastic's own per-channel mechanism; see the <a href="https://meshtastic.org/docs/overview/encryption/" rel="noopener">official docs</a>.</li>
   <li><b>Radio legality is on you.</b> Bands, power and duty-cycle rules vary by country.</li>
   <li><b>This site is unofficial.</b> The upstream source of truth is the <a href="https://github.com/meshtastic/firmware" rel="noopener">Meshtastic firmware repository</a>.</li>
 </ul>

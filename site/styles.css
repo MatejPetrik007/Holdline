@@ -112,7 +112,6 @@ a.card:hover { transform: translateY(-2px); border-color: var(--accent); }
 .callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
 .callout.bad { border-left-color: var(--bad); background: var(--bad-soft); }
 .callout p { margin: .3em 0; }
-.up { display: inline-block; font: 600 .7rem var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--warn); background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); padding: 1px 7px; border-radius: 999px; vertical-align: .1em; white-space: nowrap; }
 .pill { display: inline-block; font: 600 .72rem var(--mono); padding: 2px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .pill.ok { background: var(--ok-soft); color: var(--ok); }
 .pill.warn { background: var(--warn-soft); color: var(--warn); }
