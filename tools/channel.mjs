@@ -74,6 +74,7 @@ if (mode === 'question') {
     id,
     asked_at: issue.created_at,
     topic: clean(formField(issue.body, 'Topic')),
+    municipality: clean(formField(issue.body, 'Municipality')).slice(0, 160),
     original_lang: q.original_lang,
     translated: !q.untranslated,
     title: { en: t.en, cs: t.cs, pl: t.pl },

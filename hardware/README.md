@@ -47,7 +47,7 @@ Licence: **CERN-OHL-S-2.0** (see `LICENSE-HARDWARE`). You may build, modify, sel
 
 Power chain: **panel → charger SOLAR/IN → battery (BAT±) → charger OUT± → 3.3 V LDO → DevKitC 3V3**. Disconnect the battery while flashing over USB unless your board has back-feed protection.
 
-An interactive pin diagram and shop links are on the website (Open hardware → Which pin goes where / Parts and where to buy).
+An interactive pin diagram and shop links are on the website (Hardware → DIY build pinout / Parts and where to buy).
 
 Firmware definition: [`variants/diy_s3_eink/`](../variants/diy_s3_eink/).
 

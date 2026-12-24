@@ -159,6 +159,8 @@ form.f fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 1
 form.f legend { font-weight: 600; padding: 0 6px; font-size: .92rem; }
 form.f .check { display: flex; gap: 10px; align-items: flex-start; grid-template-columns: none; }
 form.f .check input { margin-top: 4px; accent-color: var(--accent); width: 18px; height: 18px; flex: none; }
+.place { display: grid; gap: 14px; }
+.place[hidden] { display: none; }
 .row2 { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .form-msg:not(:empty) { padding: 12px 14px; border-radius: 10px; background: var(--accent-soft); }
 .summary { white-space: pre-wrap; font-size: .82rem; }
@@ -412,8 +414,9 @@ h2:hover .anchor, h3:hover .anchor, .anchor:focus { opacity: 1; }
 .lab-field > span b { font-family: var(--mono); color: var(--accent); }
 .lab-field small { color: var(--muted); font-size: .8rem; }
 .lab-field small .bad, .lab-flood.bad { color: var(--bad); }
+.lab input[aria-invalid=true] { border-color: var(--bad); }
 .lab-flood.ok { color: var(--ok); }
-.lab textarea, .lab select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; }
+.lab textarea, .lab select, .lab input[type=number] { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; }
 .lab textarea { font-family: var(--mono); font-size: .92rem; resize: vertical; }
 .lab input[type=range] { width: 100%; accent-color: var(--accent); }
 .lab-range { max-width: 420px; }

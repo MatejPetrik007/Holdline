@@ -26,7 +26,7 @@ An open-hardware, solar-powered [Meshtastic](https://meshtastic.org) LoRa node f
 - **Blackout demo**: an interactive simulation of an alert failing over the cell network and reaching every node through the mesh (Cieszyn / Český Těšín).
 - **Or build it at home** with a parts list (with shop links), an interactive pin diagram, a pin-by-pin wiring guide and a DIY firmware variant ([`hardware/`](hardware/), [`variants/diy_s3_eink/`](variants/diy_s3_eink/)).
 - **Runs off-grid on solar**: a 2–6 W panel plus one 18650 cell.
-- **Accessibility add-ons** for deaf, blind and deafblind people: a Braille keyboard and the haptic band Pro (proposed for state supply) (with sound recognition and an optional speech-to-text hub), both open hardware; deafblind people get an in-person handover ([`hardware/addons/`](hardware/addons/)). One registration form (Form tab) covers adapted units for people with disabilities and self-build / group purchase.
+- **Accessibility add-ons** for deaf, blind and deafblind people: a Braille keyboard and the haptic band Pro (proposed for state supply) (with sound recognition and an optional speech-to-text hub), both open hardware; delivery by a technician on request ([`hardware/addons/`](hardware/addons/)). One registration form (Form tab) covers adapted units for people with disabilities and self-build / group purchase.
 - **Crisis centre Q&A**: people ask only the crisis centre, never each other. Questions are auto-translated into EN / CS / PL and published with the official answer in a read-only channel.
 - **Lab** (on the Solar tab): type a message to see its bytes, time on air, link budget and LoRa chirps for every preset; size a solar setup per month and simulate two weeks of weather.
 - **Verifiable firmware**: SHA-256 manifests signed with ML-DSA-65 (FIPS 204) + Ed25519, verified entirely in the browser.
@@ -48,6 +48,7 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 |---|---|
 | `site/` | Static website, deployed to GitHub Pages. Addresses are `/<lang>/<slug>`, set in `site/routes.js`; `tools/pages.mjs` writes one complete HTML file per address at deploy, plus `sitemap.xml`, `robots.txt` and `llms.txt`. Titles and descriptions are in `site/content/meta.js`. Content in `site/content/{en,cs,pl}.js`, pin maps in `site/pins.js`, settings in `site/config.js` |
 | `site/channel.json` | Read-only Q&A channel data (written by the workflow) |
+| `site/data/` | Municipalities for the question form: `cz.json` (6254 obcí, district and region as of 1 January 2021, counts checked against the Czech Statistical Office list of 1 January 2026) and `pl.json` (2479 gminy, TERYT TERC as of 1 January 2026) |
 | `site/releases.json`, `site/releases/` | Signed releases: a **demo** of random bytes and **test** builds from CI (see [Signed releases](#signed-releases)) |
 | `site/demo.js` | Blackout simulation (cell network vs. Meshtastic managed flooding) |
 | `site/lab.js` | Lab (bottom of the Solar tab): LoRa packet/airtime calculator, chirp visualiser, solar autonomy simulator |

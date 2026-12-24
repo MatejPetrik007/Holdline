@@ -1,13 +1,13 @@
-import { CONFIG } from './config.js?v=23';
-import { esc, makeFill, navHtml } from './render.js?v=23';
-import { META } from './content/meta.js?v=23';
-import { mountDemo } from './demo.js?v=23';
-import { mountLab, labStrings } from './lab.js?v=23';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=23';
-import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=23';
-import en from './content/en.js?v=23';
-import cs from './content/cs.js?v=23';
-import pl from './content/pl.js?v=23';
+import { CONFIG } from './config.js?v=24';
+import { esc, makeFill, navHtml } from './render.js?v=24';
+import { META } from './content/meta.js?v=24';
+import { mountDemo } from './demo.js?v=24';
+import { mountLab, labStrings } from './lab.js?v=24';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=24';
+import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=24';
+import en from './content/en.js?v=24';
+import cs from './content/cs.js?v=24';
+import pl from './content/pl.js?v=24';
 
 const LANGS = { en, cs, pl };
 const $ = (s, el = document) => el.querySelector(s);
@@ -305,8 +305,54 @@ async function initReleases() {
 }
 
 // ---------- FAQ: ask form + read-only channel ----------
+// Country -> region -> district -> municipality. Lists: /data/cz.json, /data/pl.json = { region: { district: [names] } }.
+const placeLists = {};
+function initPlace(form) {
+  const P = T.ui.ask.place;
+  const box = $('#ask-place', form);
+  const country = form.elements.country;
+  const sels = ['region', 'district', 'municipality'].map((n) => form.elements[n]);
+  let data = {}, run = 0;
+  const fillSelect = (i) => {
+    const code = country.value;
+    const [r, d] = [sels[0].value, sels[1].value];
+    const names = i === 0 ? Object.keys(data) : i === 1 ? Object.keys(data[r] || {}) : (data[r]?.[d] || []).slice();
+    names.sort(new Intl.Collator(code === 'pl' ? 'pl' : 'cs').compare);
+    sels[i].innerHTML = `<option value="">${P.pick}</option>` + names.map((n) => `<option>${esc(n)}</option>`).join('');
+    sels[i].disabled = !names.length;
+    if (names.length === 1) sels[i].value = names[0];
+    if (i < 2) fillSelect(i + 1);
+  };
+  const setCountry = async () => {
+    const code = country.value, me = ++run;
+    const on = code === 'cz' || code === 'pl';
+    box.hidden = !on;
+    sels.forEach((s) => { s.required = on; });
+    $('#ask-msg').textContent = '';
+    data = {};
+    fillSelect(0);
+    if (!on) return;
+    sels.forEach((s, i) => { s.closest('label').querySelector('.lbl').textContent = P[code][i]; });
+    try {
+      if (!placeLists[code]) {
+        const res = await fetch(`/data/${code}.json`);
+        if (!res.ok) throw new Error(res.status);
+        placeLists[code] = await res.json();
+      }
+      if (me !== run) return;
+      data = placeLists[code];
+      fillSelect(0);
+    } catch { if (me === run) $('#ask-msg').textContent = P.failed; }
+  };
+  country.addEventListener('change', setCountry);
+  sels[0].addEventListener('change', () => fillSelect(1));
+  sels[1].addEventListener('change', () => fillSelect(2));
+  setCountry();
+}
+
 async function initFaq() {
   const form = $('#ask-form');
+  if (form) initPlace(form);
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
     const d = new FormData(form);
@@ -318,6 +364,7 @@ async function initFaq() {
       labels: 'question',
       question: q,
       topic: String(d.get('topic') || ''),
+      municipality: d.get('municipality') ? [d.get('municipality'), d.get('district'), d.get('region'), String(d.get('country')).toUpperCase()].join(', ') : '',
       language: { en: 'English', cs: 'Čeština', pl: 'Polski' }[lang],
     });
     window.open(`https://github.com/${CONFIG.repo}/issues/new?${params}`, '_blank', 'noopener');
@@ -330,7 +377,7 @@ async function initFaq() {
     const C = T.ui.channel;
     el.innerHTML = items.length
       ? items.map((it) => `<article class="post" id="q${esc(it.id)}">
-          <header><span class="pill ${it.answer ? 'ok' : 'warn'}">${it.answer ? C.answered : C.pending}</span><time>${esc((it.asked_at || '').slice(0, 10))}</time>${it.original_lang && it.original_lang !== lang ? `<span class="small">${C.translatedFrom} ${esc(it.original_lang.toUpperCase())}</span>` : ''}</header>
+          <header><span class="pill ${it.answer ? 'ok' : 'warn'}">${it.answer ? C.answered : C.pending}</span><time>${esc((it.asked_at || '').slice(0, 10))}</time>${it.municipality ? `<span class="small">${esc(it.municipality)}</span>` : ''}${it.original_lang && it.original_lang !== lang ? `<span class="small">${C.translatedFrom} ${esc(it.original_lang.toUpperCase())}</span>` : ''}</header>
           <h3>${esc(it.title?.[lang] || it.title?.en || '')}</h3>
           <p class="q">${esc(it.question?.[lang] || it.question?.en || '')}</p>
           ${it.answer ? `<div class="a"><b>${C.authority}</b><p>${esc(it.answer[lang] || it.answer.en)}</p></div>` : ''}
@@ -348,6 +395,7 @@ function initForms() {
       e.preventDefault();
       const F = T.ui.form;
       const msg = $('.form-msg', form);
+      if (form.elements.technician_visit?.checked && !form.elements.contact.value) { msg.textContent = F.techContact; form.elements.contact.focus(); return; }
       const lines = [];
       for (const el of $$('input, select, textarea', form)) {
         if (!el.name || (el.type === 'checkbox' && !el.checked) || (el.type === 'radio' && !el.checked)) continue;

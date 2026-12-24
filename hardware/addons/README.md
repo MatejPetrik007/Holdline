@@ -19,7 +19,7 @@ An ESP32-S3 band with a microphone and 8 linear resonant actuators (LRA). It wor
 - **Hardware:** Seeed XIAO ESP32S3 Sense (built-in mic, 8 MB PSRAM) → I²C (D4/D5) → TCA9548A mux → 8 × DRV2605L → 8 × 10 mm LRA. 1S LiPo 500–1000 mAh on the XIAO battery pads.
 - **Deaf layout:** 8 motors in a ring around the wrist. On-device sound recognition (siren, smoke alarm, doorbell, knock, own name) with a small TensorFlow Lite Micro / ESP-DL model; each sound gets its own pattern, and the ring can show direction.
 - **Deafblind layout:** 6 motors as one Braille cell (2 × 3) on the forearm + 2 control motors (space, alert). Messages are played letter by letter, 1–4 characters per second; tap to pause, double-tap to repeat. Replies on the Braille keyboard, each key echoed as vibration. Crisis centre alerts repeat until acknowledged; holding two keys for 3 s sends SOS.
-- **Deafblind delivery:** in person, by an instructor who communicates in the person's preferred way (tactile sign language, Lorm, print-on-palm, Braille), with a follow-up visit.
+- **Delivery by a technician (on request, ticked in the form):** the technician communicates in the person's preferred way (tactile sign language, Lorm, print-on-palm, Braille), with a follow-up visit if wanted.
 
 ### Simple version
 
@@ -56,5 +56,5 @@ Status: reference design. Band firmware and enclosure files will be published he
 
 ## Get one
 
-- **Supplied (default)**: register on the website (Form tab → adapted version). Delivered assembled and set up; in person for deafblind people.
+- **Supplied (default)**: register on the website (Form tab → adapted version). Delivered assembled and set up, by courier or, on request, by a technician.
 - **Self-build / group purchase**: Form tab → build it yourself.
