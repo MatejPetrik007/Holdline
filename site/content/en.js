@@ -1,4 +1,4 @@
-const DISCLAIMER = `<p><b>Disclaimer:</b> this is an unofficial community build and documentation site. It is not affiliated with, endorsed by, or connected to the Meshtastic project. Use any firmware at your own risk. LoRa radio use is regulated: frequency bands, power limits and licensing rules vary by country. Check the rules for your location before transmitting, for example in the <a href="https://meshtastic.org/docs/" rel="noopener">official Meshtastic documentation</a>.</p>`;
+const DISCLAIMER = `<p><b>Disclaimer:</b> this is an unofficial community build and documentation site. It is not affiliated with, endorsed by, or connected to the Meshtastic project. Use any firmware at your own risk. LoRa radio use is regulated: frequency bands, power limits and licensing rules vary by country. Check the rules for your location before transmitting, for example in the <a href="https://meshtastic.org/docs/" rel="noopener">official Meshtastic documentation</a>. Holdline is a project proposal. State supply of devices is the intended model and has not been approved by any authority.</p>`;
 
 export default {
   ui: {
@@ -89,7 +89,6 @@ export default {
   pages: {
     about: `
 <h1>About Holdline</h1>
-<p class="lede">Holdline is a project proposal. State supply of devices is the intended model and has not been approved by any authority.</p>
 
 <h2>Who is behind Holdline</h2>
 <div class="founder">
