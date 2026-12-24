@@ -1,6 +1,24 @@
-# Holdline: Meshtastic E-Ink node, open hardware, off-grid, verifiable
+<div align="center">
 
-**Website:** https://holdline.cz/ · available in English, Czech and Polish
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
+  <img src=".github/assets/logo-light.svg" alt="Holdline logo" width="140">
+</picture>
+
+# Holdline
+
+**Meshtastic E-Ink node: open hardware, off-grid, verifiable**
+
+[![Website](https://img.shields.io/badge/website-holdline.cz-0d7a5c)](https://holdline.cz/) [![Software license](https://img.shields.io/badge/software-GPL--3.0-0d7a5c)](LICENSE) [![Hardware license](https://img.shields.io/badge/hardware-CERN--OHL--S--2.0-0d7a5c)](LICENSE-HARDWARE) [![Last commit](https://img.shields.io/github/last-commit/MatejPetrik007/Holdline?color=0d7a5c)](https://github.com/MatejPetrik007/Holdline/commits/main)
+
+[English](https://holdline.cz/en/) | [Čeština](https://holdline.cz/cs/) | [Polski](https://holdline.cz/pl/)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/home-dark.png">
+  <img src=".github/assets/home-light.png" alt="Holdline website: home page with the E-Ink node" width="1000">
+</picture>
+
+</div>
 
 An open-hardware, solar-powered [Meshtastic](https://meshtastic.org) LoRa node for ESP32-S3 boards with E-Ink displays:
 
