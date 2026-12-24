@@ -55,7 +55,7 @@ h2 { font-size: clamp(1.3rem, 2.6vw, 1.65rem); margin: 2.2em 0 .6em; }
 h3 { font-size: 1.12rem; margin: 1.4em 0 .4em; }
 p, li { max-width: 72ch; }
 .small { font-size: .88rem; color: var(--muted); }
-.wrap { max-width: 1400px; margin: 0 auto; padding: 0 clamp(16px, 2.5vw, 32px); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 16px; top: 8px; z-index: 99; background: var(--ink); color: var(--bg); padding: 8px 12px; border-radius: 8px; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
@@ -73,8 +73,6 @@ p, li { max-width: 72ch; }
 .menu-btn { display: none; }
 .nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px; margin: 0 -10px; }
 .nav a { color: var(--muted); text-decoration: none; padding: 6px 10px; border-radius: 8px; font-size: .92rem; font-weight: 500; }
-/* One full-width row on desktop; tighter tabs on smaller laptops so all of them still fit. */
-@media (min-width: 1240px) { .nav { flex-wrap: nowrap; justify-content: space-between; } .nav a { white-space: nowrap; padding: 6px clamp(5px, .7vw, 10px); font-size: clamp(.84rem, .45rem + .55vw, .95rem); } }
 .nav a:hover { color: var(--ink); background: var(--surface-2); }
 .nav a[aria-current="page"] { color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 @media (max-width: 760px) {
