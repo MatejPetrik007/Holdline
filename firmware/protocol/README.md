@@ -62,15 +62,23 @@ with `context` = ASCII `HLv1-msg` for operational signatures and `HLv1-root` for
 6. The key's `scope` covers one of the unit's region codes (empty scope = any).
 7. ALERT: not expired, not cancelled, not already held. CANCEL: signed by the same `key_id` as the alert. FAQ: newer than a stored entry with the same `faq_id`.
 
-Relaying happens **before** all of this, on the header alone (section 6).
+A stored alert is verified again every time it is read for the screen. The screen shows when the alert was issued.
+
+A part of a longer message is relayed **before** all of this, on the header alone (section 6).
 
 ### Forged parts
 
-A part cannot be verified alone. So that one forged "part 1 of 2" does not block a real alert, a unit keeps up to two different chunks per part and tries the combinations (at most 16) until one verifies.
+A part cannot be verified alone, and the channel cipher (AES-CTR) does not notice a changed bit. So that forged or altered parts do not block a real message, a unit
+
+- recognises a duplicate by its content. Stock Meshtastic drops every packet whose sender and packet id it has heard before; a unit accepts up to 4 different contents under one sender and id.
+- keeps several different chunks per part: up to 4 when the message has at most 4 parts, otherwise up to 2. It tries the combinations, the newest chunks first and at most 16, until one verifies.
+- keeps the parts of a KEYS bulletin for 24 hours (of other messages for 15 minutes), so that a repeated broadcast fills the gaps of the first. There is room for 3 bulletins in progress; when a fourth arrives, the one with the fewest parts gives way.
+
+This makes the attack more expensive, not impossible: whoever sends more altered copies of a part than a unit keeps, each time ahead of the genuine one, still blocks the message for the units in his range.
 
 ### Time without a clock
 
-Most units have no battery-backed clock. A unit's time is the maximum of its RTC (if set by GPS or the phone) and the newest authentic timestamp it has seen plus the uptime since. It is stored in flash and never goes back. Without any clock a unit may accept an alert that expired after the newest message it knows.
+Most units have no battery-backed clock. A unit's time is the maximum of its RTC (if set by GPS or the phone) and the newest authentic timestamp it has seen plus the uptime since. A timestamp counts if a root signed it, or an operational key whose `scope` covers the unit. The time is stored in flash, separately for each signer. It goes back in one case only: when a bulletin no longer lists an operational key, the time that key has set is forgotten, and the newest one of the other signers counts. Without any clock a unit may accept an alert that expired after the newest message it knows; the time of issue on the screen tells the reader.
 
 ## 4. QUESTION (type 3)
 
@@ -84,7 +92,7 @@ AAD       = the 14 header bytes
 key       = the per-unit key from provisioning (section 5)
 ```
 
-The language and the category are inside the ciphertext. The question counter is the nonce counter: a unit reserves counter values in flash in blocks of 16 before using them, so a power cut cannot make it reuse one.
+The language and the category are inside the ciphertext. The question counter is the nonce counter: a unit reserves counter values in flash in blocks of 16 before using them, so a power cut cannot make it reuse one. If the stored counter is lost, the unit goes on from a random value of at least 2^24. Question ids of one unit are therefore unique, but not always consecutive.
 
 **Question reference.** The authority answers by publishing an FAQ entry. `Faq.answers_question_ref` = the first 4 bytes (little-endian; 0 is replaced by 1) of `HMAC-SHA-256(unit_key, "HLv1-qref" || unit_id(4) || question_id(4))`. Only the asking unit and the authority can compute it, so the public FAQ does not say who asked.
 
@@ -110,7 +118,7 @@ Type 6, root-signed, sealed form. It carries the regions, the channel name and k
 
 ### Local link
 
-Requests and replies travel in the Meshtastic client API (USB serial or the paired phone) as data packets on port 300 addressed to the unit's own node number. A unit accepts them from that API only, never from the radio.
+Requests and replies travel in the Meshtastic client API (USB serial or the paired phone) as data packets on port 300 addressed to the unit's own node number. A unit accepts them from that API only, never from the radio. In a locked household unit the rest of the API returns neither the channel key nor the node's private key, and no files.
 
 ```
 request:  A1 | op      | seq u16 | total u16 | data (at most 227 B)
@@ -142,9 +150,21 @@ A unit rebroadcasts a received packet only if it is on port 300, its header is w
 - type ALERT, FAQ, CANCEL or KEYS, sent as a broadcast, or
 - type QUESTION, a single part, addressed to a crisis-centre node number from a verified bulletin.
 
-Rate limits, per relaying unit: authority packets 40 in a burst, then 120 per hour; questions 6 per hour per source node and 20 in a burst, then 60 per hour in total. Everything else is dropped. A forged alert may therefore be relayed, but it is never displayed.
+Everything else is dropped, also what the unit cannot decrypt. A forged alert may therefore be relayed, but it is never displayed.
 
-A household drops its pending rebroadcast after it has heard **two** other rebroadcasts of the same packet (stock Meshtastic: one). See [`../DECISIONS.md`](../DECISIONS.md).
+Rate limits, per relaying unit:
+
+| Packets | Burst | Then |
+|---|---|---|
+| ALERT and CANCEL | 40 | 120 per hour |
+| FAQ | 40 | 120 per hour |
+| KEYS | 40 | 120 per hour |
+| QUESTION, all together | 20 | 60 per hour, and 6 per hour per source node |
+| ALERT and CANCEL that the unit has verified, in addition | 24 | 60 per hour |
+
+The same packet is relayed at most twice. The last quarter of the duty cycle is kept for parts of alerts and cancellations the unit has verified. Parts that the limits held back are relayed as soon as the whole message verifies. All this keeps the way free for a real alert while somebody repeats recorded packets.
+
+A household drops its pending rebroadcast after it has heard **two** other rebroadcasts of the same packet (stock Meshtastic: one); altered copies do not count. The hop count is not authenticated, so when a copy without hops left comes first, a later one with more hops is still relayed. See [`../DECISIONS.md`](../DECISIONS.md).
 
 ## 7. Sizes
 

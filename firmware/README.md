@@ -26,7 +26,7 @@ The crisis-centre firmware, the alert signing keys and the provisioning system a
 | [`protocol/`](protocol/) | `holdline.proto`, the wire format and public test vectors |
 | [`household/core/`](household/core/) | The unit engine: portable C++17, no Arduino. All decisions are made here |
 | [`household/module/`](household/module/) | The Meshtastic module: a thin adapter around the engine |
-| [`household/patches/`](household/patches/) | Five hooks into upstream Meshtastic, about 40 lines |
+| [`household/patches/`](household/patches/) | The hooks into upstream Meshtastic, about 90 lines |
 | [`household/variants/`](household/variants/) | The DIY board for the E-Ink UI |
 | [`../tools/hl/`](../tools/hl/) | Reference codec in JavaScript; generates the test vectors |
 | [`../tools/sign.mjs`](../tools/sign.mjs) | Release signing (ML-DSA-65 + Ed25519) |
@@ -55,7 +55,7 @@ cmake --build build/core -j
 ctest --test-dir build/core --output-on-failure
 ```
 
-This runs about 640 checks against the test vectors (codec, signatures, bulletins and revocation, forged parts, relay policy and rate limits, questions, key agreement, the provisioning protocol of the local link, the signed demo release from `site/releases/`) and the flooding simulator on the website demo's topology. `build/core/hl_unit_sim` is a unit on stdin/stdout for testing other tooling; its commands are at the top of [`household/core/test/hl_unit_sim.cpp`](household/core/test/hl_unit_sim.cpp).
+This runs more than 1,000 checks against the test vectors (codec, signatures, bulletins and revocation, forged and altered parts, stolen keys and the clock, tampered storage, relay policy and rate limits, questions, key agreement, the provisioning protocol of the local link, the signed demo release from `site/releases/`) and the flooding simulator on the website demo's topology. `build/core/hl_unit_sim` is a unit on stdin/stdout for testing other tooling; its commands are at the top of [`household/core/test/hl_unit_sim.cpp`](household/core/test/hl_unit_sim.cpp).
 
 ## Build the firmware
 
@@ -92,6 +92,6 @@ Every release is a signed manifest. Check it in the browser on the website's **V
 Before units are handed to households the authority has to:
 
 1. Hold the root key ceremony and add the root **public** keys to `household/keys/roots.json`.
-2. Build, compare hashes and sign the release with `tools/sign.mjs` on the offline machine.
+2. Build, compare hashes and sign the release with `tools/sign.mjs` on the offline machine, with the two publisher keys [on separate devices](../README.md#keeping-the-two-keys-apart).
 3. Enable ESP32-S3 **Secure Boot V2** and **flash encryption** (including NVS encryption, which protects the anti-rollback counter and the per-unit key) and burn the eFuses. This is irreversible and not enabled by this repository. Secure Boot protects the boot chain and is not post-quantum; the ML-DSA-65 signature protects the update path. Units need both.
 4. Provision each unit over USB: key agreement, bundle, language, lock.

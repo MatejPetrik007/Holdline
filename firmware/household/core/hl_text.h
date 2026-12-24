@@ -28,6 +28,7 @@ enum class Ui : uint8_t {
     AskTitle,     // "Ask the authority"
     AskHint,      // how to use the one button
     Back,
+    Issued, // "Issued"; followed by the date and time
     Count
 };
 
@@ -57,4 +58,13 @@ ChosenFaq chooseFaq(const Faq &f, const char *display_lang);
 
 // "original PL - no translation was sent" in the display language. Returns the length.
 size_t originalNote(const char *display_lang, Str original_lang, char *out, size_t cap);
+
+// "Issued 24.12.2026 17:57": when the crisis centre signed the alert, in Central European time (Czechia
+// and Poland share it). A unit without a clock can be made to show an old alert, and this is how the
+// reader can tell. Returns the length.
+size_t issuedNote(const char *display_lang, uint32_t issued_at, char *out, size_t cap);
+
+// The haptic band and the hub get one event per line, and part of the line is text from a message.
+// No character of that text may end the line, or the rest would look like an event of its own.
+inline char lineSafe(char c) { return (uint8_t)c < 0x20 || (uint8_t)c == 0x7f ? ' ' : c; }
 } // namespace hl

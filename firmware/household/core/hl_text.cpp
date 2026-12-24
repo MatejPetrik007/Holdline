@@ -27,6 +27,7 @@ static const char *const kUi[(size_t)Ui::Count][kUiLangs] = {
     {"Dotaz krizovému štábu", "Pytanie do sztabu kryzysowego", "Ask the crisis centre"},
     {"krátce: další · dlouze: odeslat", "krótko: dalej · długo: wyślij", "short: next · long: send"},
     {"Zpět", "Wstecz", "Back"},
+    {"Vydáno", "Wydano", "Issued"},
 };
 
 static const char *const kCatLabel[kQuestionCategories][kUiLangs] = {
@@ -107,6 +108,43 @@ size_t originalNote(const char *display_lang, Str original_lang, char *out, size
     for (size_t i = 0; i < original_lang.size && i < 3; i++)
         code[i] = (char)(original_lang.data[i] - 'a' + 'A');
     int n = snprintf(out, cap, uiText(Ui::OriginalNote, display_lang), code);
+    return n < 0 ? 0 : ((size_t)n >= cap ? cap - 1 : (size_t)n);
+}
+
+// Days since 1970-01-01 of a Gregorian date, and back (Howard Hinnant's algorithms, years >= 1970).
+static uint32_t daysFromCivil(uint32_t y, uint32_t m, uint32_t d)
+{
+    y -= m <= 2;
+    const uint32_t era = y / 400, yoe = y - era * 400;
+    const uint32_t doy = (153 * (m > 2 ? m - 3 : m + 9) + 2) / 5 + d - 1;
+    return era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
+}
+static void civilFromDays(uint32_t days, uint32_t &y, uint32_t &m, uint32_t &d)
+{
+    days += 719468;
+    const uint32_t era = days / 146097, doe = days - era * 146097;
+    const uint32_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    const uint32_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100), mp = (5 * doy + 2) / 153;
+    d = doy - (153 * mp + 2) / 5 + 1;
+    m = mp < 10 ? mp + 3 : mp - 9;
+    y = yoe + era * 400 + (m <= 2);
+}
+// 01:00 UTC on the last Sunday of a month with 31 days: when summer time starts (March) and ends (October).
+static uint32_t lastSunday(uint32_t year, uint32_t month)
+{
+    const uint32_t last = daysFromCivil(year, month, 31);
+    return (last - (last + 4) % 7) * 86400 + 3600; // day 0 was a Thursday
+}
+
+size_t issuedNote(const char *display_lang, uint32_t issued_at, char *out, size_t cap)
+{
+    uint32_t y, m, d;
+    civilFromDays(issued_at / 86400, y, m, d);
+    const bool summer = issued_at >= lastSunday(y, 3) && issued_at < lastSunday(y, 10);
+    const uint32_t local = issued_at + (summer ? 7200 : 3600);
+    civilFromDays(local / 86400, y, m, d);
+    int n = snprintf(out, cap, "%s %u.%u.%u %u:%02u", uiText(Ui::Issued, display_lang), (unsigned)d, (unsigned)m, (unsigned)y,
+                     (unsigned)(local % 86400 / 3600), (unsigned)(local % 3600 / 60));
     return n < 0 ? 0 : ((size_t)n >= cap ? cap - 1 : (size_t)n);
 }
 } // namespace hl
