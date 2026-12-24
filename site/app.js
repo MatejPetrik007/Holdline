@@ -1,12 +1,12 @@
-import { CONFIG } from './config.js?v=13';
-import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=13';
-import { mountDemo } from './demo.js?v=13';
-import { mountLab, labStrings } from './lab.js?v=13';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=13';
-import { ROUTES, href, parseLocation, parseOldHash, detectLang, localizeLinks } from './routes.js?v=13';
-import en from './content/en.js?v=13';
-import cs from './content/cs.js?v=13';
-import pl from './content/pl.js?v=13';
+import { CONFIG } from './config.js?v=14';
+import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=14';
+import { mountDemo } from './demo.js?v=14';
+import { mountLab, labStrings } from './lab.js?v=14';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=14';
+import { ROUTES, href, parseLocation, parseOldHash, detectLang, localizeLinks } from './routes.js?v=14';
+import en from './content/en.js?v=14';
+import cs from './content/cs.js?v=14';
+import pl from './content/pl.js?v=14';
 
 const LANGS = { en, cs, pl };
 const $ = (s, el = document) => el.querySelector(s);
