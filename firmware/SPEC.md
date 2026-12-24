@@ -79,9 +79,9 @@ A unit rebroadcasts (managed flooding, standard hop-limit handling) **only**:
 1. Holdline authority packets (ALERT, FAQ, KEYS, CANCEL) on the authority channel, and
 2. QUESTION packets addressed to an authority node ID.
 
-Everything else is dropped without rebroadcast. Apply rate limits so that a malicious device cannot use units as an amplifier: per source node ID, at most N relayed QUESTION packets per hour (proposed N = 6), and drop duplicates by message ID as Meshtastic already does.
+Everything else is dropped without rebroadcast. Apply rate limits so that a malicious device cannot use units as an amplifier: per source node ID, at most N relayed QUESTION packets per hour (proposed N = 6), and drop duplicates. Meshtastic recognises them by sender and packet ID alone, which anybody can copy; compare the content as well.
 
-Signature checks (section 7.2) need the whole message. Relaying must therefore **not wait for verification**: relay by type, channel and addressing, verify at display time. A forged ALERT may get relayed, but it is never shown.
+Signature checks (section 7.2) need the whole message. Relaying must therefore **not wait for verification**: relay by type, channel and addressing, verify at display time. A forged ALERT may get relayed, but it is never shown. Keep a share of the air time for alerts the unit has verified, so that recorded or forged packets cannot use up all of it.
 
 Authority routers run this same firmware in a router role: they always rebroadcast permitted packets, have no screen UI and accept no questions locally.
 
@@ -92,7 +92,8 @@ An ALERT carries the same text in up to three languages (section 6.2). The unit:
 1. reassembles all parts, verifies the signature (section 7.2) and checks expiry and the epoch,
 2. shows the text in the **unit's display language**; if that language was not sent, it shows the original with the note "original {LANG}, no translation was sent" in the display language (as in the website demo),
 3. triggers the alert notification: E-Ink full refresh, LED, External Notification vibra pattern "long", Serial output to the haptic band,
-4. keeps the alert on screen until a newer alert or a CANCEL replaces it; E-Ink keeps the image with no power.
+4. keeps the alert on screen until a newer alert or a CANCEL replaces it; E-Ink keeps the image with no power,
+5. shows when the alert was issued: a unit without a clock cannot tell that a replayed alert is old, its reader can.
 
 The **crisis centre** chooses the translation mode, never the unit: original only, the languages its recipients use, or all languages. Units never translate: they have no internet in a blackout.
 

@@ -10,26 +10,40 @@ The Holdline overlay for upstream `meshtastic/firmware`.
 | `fetch-deps.sh` | The crypto dependencies for the host tests |
 | `core/` | Unit engine and host tests (`core/test/`) |
 | `module/Holdline/` | Copied to `src/modules/optional/Holdline/`; upstream's optional-module mechanism registers it |
-| `patches/0001-holdline-hooks.patch` | The hooks, all inside `#ifdef HOLDLINE` |
+| `patches/0001-holdline-hooks.patch` | The hooks into the router and the modules, all inside `#ifdef HOLDLINE` |
+| `patches/0002-holdline-hostile-radio-and-client.patch` | The hooks against hostile packets and connected clients, likewise |
 | `patch-applets.py` | Replaces each E-Ink board's applet list with the three Holdline screens |
 | `platformio/holdline.ini` | Build environments `holdline-<board>` |
 | `gen-pinned-keys.mjs`, `keys/` | The public keys compiled into the firmware |
 
-## The five hooks
+## The hooks
 
 | Upstream function | Hook | Purpose |
 |---|---|---|
 | `NextHopRouter::perhapsRebroadcast` | `holdlineRelayAllowed` | Relay policy (SPEC 5.3) |
 | `FloodingRouter::perhapsCancelDupe` | `holdlineMayCancelDupe` | Cancel a rebroadcast after two duplicates |
-| `Router::send` | `holdlineSendAllowed` | Nothing a user could originate leaves the node, except a question (SPEC 5.2) |
+| `FloodingRouter::shouldFilterReceived` | `holdlineCompareCopy`, `holdlineNotYetRelayed` | Recognise a duplicate by its content, not only by sender and id |
+| `Router::send` | `holdlineSendAllowed` | Nothing a user could originate leaves the node, except a question (SPEC 5.2), and nothing is relayed that the unit cannot read (SPEC 5.3) |
 | `wouldEncryptWithPKC` | `holdlineIsOwnPort` | Holdline packets stay readable for relays |
-| `MeshModule::callModules` | `holdlineDeliverAllowed` | Foreign traffic reaches neither the modules nor the phone |
+| `MeshModule::callModules` | `holdlineDeliverAllowed` | Foreign traffic reaches neither the modules nor the phone; no command that comes by radio erases or re-keys a unit |
+| `PhoneAPI` | `holdlineClientRestricted` | A locked unit gives a connected client neither its keys nor its files |
 
-A sixth change lets `bin/platformio-custom.py` take the build time from `SOURCE_DATE_EPOCH`.
+One more change lets `bin/platformio-custom.py` take the build time from `SOURCE_DATE_EPOCH`.
+
+## A private build on top of this one
+
+Two functions are weak symbols, so a private build replaces them by defining them:
+
+| Function | In the public firmware |
+|---|---|
+| `holdlineGatewayMayOriginate` | `false`: a unit never originates ALERT, FAQ, CANCEL or KEYS |
+| `holdlineRestrictsClients` | `true`: once locked, a unit gives a connected client neither its keys nor its files |
+
+A build that replaces the first one is a crisis-centre radio. There, `holdlineRestrictsClients` returns `false` by itself, and the console reaches its own radio as before. Replace it too to lock that radio like a household unit.
 
 ## Moving to a new upstream release
 
 1. Change the pins in `UPSTREAM`.
-2. Run `apply-overlay.sh`. If the patch no longer applies, redo the hunks by hand in a checkout and regenerate the patch with `git diff`.
+2. Run `apply-overlay.sh`. If a patch no longer applies, redo the hunks by hand in a checkout and regenerate the patch with `git diff`.
 3. Re-check every upstream name the module uses (`module/Holdline/*.cpp`); the files say which tag they were written against.
 4. Run the host tests and the CI build of all boards before tagging.
