@@ -77,9 +77,9 @@ export default {
     },
     releases: { testOnly: '<b>Na razie tylko wydania testowe i demonstracyjne.</b> Nie były sprawdzone na sprzęcie i nie są przeznaczone do wdrożenia.', board: 'Płytka', commit: 'Commit upstream', built: 'Zbudowano', algs: 'Algorytmy podpisu', file: 'Plik', size: 'Rozmiar', verify: 'Zweryfikuj to wydanie', none: 'Brak wydań.' },
     ask: { tooShort: 'Napisz proszę trochę więcej (co najmniej 10 znaków).', opened: 'W nowej karcie otworzył się formularz na GitHubie. Wyślij go tam; pytanie zostanie przetłumaczone i pojawi się w kanale poniżej.' },
-    channel: { answered: 'odpowiedziano', pending: 'czeka na odpowiedź', authority: 'Centralny organ', translatedFrom: 'przetłumaczono z', empty: 'Nie opublikowano jeszcze żadnych pytań. Zapytaj jako pierwszy.' },
+    channel: { answered: 'odpowiedziano', pending: 'czeka na odpowiedź', authority: 'Sztab kryzysowy', translatedFrom: 'przetłumaczono z', empty: 'Nie opublikowano jeszcze żadnych pytań. Zapytaj jako pierwszy.' },
     form: {
-      sent: 'Otworzyła się Twoja aplikacja pocztowa z wypełnioną rejestracją. Naciśnij tam Wyślij, aby dostarczyć ją do centralnego organu.',
+      sent: 'Otworzyła się Twoja aplikacja pocztowa z wypełnioną rejestracją. Naciśnij tam Wyślij, aby dostarczyć ją do sztabu kryzysowego.',
       noInbox: '<b>Skrzynka rejestracyjna nie jest jeszcze skonfigurowana.</b> Twoje odpowiedzi są poniżej (i w schowku, jeśli przeglądarka na to pozwala). Zachowaj je; możesz je wysłać, gdy tylko adres zostanie opublikowany w kanale.',
       copied: 'Skopiowano do schowka.',
     },
@@ -177,7 +177,7 @@ export default {
   </div>
   <div>
     <h2>Jak działają tu pytania</h2>
-    <p>O wszystko możesz zapytać <b>centralny organ</b>, po angielsku, czesku lub polsku. Każde pytanie jest automatycznie tłumaczone na wszystkie trzy języki i publikowane razem z oficjalną odpowiedzią w <b>kanale tylko do odczytu</b>.</p>
+    <p>O wszystko możesz zapytać <b>sztab kryzysowy</b>, po angielsku, czesku lub polsku. Każde pytanie jest automatycznie tłumaczone na wszystkie trzy języki i publikowane razem z oficjalną odpowiedzią w <b>kanale tylko do odczytu</b>.</p>
     <p>Użytkownicy nie mogą tu pisać do siebie nawzajem; nie ma wątków ani komentarzy. Dzięki temu odpowiedzi pozostają oficjalne, a kanał bez szumu. <a href="#/faq#ask">Zadaj pytanie →</a></p>
   </div>
 </div>`,
@@ -292,7 +292,7 @@ export default {
 <p class="small">Dostarczone węzły są już skonfigurowane. Te kroki dotyczą tylko węzłów zbudowanych samodzielnie.</p>
 <ol class="steps">
   <li><h3>Ustaw region</h3><p>W aplikacji Meshtastic lub CLI ustaw region LoRa <code>EU_868</code> dla Polski i Czech (inne kraje: {{UP_DOCS}}).</p><pre><code>meshtastic --set lora.region EU_868</code></pre></li>
-  <li><h3>Dodaj kanał sieci</h3><p>Centralny organ publikuje URL / kod QR kanału w <a href="#/faq#channel">kanale tylko do odczytu</a>.</p><pre><code>meshtastic --seturl "&lt;URL kanału z kanału tylko do odczytu&gt;"</code></pre></li>
+  <li><h3>Dodaj kanał sieci</h3><p>Sztab kryzysowy publikuje URL / kod QR kanału w <a href="#/faq#channel">kanale tylko do odczytu</a>.</p><pre><code>meshtastic --seturl "&lt;URL kanału z kanału tylko do odczytu&gt;"</code></pre></li>
   <li><h3>Sprawdź, czy jesteś w sieci</h3><p>W ciągu kilku minut na liście węzłów powinni pojawić się sąsiedzi. Nikogo? Podnieś antenę, sprawdź region i przeczytaj <a href="#/faq">pytania i odpowiedzi</a>.</p></li>
 </ol>
 
@@ -405,8 +405,8 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
     <li><h3>Przychodzi wiadomość</h3><p>Węzeł przekazuje ją opasce. Wszystkie silniczki dają dwa długie impulsy: uwaga.</p></li>
     <li><h3>Zaczynasz czytać</h3><p>Stuknij w opaskę. Litery płyną jako komórki brajla na silniczkach 2 × 3, 1–4 na sekundę wg ustawień. Stuknięcie = pauza, podwójne = powtórz.</p></li>
     <li><h3>Odpowiadasz</h3><p>Pisz na klawiaturze brajlowskiej; każdy znak wraca jako wibracja. Enter wysyła go do mesh.</p></li>
-    <li><h3>Alertu nie przegapisz</h3><p>Ostrzeżenia centralnego organu mają silny, powtarzający się wzór, który trwa, dopóki nie potwierdzisz go przytrzymaniem klawisza.</p></li>
-    <li><h3>SOS</h3><p>Przytrzymaj dwa klawisze przez 3 sekundy: SOS trafia do twoich zaufanych osób i centralnego organu.</p></li>
+    <li><h3>Alertu nie przegapisz</h3><p>Ostrzeżenia sztabu kryzysowego mają silny, powtarzający się wzór, który trwa, dopóki nie potwierdzisz go przytrzymaniem klawisza.</p></li>
+    <li><h3>SOS</h3><p>Przytrzymaj dwa klawisze przez 3 sekundy: SOS trafia do twoich zaufanych osób i sztabu kryzysowego.</p></li>
   </ol>
 </div>
 
@@ -436,9 +436,9 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
   <div>
     <h3>Co zobaczysz w języku migowym</h3>
     <ul>
-      <li><b>Ostrzeżenia centralnego organu</b> (powódź, ewakuacja, schronienie, woda pitna, brak prądu, koniec zagrożenia…): nagrane wcześniej filmy, które tworzą Głusi rodzimi użytkownicy języka migowego razem z organizacjami Głuchych. Ostrzeżenie niesie kod szablonu; miejsce i czas są dodawane tekstem i alfabetem palcowym.</li>
+      <li><b>Ostrzeżenia sztabu kryzysowego</b> (powódź, ewakuacja, schronienie, woda pitna, brak prądu, koniec zagrożenia…): nagrane wcześniej filmy, które tworzą Głusi rodzimi użytkownicy języka migowego razem z organizacjami Głuchych. Ostrzeżenie niesie kod szablonu; miejsce i czas są dodawane tekstem i alfabetem palcowym.</li>
       <li><b>Pozostałe wiadomości</b> zobaczysz jako duży, czytelny tekst. Maszynowe tłumaczenie dowolnego tekstu na język migowy nie jest jeszcze na tyle niezawodne, żeby używać go do ostrzeżeń.</li>
-      <li>Bibliotekę filmów centralny organ aktualizuje <a href="#/firmware#verify">podpisanym wydaniem</a>, tak jak firmware.</li>
+      <li>Bibliotekę filmów sztab kryzysowy aktualizuje <a href="#/firmware#verify">podpisanym wydaniem</a>, tak jak firmware.</li>
       <li>Język wybierasz w <a href="#/form#adapted">rejestracji</a>.</li>
     </ul>
   </div>
@@ -453,12 +453,12 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 <div class="callout"><p><b>Wolisz zbudować sam?</b> Użyj <a href="#/form#build">formularza samodzielnej budowy</a>; zestawy części są we wspólnym zakupie.</p></div>
 
 <h2 id="register">Formularz rejestracyjny</h2>
-<p>O dostosowany węzeł z dodatkami poprosisz w <a href="#/form#adapted">formularzu rejestracyjnym</a>. Jest jeden na wszystko, a dane trafiają prywatnie tylko do centralnego organu.</p>`,
+<p>O dostosowany węzeł z dodatkami poprosisz w <a href="#/form#adapted">formularzu rejestracyjnym</a>. Jest jeden na wszystko, a dane trafiają prywatnie tylko do sztabu kryzysowego.</p>`,
 
     form: `
 <p class="eyebrow">rejestracja</p>
 <h1>Formularz rejestracyjny</h1>
-<p class="lede">Każde gospodarstwo domowe dostaje standardowy węzeł, złożony, bez wypełniania czegokolwiek. Wypełnij ten jeden formularz tylko wtedy, gdy z powodu niepełnosprawności potrzebujesz wersji dostosowanej albo chcesz zbudować węzeł sam. Dane trafiają prywatnie do centralnego organu i nigdy nie są publikowane.</p>
+<p class="lede">Każde gospodarstwo domowe dostaje standardowy węzeł, złożony, bez wypełniania czegokolwiek. Wypełnij ten jeden formularz tylko wtedy, gdy z powodu niepełnosprawności potrzebujesz wersji dostosowanej albo chcesz zbudować węzeł sam. Dane trafiają prywatnie do sztabu kryzysowego i nigdy nie są publikowane.</p>
 <div class="callout" id="adapted"><p><b>Masz niepełnosprawność? Poproś o wersję dostosowaną.</b> W proponowanym modelu państwo dostarczyłoby ci węzeł złożony, z potrzebnymi dodatkami już podłączonymi i skonfigurowanymi:</p>
 <ul><li>Klawiatura brajlowska</li><li>Opaska haptyczna Pro</li><li>Hub nasłuchowy (mowa na tekst)</li><li>Ekran z językiem migowym (wiadomości w języku migowym)</li><li>Oznaczenia dotykowe na obudowie i przyciskach, krótka instrukcja w brajlu lub jako audio</li></ul>
 <p class="small">Co robi każdy dodatek: <a href="#/access">Dostępność</a>.</p></div>
@@ -513,7 +513,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
   </div>
   <label><span class="lbl">Doświadczenie</span><select name="experience"><option>Pierwszy projekt elektroniczny</option><option>Umiem lutować i wgrywać płytki</option><option>Doświadczony maker</option></select></label>
   <label><span class="lbl">Coś jeszcze, o czym powinniśmy wiedzieć?</span><textarea name="notes" rows="3"></textarea></label>
-  <label class="check"><input type="checkbox" name="consent" required> Zgadzam się, aby centralny organ przetwarzał te dane w celu dostarczenia mi węzła i dodatków, zmiany lub anulowania mojej dostawy i organizacji wspólnego zakupu.</label>
+  <label class="check"><input type="checkbox" name="consent" required> Zgadzam się, aby sztab kryzysowy przetwarzał te dane w celu dostarczenia mi węzła i dodatków, zmiany lub anulowania mojej dostawy i organizacji wspólnego zakupu.</label>
   <button class="btn primary" type="submit">Wyślij rejestrację</button>
   <div class="form-msg" aria-live="polite"></div>
 </form>
@@ -522,7 +522,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
     faq: `
 <p class="eyebrow">pytania i odpowiedzi</p>
 <h1>Pytania i odpowiedzi: kwestie techniczne</h1>
-<p class="lede">Jak to złożyć, który pin do czego i jak dostać się do sieci. Nie znalazłeś odpowiedzi? <a href="#/faq#ask">Zapytaj centralny organ</a>; odpowiedź zostanie opublikowana we wszystkich trzech językach w kanale tylko do odczytu.</p>
+<p class="lede">Jak to złożyć, który pin do czego i jak dostać się do sieci. Nie znalazłeś odpowiedzi? <a href="#/faq#ask">Zapytaj sztab kryzysowy</a>; odpowiedź zostanie opublikowana we wszystkich trzech językach w kanale tylko do odczytu.</p>
 <div class="toc"><a href="#/faq#assembly">Montaż</a><a href="#/faq#wiring">Który pin gdzie</a><a href="#/faq#ask">Zadaj pytanie</a><a href="#/faq#channel">Kanał tylko do odczytu</a></div>
 
 <h2 id="assembly">Gdy węzeł dotrze</h2>
@@ -553,7 +553,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 <details class="qa"><summary>Skąd mam wiedzieć, że firmware jest autentyczny?</summary><div><p>Użyj strony <a href="#/firmware#verify">Firmware</a>: sprawdza hash SHA-256 i podpisy ML-DSA-65 + Ed25519 w przeglądarce, potem porównaj odcisk klucza z tym w README na GitHubie.</p></div></details>
 <details class="qa"><summary>Czy mogę sam podłączyć klawiaturę brajlowską lub opaskę haptyczną?</summary><div><p>Tak. Oba dodatki to open hardware: klawiatura używa I²C na GPIO17/18, opaska haptyczna Pro modułu szeregowego na GPIO15/16. Zob. <a href="#/access#build">Dostępność → zbuduj sam</a>.</p></div></details>
 <details class="qa"><summary>Co robi mesh podczas blackoutu?</summary><div><p>Dalej dostarcza wiadomości, gdy stacje komórkowe milkną. Zobacz <a href="#/demo">symulację blackoutu</a>.</p></div></details>
-<details class="qa"><summary>Czy mogę tu czatować z innymi użytkownikami?</summary><div><p>Nie. Na tej stronie możesz pytać tylko centralny organ. Pytania i oficjalne odpowiedzi pojawiają się w kanale tylko do odczytu; między użytkownikami nie ma odpowiedzi ani komentarzy.</p></div></details>
+<details class="qa"><summary>Czy mogę tu czatować z innymi użytkownikami?</summary><div><p>Nie. Na tej stronie możesz pytać tylko sztab kryzysowy. Pytania i oficjalne odpowiedzi pojawiają się w kanale tylko do odczytu; między użytkownikami nie ma odpowiedzi ani komentarzy.</p></div></details>
 
 <h2 id="wiring">Który pin gdzie (zestaw DIY)</h2>
 <p>ESP32-S3-DevKitC-1 do modułu SX1262 i modułu e-papieru SPI. Numery GPIO odpowiadają układowi Heltec Wireless Paper, więc wariant pozostaje znajomy. Odpowiednia definicja firmware'u jest w repo w <code>variants/diy_s3_eink/variant.h</code>.</p>
@@ -564,14 +564,14 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 {{POWER_CHAIN}}
 <p>Pinout Heltec Wireless Paper: <a href="#/hardware#heltec-pins">Sprzęt → piny</a>.</p>
 
-<h2 id="ask">Zapytaj centralny organ</h2>
+<h2 id="ask">Zapytaj sztab kryzysowy</h2>
 <div class="two">
   <div>
     <p>Napisz pytanie po angielsku, czesku lub polsku. Po wysłaniu otworzy się wstępnie wypełniony formularz na GitHubie; wyślij go tam (potrzebne darmowe konto GitHub).</p>
     <ul>
       <li>Pytanie zostanie <b>automatycznie przetłumaczone</b> na EN, CS i PL.</li>
       <li>Zostanie opublikowane w <b>kanale tylko do odczytu</b> poniżej, a oficjalna odpowiedź zostanie dodana, gdy będzie gotowa.</li>
-      <li>Odpowiada wyłącznie centralny organ. Wątek jest zablokowany, więc <b>użytkownicy nie mogą odpowiadać sobie nawzajem</b>.</li>
+      <li>Odpowiada wyłącznie sztab kryzysowy. Wątek jest zablokowany, więc <b>użytkownicy nie mogą odpowiadać sobie nawzajem</b>.</li>
       <li>Pytania są publiczne: <b>nie podawaj danych osobowych</b>. W sprawach osobistych użyj <a href="#/access">formularza rejestracyjnego</a>.</li>
     </ul>
   </div>
@@ -580,14 +580,14 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
       <label><span class="lbl">Krótki tytuł</span><input type="text" name="title" maxlength="80" placeholder="np. Ekran pusty po wgraniu"></label>
       <label><span class="lbl">Temat</span><select name="topic"><option>Montaż / połączenia</option><option>Firmware / wgrywanie</option><option>Solar / zasilanie</option><option>Sieć / podłączenie</option><option>Dodatki dostępności</option><option>Wspólny zakup</option><option>Inne</option></select></label>
       <label><span class="lbl">Twoje pytanie</span><textarea name="question" required></textarea></label>
-      <button class="btn primary" type="submit">Zapytaj centralny organ →</button>
+      <button class="btn primary" type="submit">Zapytaj sztab kryzysowy →</button>
       <div class="form-msg" id="ask-msg" aria-live="polite"></div>
     </form>
   </div>
 </div>
 
 <h2 id="channel" class="channel-head">Kanał tylko do odczytu <span class="lock">🔒 tylko do odczytu</span></h2>
-<p class="small">Pytania i oficjalne odpowiedzi, automatycznie tłumaczone. Nikt poza centralnym organem nie może tu pisać.</p>
+<p class="small">Pytania i oficjalne odpowiedzi, automatycznie tłumaczone. Nikt poza sztabem kryzysowym nie może tu pisać.</p>
 <div class="channel" id="channel"><p class="empty">…</p></div>`,
 
     security: `

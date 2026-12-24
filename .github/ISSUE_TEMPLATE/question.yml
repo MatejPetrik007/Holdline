@@ -1,4 +1,4 @@
-name: Question for the central authority
+name: Question for the crisis centre
 description: Ask a technical question. It is translated into EN / CS / PL and published with the official answer in the read-only channel on the website.
 title: "[Q] "
 labels: ["question"]
@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Only the central authority answers.** This issue is locked automatically, so users cannot reply to each other.
+        **Only the crisis centre answers.** This issue is locked automatically, so users cannot reply to each other.
         Your question is public: do not include personal data. You can write in English, Czech or Polish.
   - type: textarea
     id: question

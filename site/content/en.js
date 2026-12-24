@@ -77,9 +77,9 @@ export default {
     },
     releases: { testOnly: '<b>Only test and demo releases so far.</b> They have not been tried on hardware and are not for deployment.', board: 'Board', commit: 'Upstream commit', built: 'Built at', algs: 'Signature algs', file: 'File', size: 'Size', verify: 'Verify this release', none: 'No releases yet.' },
     ask: { tooShort: 'Please write a bit more (at least 10 characters).', opened: 'A GitHub form opened in a new tab. Submit it there; your question will be translated and appear in the channel below.' },
-    channel: { answered: 'answered', pending: 'waiting for answer', authority: 'Central authority', translatedFrom: 'translated from', empty: 'No questions published yet. Be the first to ask.' },
+    channel: { answered: 'answered', pending: 'waiting for answer', authority: 'Crisis centre', translatedFrom: 'translated from', empty: 'No questions published yet. Be the first to ask.' },
     form: {
-      sent: 'Your e-mail app opened with the registration filled in. Press send there to deliver it to the central authority.',
+      sent: 'Your e-mail app opened with the registration filled in. Press send there to deliver it to the crisis centre.',
       noInbox: '<b>The registration inbox is not configured yet.</b> Your answers are below (and copied to your clipboard if allowed). Keep them; you can send them as soon as the address is published in the channel.',
       copied: 'Copied to clipboard.',
     },
@@ -177,7 +177,7 @@ export default {
   </div>
   <div>
     <h2>How questions work here</h2>
-    <p>You can ask the <b>central authority</b> anything, in English, Czech or Polish. Each question is translated automatically into all three languages and published, together with the official answer, in a <b>read-only channel</b>.</p>
+    <p>You can ask the <b>crisis centre</b> anything, in English, Czech or Polish. Each question is translated automatically into all three languages and published, together with the official answer, in a <b>read-only channel</b>.</p>
     <p>Users cannot message each other on this site; there are no comment threads. That keeps answers authoritative and the channel free of noise. <a href="#/faq#ask">Ask a question →</a></p>
   </div>
 </div>`,
@@ -292,7 +292,7 @@ export default {
 <p class="small">Delivered nodes are already configured. These steps are only for nodes you built yourself.</p>
 <ol class="steps">
   <li><h3>Set the region</h3><p>In the Meshtastic app or CLI set LoRa region <code>EU_868</code> for Czechia and Poland (other countries: {{UP_DOCS}}).</p><pre><code>meshtastic --set lora.region EU_868</code></pre></li>
-  <li><h3>Add the network channel</h3><p>The central authority publishes the channel URL / QR code in the <a href="#/faq#channel">read-only channel</a>.</p><pre><code>meshtastic --seturl "&lt;channel URL from the read-only channel&gt;"</code></pre></li>
+  <li><h3>Add the network channel</h3><p>The crisis centre publishes the channel URL / QR code in the <a href="#/faq#channel">read-only channel</a>.</p><pre><code>meshtastic --seturl "&lt;channel URL from the read-only channel&gt;"</code></pre></li>
   <li><h3>Check you're in</h3><p>Within minutes your node list should show neighbours. No neighbours? Raise the antenna, check the region, and read the <a href="#/faq">Q&amp;A</a>.</p></li>
 </ol>
 
@@ -405,8 +405,8 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
     <li><h3>A message arrives</h3><p>The node passes it to the band. All motors give two long pulses: attention.</p></li>
     <li><h3>You start reading</h3><p>Tap the band. Letters play as Braille cells on the 2 × 3 motors, 1–4 per second as you set. Tap to pause, double-tap to repeat.</p></li>
     <li><h3>You reply</h3><p>Type on the Braille keyboard; each character is echoed as vibration. Enter sends it over the mesh.</p></li>
-    <li><h3>Alerts can't be missed</h3><p>Warnings from the central authority use a strong repeating pattern that keeps going until you hold a key to confirm.</p></li>
-    <li><h3>SOS</h3><p>Hold two keys for 3 seconds: an SOS goes to your trusted contacts and the central authority.</p></li>
+    <li><h3>Alerts can't be missed</h3><p>Warnings from the crisis centre use a strong repeating pattern that keeps going until you hold a key to confirm.</p></li>
+    <li><h3>SOS</h3><p>Hold two keys for 3 seconds: an SOS goes to your trusted contacts and the crisis centre.</p></li>
   </ol>
 </div>
 
@@ -436,9 +436,9 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
   <div>
     <h3>What you see in sign language</h3>
     <ul>
-      <li><b>Central-authority alerts</b> (flood, evacuation, shelter, drinking water, power outage, all clear…): pre-recorded videos made by Deaf native signers together with Deaf organisations. Each alert carries a template code; place and time are added as text and fingerspelling.</li>
+      <li><b>Crisis centre alerts</b> (flood, evacuation, shelter, drinking water, power outage, all clear…): pre-recorded videos made by Deaf native signers together with Deaf organisations. Each alert carries a template code; place and time are added as text and fingerspelling.</li>
       <li><b>Other messages</b> are shown as large, readable text. Machine translation of free text into sign language isn't reliable enough yet to use for alerts.</li>
-      <li>The central authority updates the video library through a <a href="#/firmware#verify">signed release</a>, just like the firmware.</li>
+      <li>The crisis centre updates the video library through a <a href="#/firmware#verify">signed release</a>, just like the firmware.</li>
       <li>You choose the language in the <a href="#/form#adapted">registration</a>.</li>
     </ul>
   </div>
@@ -453,12 +453,12 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <div class="callout"><p><b>Prefer to build it yourself?</b> Use the <a href="#/form#build">self-build form</a>; parts kits are in the group purchase.</p></div>
 
 <h2 id="register">Registration form</h2>
-<p>Register for an adapted node with add-ons in the <a href="#/form#adapted">registration form</a>. There is one form for everything, and your data goes privately to the central authority only.</p>`,
+<p>Register for an adapted node with add-ons in the <a href="#/form#adapted">registration form</a>. There is one form for everything, and your data goes privately to the crisis centre only.</p>`,
 
     form: `
 <p class="eyebrow">registration</p>
 <h1>Registration form</h1>
-<p class="lede">Every household receives a standard node, assembled, without filling in anything. Use this one form only if you need an adapted version because of a disability, or if you want to build your own node. Your data goes privately to the central authority and is never published.</p>
+<p class="lede">Every household receives a standard node, assembled, without filling in anything. Use this one form only if you need an adapted version because of a disability, or if you want to build your own node. Your data goes privately to the crisis centre and is never published.</p>
 <div class="callout" id="adapted"><p><b>Have a disability? Ask for an adapted version.</b> In the proposed model, the state would deliver your node assembled, with the add-ons you need already connected and set up:</p>
 <ul><li>Braille keyboard</li><li>Haptic band Pro</li><li>Listening hub (speech-to-text)</li><li>Sign-language screen (messages in sign language)</li><li>Tactile markings on the case and buttons, quick guide in Braille or as audio</li></ul>
 <p class="small">What each add-on does: <a href="#/access">Accessibility</a>.</p></div>
@@ -513,7 +513,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
   </div>
   <label><span class="lbl">Experience</span><select name="experience"><option>First electronics project</option><option>I can solder and flash boards</option><option>Experienced maker</option></select></label>
   <label><span class="lbl">Anything else we should know?</span><textarea name="notes" rows="3"></textarea></label>
-  <label class="check"><input type="checkbox" name="consent" required> I agree that the central authority processes this data to supply my node and add-ons, adjust or cancel my delivery and organise the group purchase.</label>
+  <label class="check"><input type="checkbox" name="consent" required> I agree that the crisis centre processes this data to supply my node and add-ons, adjust or cancel my delivery and organise the group purchase.</label>
   <button class="btn primary" type="submit">Send registration</button>
   <div class="form-msg" aria-live="polite"></div>
 </form>
@@ -522,7 +522,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
     faq: `
 <p class="eyebrow">questions &amp; answers</p>
 <h1>Q&amp;A: technical questions</h1>
-<p class="lede">How to put it together, which pin is for what, and how to get on the network. Can't find your answer? <a href="#/faq#ask">Ask the central authority</a>; the answer is published in all three languages in the read-only channel.</p>
+<p class="lede">How to put it together, which pin is for what, and how to get on the network. Can't find your answer? <a href="#/faq#ask">Ask the crisis centre</a>; the answer is published in all three languages in the read-only channel.</p>
 <div class="toc"><a href="#/faq#assembly">Assembly</a><a href="#/faq#wiring">Which pin goes where</a><a href="#/faq#ask">Ask a question</a><a href="#/faq#channel">Read-only channel</a></div>
 
 <h2 id="assembly">When your node arrives</h2>
@@ -553,7 +553,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <details class="qa"><summary>How do I know the firmware is genuine?</summary><div><p>Use the <a href="#/firmware#verify">Firmware page</a>: it checks the SHA-256 hash and the ML-DSA-65 + Ed25519 signatures in your browser, then compare the key fingerprint with the one in the GitHub README.</p></div></details>
 <details class="qa"><summary>Can I connect a Braille keyboard or a haptic band myself?</summary><div><p>Yes. Both add-ons are open hardware: the keyboard uses I²C on GPIO17/18, the haptic band Pro uses the serial module on GPIO15/16. See <a href="#/access#build">Accessibility → build it yourself</a>.</p></div></details>
 <details class="qa"><summary>What does the mesh do in a blackout?</summary><div><p>It keeps delivering messages when cell towers go silent. See it in the <a href="#/demo">blackout demo</a>.</p></div></details>
-<details class="qa"><summary>Can I chat with other users here?</summary><div><p>No. On this site you can only ask the central authority. Questions and official answers appear in the read-only channel; there are no replies or comments between users.</p></div></details>
+<details class="qa"><summary>Can I chat with other users here?</summary><div><p>No. On this site you can only ask the crisis centre. Questions and official answers appear in the read-only channel; there are no replies or comments between users.</p></div></details>
 
 <h2 id="wiring">Which pin goes where (DIY build)</h2>
 <p>ESP32-S3-DevKitC-1 to SX1262 module and SPI e-paper module. GPIO numbers match the Heltec Wireless Paper layout, so the variant stays familiar. The matching firmware definition is in <code>variants/diy_s3_eink/variant.h</code> in the repo.</p>
@@ -564,14 +564,14 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 {{POWER_CHAIN}}
 <p>Heltec Wireless Paper pinout: <a href="#/hardware#heltec-pins">Hardware → pins</a>.</p>
 
-<h2 id="ask">Ask the central authority</h2>
+<h2 id="ask">Ask the crisis centre</h2>
 <div class="two">
   <div>
     <p>Write your question in English, Czech or Polish. When you submit, a pre-filled GitHub form opens; send it there (free GitHub account needed).</p>
     <ul>
       <li>Your question is <b>translated automatically</b> into EN, CS and PL.</li>
       <li>It is posted to the <b>read-only channel</b> below, and the official answer is added when it's ready.</li>
-      <li>Only the central authority answers. The thread is locked, so <b>users cannot reply to each other</b>.</li>
+      <li>Only the crisis centre answers. The thread is locked, so <b>users cannot reply to each other</b>.</li>
       <li>Questions are public: <b>don't include personal data</b>. For personal matters use the <a href="#/access">registration form</a>.</li>
     </ul>
   </div>
@@ -580,14 +580,14 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
       <label><span class="lbl">Short title</span><input type="text" name="title" maxlength="80" placeholder="e.g. Display stays blank after flashing"></label>
       <label><span class="lbl">Topic</span><select name="topic"><option>Assembly / wiring</option><option>Firmware / flashing</option><option>Solar / power</option><option>Network / connecting</option><option>Accessibility add-ons</option><option>Group purchase</option><option>Other</option></select></label>
       <label><span class="lbl">Your question</span><textarea name="question" required></textarea></label>
-      <button class="btn primary" type="submit">Ask the central authority →</button>
+      <button class="btn primary" type="submit">Ask the crisis centre →</button>
       <div class="form-msg" id="ask-msg" aria-live="polite"></div>
     </form>
   </div>
 </div>
 
 <h2 id="channel" class="channel-head">Read-only channel <span class="lock">🔒 read-only</span></h2>
-<p class="small">Questions and official answers, automatically translated. Nobody can post here except the central authority.</p>
+<p class="small">Questions and official answers, automatically translated. Nobody can post here except the crisis centre.</p>
 <div class="channel" id="channel"><p class="empty">…</p></div>`,
 
     security: `

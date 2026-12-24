@@ -1,5 +1,5 @@
 name: Question channel
-# Central-authority Q&A: lock each question so users cannot talk to each other,
+# Crisis centre Q&A: lock each question so users cannot talk to each other,
 # translate it into EN / CS / PL and publish it to the read-only channel
 # (site/channel.json). A comment by a maintainer is the official answer.
 on:
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Lock conversation (only the central authority can reply)
+      - name: Lock conversation (only the crisis centre can reply)
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh issue lock ${{ github.event.issue.number }} --repo ${{ github.repository }} --reason resolved || true
       - uses: actions/setup-node@v4
