@@ -92,7 +92,7 @@ export default {
 
 <h2>Who is behind Holdline</h2>
 <div class="founder">
-  <img src="founder.jpg" alt="Matej Petrík" width="480" height="600" loading="lazy">
+  <img src="/founder.jpg" alt="Matej Petrík" width="480" height="600" loading="lazy">
   <div>
     <p><b>Matej Petrík</b>, Founder</p>
     <p>He studies political science and international relations at the Faculty of Social Sciences, Charles University, and security policy at CEVRO in Prague. At the Office of the Government of the Czech Republic, he worked on the security agenda for the Minister for European Affairs. He also has a technical background, including a Czech §&nbsp;6 electrotechnical qualification.</p>

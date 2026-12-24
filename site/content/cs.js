@@ -92,7 +92,7 @@ export default {
 
 <h2>Kdo za Holdline stojí</h2>
 <div class="founder">
-  <img src="founder.jpg" alt="Matej Petrík" width="480" height="600" loading="lazy">
+  <img src="/founder.jpg" alt="Matej Petrík" width="480" height="600" loading="lazy">
   <div>
     <p><b>Matej Petrík</b>, Founder</p>
     <p>Studuje politologii a mezinárodní vztahy na FSV UK a bezpečnostní politiku na CEVRO v Praze. Na Úřadu vlády ČR pracoval na bezpečnostní agendě u ministra pro evropské záležitosti. Má i technické zázemí včetně elektrotechnické kvalifikace podle § 6.</p>
