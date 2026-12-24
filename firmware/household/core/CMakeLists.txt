@@ -49,6 +49,7 @@ enable_testing()
 set(VECTORS "${REPO_ROOT}/firmware/protocol/test-vectors/vectors.txt")
 add_executable(test_core test/test_core.cpp)
 target_link_libraries(test_core holdline_core Threads::Threads)
+target_include_directories(test_core PRIVATE ${CRYPTO}) # the tests sign messages of their own with the throwaway keys
 add_test(NAME core COMMAND test_core ${VECTORS} ${REPO_ROOT})
 # A unit on stdin/stdout, for testing authority tooling without hardware (test/hl_unit_sim.cpp).
 add_executable(hl_unit_sim test/hl_unit_sim.cpp)

@@ -7,6 +7,7 @@
 // JavaScript reference codec generates: two independent implementations, same bytes.
 #include "test_util.h"
 #include "../hl_local.h"
+#include <Ed25519.h>
 
 using namespace hl;
 
@@ -596,6 +597,386 @@ static void testRevocationAndTime()
     CHECK(g.unit->now() >= before + 1000);
 }
 
+// ------------------------------------------------------------------ attacks found by the security review
+// An alert of our own making, signed with an operational key of the test vectors, as one radio packet.
+static std::vector<uint8_t> signedAlert(const std::string &centre, uint32_t msg_id, uint32_t issued_at, uint32_t expires_at, const std::string &text)
+{
+    const std::string k = "operational." + centre;
+    std::vector<uint8_t> body = {0x08, kWarning, 0x15, 0, 0, 0, 0, 0x1d, 0, 0, 0, 0, 0x2a, 2, 'c', 's', 0x32, (uint8_t)(text.size() + 6), 0x0a, 2, 'c', 's', 0x12, (uint8_t)text.size()};
+    wr32(body.data() + 3, issued_at);
+    wr32(body.data() + 8, expires_at);
+    body.insert(body.end(), text.begin(), text.end());
+    Header h;
+    h.type = kAlert;
+    h.msg_id = msg_id;
+    h.key_id = (uint16_t)V.num(k + ".key_id");
+    h.epoch = V.num(k + ".epoch");
+    std::vector<uint8_t> tbs(20);
+    memcpy(tbs.data(), "HLv1-msg", 8);
+    tbs[8] = h.version;
+    tbs[9] = h.type;
+    wr32(tbs.data() + 10, h.msg_id);
+    wr16(tbs.data() + 14, h.key_id);
+    wr32(tbs.data() + 16, h.epoch);
+    tbs.insert(tbs.end(), body.begin(), body.end());
+    uint8_t sig[64];
+    Ed25519::sign(sig, V.bytes(k + ".secret").data(), V.bytes(k + ".public").data(), tbs.data(), tbs.size());
+    std::vector<uint8_t> pkt(kHeaderLen);
+    writeHeader(h, pkt.data());
+    pkt.insert(pkt.end(), body.begin(), body.end());
+    pkt.insert(pkt.end(), sig, sig + 64);
+    return pkt;
+}
+
+static void testClockAndStolenKeys()
+{
+    // A key that may not alert this region cannot move the clock either.
+    Fixture f;
+    f.provision(false); // no RTC: the clock comes from signed messages alone
+    uint32_t t = f.unit->now();
+    auto foreign = V.bytes("negative.alert_out_of_scope.sealed");
+    CHECK(f.unit->onSealed(B(foreign)) == Result::OutOfScope);
+    CHECK_EQ(f.unit->now(), t);
+
+    // A stolen key of this region dates its alert as late as the key is valid. Every genuine alert
+    // then looks expired ...
+    const uint32_t valid_to = V.num("keys.pl.fields.keys.0.valid_to");
+    auto evil = signedAlert("cieszyn", 0x666, valid_to - 10, valid_to + 86400, "x");
+    CHECK(f.unit->onPacket(B(evil)) == Result::Ok);
+    CHECK(f.unit->now() >= valid_to - 10);
+    CHECK(f.feed("alerts.tesin") == Result::Expired);
+    // ... also after a restart ...
+    f.unit->tick();
+    f.boot();
+    CHECK(f.unit->now() >= valid_to - 10);
+    CHECK(f.feed("alerts.tesin") == Result::Expired);
+    // ... until the bulletin that revokes the key arrives: the clock falls back to the root's time, and
+    // the same alert, repeated by the crisis centre, is shown.
+    CHECK(f.feed("keys.pl_next") == Result::Ok);
+    CHECK_EQ(f.unit->now(), V.num("keys.pl_next.fields.issued_at"));
+    CHECK_EQ(f.unit->alertCount(), 0);
+    CHECK(f.feed("alerts.tesin") == Result::Ok);
+    CHECK(f.shownText() == V.str("alerts.tesin.fields.texts.0.text"));
+    // The corrected clock survives a restart.
+    f.unit->tick();
+    f.boot();
+    CHECK(f.unit->now() < V.num("now") + 3600);
+
+    // Without a revocation nothing changes: the newest authentic time counts, and it is kept.
+    Fixture g;
+    g.provision(false);
+    CHECK(g.feed("alerts.tesin") == Result::Ok);
+    CHECK(g.feed("keys.pl_next") == Result::Ok);
+    CHECK(g.unit->now() >= V.num("keys.pl_next.fields.issued_at"));
+    // The flash of an earlier version, with one time for all, is still read, and that version can read ours.
+    g.unit->tick();
+    const uint32_t kept = g.unit->now();
+    CHECK_EQ(g.storage.files["state"].size(), 233);
+    CHECK_EQ(rd32(g.storage.files["state"].data() + 1), kept);
+    g.storage.files.erase("time");
+    g.boot();
+    CHECK_EQ(g.unit->now(), kept);
+
+    // A key that is replaced in the ordinary way takes no time from the unit, as long as it has heard another
+    // key that is still listed: five days have passed, and they stay passed.
+    Fixture h;
+    h.provision(false);
+    CHECK(h.feed("alerts.tesin") == Result::Ok);   // key 0x0101
+    CHECK(h.feed("alerts.pl_only") == Result::Ok); // key 0x0201, missing from the next bulletin
+    h.platform.uptime += 5 * 86400;
+    h.unit->tick();
+    const uint32_t later = V.num("alerts.tesin.fields.issued_at") + 5 * 86400;
+    CHECK(h.feed("keys.pl_next") == Result::Ok);
+    CHECK(h.unit->now() >= later && h.unit->now() <= later + 60);
+    h.unit->tick();
+    h.boot();
+    CHECK(h.unit->now() >= later && h.unit->now() <= later + 60);
+}
+
+static void testBulletinUnderAttack()
+{
+    const std::string k = "keys.pl_next";
+    const size_t parts = V.num(k + ".packets.#");
+    auto part = [&](size_t i) { return V.bytes(k + ".packets." + std::to_string(i)); };
+    // Forged packets with other msg_ids between the authentic ones: the bulletin in progress stays.
+    // Two for every authentic packet change nothing; four, which is more than fits on the air, only delay it.
+    for (uint32_t forged : {1u, 2u, 4u}) {
+        Fixture f;
+        f.provision();
+        Result r = Result::Internal;
+        int broadcasts = 0;
+        for (; broadcasts < 10 && r != Result::Ok; broadcasts++)
+            for (size_t i = 0; i < parts && r != Result::Ok; i++) {
+                auto p = part(i), fake = p;
+                r = f.unit->onPacket(B(p));
+                for (uint32_t other = 1; other <= forged && r != Result::Ok; other++) {
+                    wr32(fake.data() + 2, 0x70000000u + (uint32_t)(broadcasts * parts + i) * 8 + other);
+                    CHECK(f.unit->onPacket(B(fake)) == Result::Incomplete);
+                }
+            }
+        CHECK(r == Result::Ok);
+        CHECK(forged > 2 || broadcasts == 1);
+        CHECK_EQ(f.unit->trust().serial(2), 6);
+    }
+    // Copies with a flipped bit arrive before the authentic parts, for several parts at once.
+    {
+        Fixture f;
+        f.provision();
+        Result r = Result::Internal;
+        for (size_t i = 0; i < parts; i++) {
+            auto p = part(i), fake = p;
+            if (i == 0 || i == 5 || i == 11 || i + 1 == parts) {
+                fake[kHeaderLen + 20] ^= 4;
+                r = f.unit->onPacket(B(fake));
+                CHECK(r == Result::Incomplete || r == Result::BadSignature);
+            }
+            r = f.unit->onPacket(B(p));
+        }
+        CHECK(r == Result::Ok);
+        CHECK_EQ(f.unit->trust().serial(2), 6);
+    }
+    // The other way round: every part was heard before the flipped copies.
+    {
+        Fixture f;
+        f.provision();
+        auto last = part(parts - 1), fake = part(3);
+        for (size_t i = 0; i + 1 < parts; i++)
+            CHECK(f.unit->onPacket(B(part(i))) == Result::Incomplete);
+        fake[kHeaderLen] ^= 1;
+        CHECK(f.unit->onPacket(B(fake)) == Result::Incomplete);
+        CHECK(f.unit->onPacket(B(last)) == Result::Ok);
+    }
+    // One flipped part and the authentic one lost: the next broadcast, an hour later, repairs it.
+    {
+        Fixture f;
+        f.provision();
+        for (size_t i = 0; i < parts; i++) {
+            auto p = part(i);
+            if (i == 7)
+                p[kHeaderLen + 1] ^= 1;
+            CHECK(f.unit->onPacket(B(p)) == (i + 1 < parts ? Result::Incomplete : Result::BadSignature));
+        }
+        f.platform.uptime += 3600;
+        f.unit->tick();
+        CHECK(f.unit->onPacket(B(part(7))) == Result::Ok);
+    }
+    // Parts missed in one broadcast are filled in by the next.
+    {
+        Fixture f;
+        f.provision();
+        for (size_t i = 0; i < parts; i += 2)
+            f.unit->onPacket(B(part(i)));
+        f.platform.uptime += 6 * 3600;
+        f.unit->tick();
+        Result r = Result::Internal;
+        for (size_t i = 1; i < parts; i += 2)
+            r = f.unit->onPacket(B(part(i)));
+        CHECK(r == Result::Ok);
+    }
+    // Complete forgeries do not occupy the space for bulletins.
+    {
+        Fixture f;
+        f.provision();
+        for (uint32_t other = 1; other <= Reassembler::kKeySlots; other++)
+            for (size_t i = 0; i < parts; i++) {
+                auto fake = part(i);
+                wr32(fake.data() + 2, 0x70000000u + other);
+                fake[kHeaderLen] ^= 1;
+                f.unit->onPacket(B(fake));
+            }
+        CHECK(f.feed(k) == Result::Ok);
+    }
+    // The memory for bulletins is bounded, however many versions of a part somebody sends ...
+    {
+        Reassembler r;
+        Header h;
+        h.type = kKeys;
+        h.parts = kMaxPartsRoot;
+        uint8_t chunk[kMaxChunk] = {0};
+        int slot;
+        for (h.msg_id = 1; h.msg_id <= Reassembler::kKeySlots; h.msg_id++)
+            for (h.part = 0; h.part < h.parts; h.part++)
+                for (chunk[0] = 0; chunk[0] < 5; chunk[0]++)
+                    r.add(h, Bytes(chunk, sizeof(chunk)), 1, slot);
+        CHECK_EQ(r.active(), Reassembler::kKeySlots);
+        CHECK_EQ(r.chunksHeld(true), 2 * Reassembler::kKeyChunks);
+        CHECK_EQ(r.chunksHeld(false), 0);
+    }
+    // ... and with none left for second copies, the newest copy of a part still counts.
+    {
+        Fixture f;
+        f.provision();
+        std::vector<uint8_t> big(kHeaderLen + kMaxChunk, 0x55);
+        Header h;
+        h.type = kKeys;
+        h.key_id = 2;
+        h.epoch = 99;
+        h.parts = kMaxPartsRoot;
+        for (h.msg_id = 1; h.msg_id < Reassembler::kKeySlots; h.msg_id++)
+            for (h.part = 0; h.part + 1 < h.parts; h.part++) {
+                writeHeader(h, big.data());
+                CHECK(f.unit->onPacket(B(big)) == Result::Incomplete);
+            }
+        Result r = Result::Internal;
+        for (size_t i = 0; i < parts; i++) {
+            auto p = part(i), fake = p;
+            fake[kHeaderLen + 9] ^= 2;
+            CHECK(f.unit->onPacket(B(fake)) != Result::Ok);
+            r = f.unit->onPacket(B(p));
+        }
+        CHECK(r == Result::Ok);
+        CHECK_EQ(f.unit->trust().serial(2), 6);
+    }
+    // A short alert takes three flipped copies of each part before the authentic one.
+    {
+        Fixture f;
+        f.provision();
+        Result r = Result::Internal;
+        for (size_t i = 0; i < 2; i++) {
+            auto p = V.bytes("alerts.pl_cs.packets." + std::to_string(i));
+            for (uint8_t bit = 1; bit <= 4; bit <<= 1) {
+                auto fake = p;
+                fake[kHeaderLen + 30] ^= bit;
+                CHECK(f.unit->onPacket(B(fake)) != Result::Ok);
+            }
+            r = f.unit->onPacket(B(p));
+        }
+        CHECK(r == Result::Ok);
+        CHECK(f.shownText() == V.str("alerts.pl_cs.fields.texts.1.text"));
+    }
+}
+
+static void testVerifiedRelay()
+{
+    const uint32_t bc = 0xffffffffu, from = 0x43430001u;
+    Fixture f;
+    f.provision();
+    f.platform.uptime = 10000;
+    auto old = V.bytes("alerts.all_langs.packets.0"), p0 = V.bytes("alerts.pl_cs.packets.0"), p1 = V.bytes("alerts.pl_cs.packets.1");
+    int passed = 0;
+    for (int i = 0; i < 100; i++) // somebody repeats a recorded packet
+        passed += f.unit->mayRelay(B(old), from, bc, true, false);
+    CHECK_EQ(passed, 40);
+    // The first part of a new alert cannot be verified yet, so it has to wait.
+    CHECK(f.unit->onPacket(B(p0)) == Result::Incomplete);
+    CHECK(!f.unit->mayRelay(B(p0), from, bc, true, false));
+    // With the second part the alert verifies, and both parts may go, a few times each.
+    CHECK(f.unit->onPacket(B(p1)) == Result::Ok);
+    for (int i = 0; i < VerifiedRelay::kRelaysPerPart; i++) {
+        CHECK(f.unit->mayRelay(B(p1), from, bc, true, true)); // also when the air time is nearly used up
+        CHECK(f.unit->mayRelay(B(p0), from, bc, true, true));
+    }
+    CHECK(!f.unit->mayRelay(B(p1), from, bc, true, true));
+    // A forged part that borrows the msg_id of the verified alert gets nothing out of it.
+    Fixture g;
+    g.provision();
+    g.platform.uptime = 10000;
+    CHECK(g.feed("alerts.pl_cs") == Result::Ok);
+    auto fake = p1;
+    fake[kHeaderLen + 2] ^= 1;
+    CHECK(!g.unit->mayRelay(B(fake), from, bc, true, true));
+    CHECK(g.unit->mayRelay(B(p1), from, bc, true, true));
+    // Whoever holds a stolen key can sign as many alerts as he likes. They verify, but they do not get the
+    // whole air time either.
+    {
+        Fixture s;
+        s.provision();
+        s.platform.uptime = 10000;
+        int relayed = 0;
+        for (uint32_t i = 0; i < 60; i++) {
+            auto evil = signedAlert("cieszyn", 0x9000 + i, V.num("now") + i, V.num("now") + 3600, "x");
+            CHECK(s.unit->onPacket(B(evil)) == Result::Ok);
+            relayed += s.unit->mayRelay(B(evil), from, bc, true, true);
+        }
+        CHECK_EQ(relayed, 24);
+        s.platform.uptime += 600;
+        auto next = signedAlert("cieszyn", 0x9999, V.num("now") + 99, V.num("now") + 3600, "y");
+        CHECK(s.unit->onPacket(B(next)) == Result::Ok);
+        CHECK(s.unit->mayRelay(B(next), from, bc, true, true)); // ten minutes later there is room again
+    }
+    // Unverified packets stop when the air time runs short, and start again when it does not.
+    CHECK(!g.unit->mayRelay(B(old), from, bc, true, true));
+    CHECK(g.unit->mayRelay(B(old), from, bc, true, false));
+    // A flood of key bulletins or FAQ entries leaves the budget for alerts alone.
+    auto keys = V.bytes("keys.pl_next.packets.3"), faq = V.bytes("faq.packets.0");
+    for (int i = 0; i < 100; i++) {
+        g.unit->shouldRelay(B(keys), from, bc, true);
+        g.unit->shouldRelay(B(faq), from, bc, true);
+    }
+    CHECK(!g.unit->shouldRelay(B(keys), from, bc, true));
+    CHECK(!g.unit->shouldRelay(B(faq), from, bc, true));
+    CHECK(g.unit->shouldRelay(B(old), from, bc, true));
+    // Nothing that may not be relayed at all gets through on this way.
+    auto q = V.bytes("question.packet");
+    CHECK(!g.unit->mayRelay(B(q), from, 0x12345678u, false, false));
+    CHECK(g.unit->mayRelay(B(q), from, 0x43430001u, false, false));
+    CHECK(!g.unit->mayRelay(B(q), from, 0x43430001u, false, true));
+}
+
+static void testStorageTampering()
+{
+    // The alert on screen is verified again every time it is read from flash.
+    Fixture f;
+    f.provision();
+    CHECK(f.feed("alerts.pl_only") == Result::Ok);
+    CHECK(f.feed("alerts.tesin") == Result::Ok);
+    auto files = f.storage.files;
+    f.storage.files["alert1"][60] ^= 1;
+    CHECK(f.shownText() == V.str("alerts.pl_only.fields.texts.0.text")); // the older one, which is intact
+    f.storage.files["alert1"] = files["alert0"]; // authentic, but not the alert that belongs there
+    CHECK(f.shownText() == V.str("alerts.pl_only.fields.texts.0.text"));
+    f.storage.files["alert0"][60] ^= 1;
+    CHECK(f.shownText() == "");
+    f.storage.files = files;
+    CHECK(f.shownText() == V.str("alerts.tesin.fields.texts.0.text"));
+
+    // The question counter is the nonce counter. When it is lost, the unit must not count from 1 again.
+    for (int damage = 0; damage < 3; damage++) {
+        Fixture g;
+        g.provision();
+        uint32_t first = 0, again = 0, wait = 0;
+        CHECK(g.unit->ask(Str{"a", 1}, 0, 0, first, wait) == Result::Ok);
+        CHECK_EQ(first, 1);
+        if (damage == 0)
+            g.storage.files.erase("state");
+        else if (damage == 1)
+            g.storage.files["state"].resize(20);
+        else
+            wr32(g.storage.files["state"].data() + 5, 0);
+        g.boot();
+        g.platform.rtc += 700;
+        CHECK(g.unit->ask(Str{"b", 1}, 0, 0, again, wait) == Result::Ok);
+        CHECK(again >= 0x01000000u && again < 0x80000000u);
+        g.boot(); // from here on it is counted and stored as usual
+        g.platform.rtc += 700;
+        uint32_t third = 0;
+        CHECK(g.unit->ask(Str{"c", 1}, 0, 0, third, wait) == Result::Ok);
+        CHECK_EQ(third, again + 16);
+    }
+}
+
+static void testIssuedNote()
+{
+    auto note = [](const char *lang, uint32_t t) {
+        char b[48];
+        size_t n = issuedNote(lang, t, b, sizeof(b));
+        CHECK_EQ(n, strlen(b));
+        return std::string(b);
+    };
+    CHECK_MSG(note("cs", 1798131420) == "Vydáno 24.12.2026 17:57", note("cs", 1798131420));
+    CHECK_MSG(note("pl", 1782907200) == "Wydano 1.7.2026 14:00", note("pl", 1782907200)); // summer time
+    CHECK_MSG(note("en", 1774745999) == "Issued 29.3.2026 1:59", note("en", 1774745999)); // the last second of winter time
+    CHECK_MSG(note("en", 1774746000) == "Issued 29.3.2026 3:00", note("en", 1774746000));
+    CHECK_MSG(note("en", 1792889999) == "Issued 25.10.2026 2:59", note("en", 1792889999)); // the last second of summer time
+    CHECK_MSG(note("en", 1792890000) == "Issued 25.10.2026 2:00", note("en", 1792890000));
+    CHECK_MSG(note("en", 1798759800) == "Issued 1.1.2027 0:30", note("en", 1798759800));   // another year in local time
+    CHECK_MSG(note("en", 1835391600) == "Issued 29.2.2028 0:00", note("en", 1835391600));  // leap day
+    char small[8];
+    CHECK_EQ(issuedNote("cs", 1798131420, small, sizeof(small)), 7);
+    CHECK(lineSafe('\n') == ' ' && lineSafe('\r') == ' ' && lineSafe('\0') == ' ' && lineSafe(0x7f) == ' ');
+    CHECK(lineSafe('a') == 'a' && lineSafe((char)0xc4) == (char)0xc4); // UTF-8 stays as it is
+}
+
 static void testRelayPolicy()
 {
     Fixture f;
@@ -967,6 +1348,11 @@ int main(int argc, char **argv)
     RUN(testForgedParts);
     RUN(testFaqAndQuestions);
     RUN(testRevocationAndTime);
+    RUN(testClockAndStolenKeys);
+    RUN(testBulletinUnderAttack);
+    RUN(testVerifiedRelay);
+    RUN(testStorageTampering);
+    RUN(testIssuedNote);
     RUN(testRelayPolicy);
     RUN(testManifest);
     RUN(testStackUse);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "hl_relay.h"
+#include "hl_sha256.h"
 
 namespace hl
 {
@@ -32,6 +33,47 @@ bool DupeCounter::heard(uint32_t from, uint32_t packet_id, uint8_t threshold)
     e.id = packet_id;
     e.count = 1;
     return threshold <= 1;
+}
+
+static void digest8(Bytes b, uint8_t out[8])
+{
+    uint8_t d[32];
+    sha256(b, d);
+    memcpy(out, d, 8);
+}
+
+void VerifiedRelay::add(const Header &h, Bytes message)
+{
+    if (h.parts == 0 || h.parts > kMaxParts || message.size <= (size_t)(h.parts - 1) * kMaxChunk)
+        return;
+    Entry &e = entries_[next_];
+    next_ = (next_ + 1) % kMessages;
+    e.h = h;
+    for (uint8_t i = 0; i < h.parts; i++) {
+        size_t off = (size_t)i * kMaxChunk, n = message.size - off < kMaxChunk ? message.size - off : kMaxChunk;
+        digest8(message.sub(off, n), e.digest[i]);
+        e.left[i] = kRelaysPerPart;
+    }
+}
+
+bool VerifiedRelay::take(Bytes payload, uint32_t now_s)
+{
+    Header h;
+    if (!parseHeader(payload, h) || h.part >= h.parts || h.part >= kMaxParts)
+        return false;
+    for (Entry &e : entries_) {
+        if (e.h.type != h.type || e.h.msg_id != h.msg_id || e.h.key_id != h.key_id || e.h.epoch != h.epoch || e.h.parts != h.parts || !e.left[h.part])
+            continue;
+        uint8_t d[8];
+        digest8(payload.from(kHeaderLen), d);
+        if (memcmp(d, e.digest[h.part], 8) != 0)
+            continue;
+        if (!budget_.take(now_s))
+            return false;
+        e.left[h.part]--;
+        return true;
+    }
+    return false;
 }
 
 bool RelayPolicy::permitted(Bytes payload, uint32_t to, bool to_broadcast) const
@@ -95,8 +137,12 @@ RelayPolicy::Decision RelayPolicy::decide(Bytes payload, uint32_t from, uint32_t
     bool ok;
     if (payload.data[1] == kQuestion)
         ok = sourceAllows(from, now_s) && questions_.take(now_s);
+    else if (payload.data[1] == kFaq)
+        ok = faq_.take(now_s);
+    else if (payload.data[1] == kKeys)
+        ok = keys_.take(now_s);
     else
-        ok = authority_.take(now_s);
+        ok = alerts_.take(now_s);
     if (!ok) {
         dropped_rate_++;
         return Decision::Drop;

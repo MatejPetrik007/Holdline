@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "hl_unit.h"
+#include "hl_crypto.h"
 #include <new>
 #include <stdio.h>
 
@@ -23,21 +24,64 @@ Unit::Unit(Storage &storage, Platform &platform, Listener &listener)
 }
 
 // ------------------------------------------------------------------ time
+uint32_t Unit::signedTime()
+{
+    uint32_t newest = 0;
+    for (auto &m : marks_)
+        if (carried(m) > newest)
+            newest = carried(m);
+    return newest;
+}
+
 uint32_t Unit::now()
 {
-    uint32_t est = time_floor_ ? time_floor_ + (platform_.uptimeSeconds() - floor_uptime_) : 0;
-    uint32_t rtc = platform_.rtcSeconds();
+    uint32_t est = signedTime(), rtc = platform_.rtcSeconds();
     return rtc > est ? rtc : est;
 }
 
-void Unit::advanceTime(uint32_t t)
+void Unit::advanceTime(uint32_t t, const Header *signer)
 {
-    uint32_t est = time_floor_ ? time_floor_ + (platform_.uptimeSeconds() - floor_uptime_) : 0;
-    if (t > est) {
-        time_floor_ = t;
-        floor_uptime_ = platform_.uptimeSeconds();
-        state_dirty_ = true;
+    TimeMark *m = &marks_[0];
+    if (signer) { // the entry of this key, else the one with the oldest time
+        m = &marks_[1];
+        for (size_t i = 1; i < kTimeMarks; i++) {
+            TimeMark &k = marks_[i];
+            if (k.time && k.key_id == signer->key_id && k.epoch == signer->epoch) {
+                m = &k;
+                break;
+            }
+            if (carried(k) < carried(*m))
+                m = &k;
+        }
     }
+    if (t <= carried(*m))
+        return;
+    m->time = t;
+    m->uptime = platform_.uptimeSeconds();
+    m->key_id = signer ? signer->key_id : 0;
+    m->epoch = signer ? signer->epoch : 0;
+    state_dirty_ = true;
+}
+
+// A stolen key can date its messages as late as the key is valid, and every alert issued before that
+// would then count as expired. When the key is no longer listed, the time it has set goes with it.
+void Unit::dropTimeOfRevokedKeys()
+{
+    const uint32_t before = signedTime();
+    const KeyEntry *c[1];
+    for (size_t i = 1; i < kTimeMarks; i++)
+        if (marks_[i].time && trust_.findKeys(marks_[i].key_id, marks_[i].epoch, c, 1) == 0) {
+            marks_[i] = TimeMark();
+            state_dirty_ = true;
+        }
+    if (signedTime() == before)
+        return;
+    // The clock went back. Alerts it had refused as expired get another chance when they are repeated,
+    // and questions asked meanwhile count as asked just now.
+    for (auto &s : seen_)
+        if (s.expired)
+            s = Seen();
+    limiter_.restore(limiter_.history(), now());
 }
 
 // ------------------------------------------------------------------ persistence
@@ -72,11 +116,19 @@ void Unit::loadConfig()
 
 bool Unit::saveState()
 {
+    // Persist the current estimates, so that the clock does not fall back across a reboot. The file
+    // "state" is the one of earlier versions, with one time for all; "time" says whose it is.
+    uint8_t t[1 + kTimeMarks * 10];
+    t[0] = kFmt;
+    for (size_t i = 0; i < kTimeMarks; i++) {
+        wr16(t + 1 + i * 10, marks_[i].key_id);
+        wr32(t + 3 + i * 10, marks_[i].epoch);
+        wr32(t + 7 + i * 10, carried(marks_[i]));
+    }
+    const bool time_saved = storage_.write("time", Bytes(t, sizeof(t)));
     uint8_t b[1 + 4 + 4 + 16 * 6 + QuestionLimiter::kHistory * 4];
     b[0] = kFmt;
-    // Persist the current estimate, so that the clock does not fall back across a reboot.
-    uint32_t est = time_floor_ ? time_floor_ + (platform_.uptimeSeconds() - floor_uptime_) : 0;
-    wr32(b + 1, est);
+    wr32(b + 1, signedTime());
     wr32(b + 5, reserved_question_id_);
     uint8_t *p = b + 9;
     for (auto &c : cancelled_) {
@@ -88,21 +140,27 @@ bool Unit::saveState()
         wr32(p, limiter_.history()[i]);
     if (!storage_.write("state", Bytes(b, sizeof(b))))
         return false;
-    state_dirty_ = false;
+    state_dirty_ = !time_saved;
     return true;
 }
 
-void Unit::loadState()
+bool Unit::loadState()
 {
-    uint8_t b[1 + 4 + 4 + 16 * 6 + QuestionLimiter::kHistory * 4];
     size_t n = 0;
+    uint8_t t[1 + kTimeMarks * 10];
+    const bool have_time = storage_.read("time", t, sizeof(t), n) && n == sizeof(t) && t[0] == kFmt;
+    for (size_t i = 0; have_time && i < kTimeMarks; i++) {
+        marks_[i].key_id = rd16(t + 1 + i * 10);
+        marks_[i].epoch = rd32(t + 3 + i * 10);
+        marks_[i].time = rd32(t + 7 + i * 10);
+        marks_[i].uptime = platform_.uptimeSeconds();
+    }
+    uint8_t b[1 + 4 + 4 + 16 * 6 + QuestionLimiter::kHistory * 4];
     if (!storage_.read("state", b, sizeof(b), n) || n != sizeof(b) || b[0] != kFmt)
-        return;
-    time_floor_ = rd32(b + 1);
-    floor_uptime_ = platform_.uptimeSeconds();
+        return false;
+    if (!have_time) // written by an earlier version
+        advanceTime(rd32(b + 1));
     reserved_question_id_ = rd32(b + 5);
-    if (reserved_question_id_ == 0)
-        reserved_question_id_ = 1;
     const uint8_t *p = b + 9;
     for (auto &c : cancelled_) {
         c.key_id = rd16(p);
@@ -113,6 +171,7 @@ void Unit::loadState()
     for (size_t i = 0; i < QuestionLimiter::kHistory; i++, p += 4)
         times[i] = rd32(p);
     limiter_.restore(times, now());
+    return true;
 }
 
 static constexpr size_t kQuestionRec = 4 + 1 + 4 + 4 + 4 + 4 + 1 + 1 + kMaxPayload;
@@ -184,7 +243,12 @@ void Unit::begin(const RootKey *pinned, size_t n_pinned)
         if (trust_.addRoot(pinned[i]))
             pinned_ids_[n_pinned_++] = pinned[i].root_id;
     loadConfig();
-    loadState();
+    if ((!loadState() || reserved_question_id_ == 0) && cfg_.has_key) {
+        // The question counter is the AES-GCM nonce and must never repeat for this key. Its last value
+        // is lost, so go on from a random place, far above anything a unit can have counted to.
+        uint8_t r[4];
+        reserved_question_id_ = randomBytes(r, sizeof(r)) ? (rd32(r) & 0x7fffffffu) | 0x01000000u : 0; // 0: ask() refuses
+    }
     next_question_id_ = reserved_question_id_;
 
     uint8_t *big = new (std::nothrow) uint8_t[kMaxBundle];
@@ -208,6 +272,7 @@ void Unit::begin(const RootKey *pinned, size_t n_pinned)
             trust_.installKeys(h, m);
     }
     advanceTime(trust_.newestIssuedAt());
+    dropTimeOfRevokedKeys();
 
     // Stored alerts are verified again: a key revoked since then takes its alerts with it.
     for (size_t i = 0; i < kAlertSlots; i++) {
@@ -256,6 +321,15 @@ bool Unit::shouldRelay(Bytes payload, uint32_t from, uint32_t to, bool to_broadc
     return relay_.decide(payload, from, to, to_broadcast, platform_.uptimeSeconds()) == RelayPolicy::Decision::Relay;
 }
 
+bool Unit::mayRelay(Bytes payload, uint32_t from, uint32_t to, bool to_broadcast, bool air_time_short)
+{
+    if (!relay_.permitted(payload, to, to_broadcast))
+        return false;
+    if (to_broadcast && verified_.take(payload, platform_.uptimeSeconds()))
+        return true;
+    return !air_time_short && shouldRelay(payload, from, to, to_broadcast);
+}
+
 bool Unit::wasSeen(const Header &h) const
 {
     for (auto &s : seen_)
@@ -264,9 +338,9 @@ bool Unit::wasSeen(const Header &h) const
     return false;
 }
 
-void Unit::markSeen(const Header &h)
+void Unit::markSeen(const Header &h, bool expired)
 {
-    seen_[seen_next_] = Seen{h.type, h.key_id, h.msg_id};
+    seen_[seen_next_] = Seen{h.type, h.key_id, h.msg_id, expired};
     seen_next_ = (seen_next_ + 1) % (sizeof(seen_) / sizeof(seen_[0]));
 }
 
@@ -308,21 +382,23 @@ Result Unit::onPacket(Bytes payload)
     Header mh = h;
     mh.part = 0;
     Result result = Result::BadSignature;
-    size_t tries = reasm_.tries(slot);
+    size_t tries = reasm_.tries(slot), n = 0;
     for (size_t i = 0; i < tries; i++) {
-        size_t n;
         if (!reasm_.assemble(slot, i, msg_, sizeof(msg_), n))
             break;
         result = handleMessage(mh, Bytes(msg_, n), false);
         if (result != Result::BadSignature)
             break;
     }
-    // A bad signature keeps the slot: the authentic part may still arrive next to a forged one.
-    if (result != Result::BadSignature || h.type == kKeys)
+    if (result == Result::Ok && (h.type == kAlert || h.type == kCancel))
+        verified_.add(h, Bytes(msg_, n));
+    if (result == Result::BadSignature)
+        reasm_.failed(slot);
+    else
         reasm_.release(slot);
     if (h.type != kKeys && result != Result::BadSignature && result != Result::UnknownKey && result != Result::Internal &&
         result != Result::Storage)
-        markSeen(h);
+        markSeen(h, result == Result::Expired);
     return result;
 }
 
@@ -351,6 +427,7 @@ Result Unit::handleMessage(const Header &h, Bytes message, bool from_storage)
             writeSealed(name, h, message);
         }
         advanceTime(trust_.newestIssuedAt());
+        dropTimeOfRevokedKeys();
         // Revocation: drop stored alerts whose key is no longer listed.
         for (size_t i = 0; i < kAlertSlots; i++) {
             const KeyEntry *c[1];
@@ -401,9 +478,10 @@ Result Unit::handleAlert(const Header &h, Bytes body, const KeyEntry &key, Bytes
         return Result::KeyNotValid;
     if (a.expires_at - a.issued_at > kMaxAlertLifetimeS)
         return Result::Malformed;
-    advanceTime(a.issued_at); // authentic, whether or not it is for this region
+    // Only a key that may alert this region may also move this unit's clock.
     if (!scopeCovers(key, cfg_.regions, cfg_.n_regions))
         return Result::OutOfScope;
+    advanceTime(a.issued_at, &h);
     if (isCancelled(h.key_id, h.msg_id))
         return Result::Duplicate;
     for (auto &s : alerts_)
@@ -455,7 +533,9 @@ Result Unit::handleCancel(const Header &h, Bytes body, const KeyEntry &key)
         return Result::Malformed;
     if (c.issued_at < key.valid_from || c.issued_at > key.valid_to)
         return Result::KeyNotValid;
-    advanceTime(c.issued_at);
+    const bool in_scope = scopeCovers(key, cfg_.regions, cfg_.n_regions);
+    if (in_scope)
+        advanceTime(c.issued_at, &h);
     int found = -1;
     for (int i = 0; i < (int)kAlertSlots; i++)
         if (alerts_[i].used && alerts_[i].info.msg_id == c.cancels_msg_id) {
@@ -464,6 +544,8 @@ Result Unit::handleCancel(const Header &h, Bytes body, const KeyEntry &key)
                 return Result::NotAuthorized;
             found = i;
         }
+    if (!in_scope && found < 0)
+        return Result::OutOfScope; // its alerts are not shown here either
     if (!isCancelled(h.key_id, c.cancels_msg_id)) {
         cancelled_[cancelled_next_].key_id = h.key_id;
         cancelled_[cancelled_next_].msg_id = c.cancels_msg_id;
@@ -488,11 +570,13 @@ Result Unit::handleFaq(const Header &h, Bytes body, const KeyEntry &key, Bytes m
         return Result::Malformed;
     if (f.published_at < key.valid_from || f.published_at > key.valid_to)
         return Result::KeyNotValid;
-    advanceTime(f.published_at);
+    const bool in_scope = scopeCovers(key, cfg_.regions, cfg_.n_regions);
+    if (in_scope)
+        advanceTime(f.published_at, &h);
     // An FAQ entry never expires, so an old key must not be able to add entries for ever.
     if (!from_storage && now() > key.valid_to + kKeyGraceS)
         return Result::KeyNotValid;
-    if (!scopeCovers(key, cfg_.regions, cfg_.n_regions))
+    if (!in_scope)
         return Result::OutOfScope;
 
     size_t idx = n_faq_;
@@ -546,24 +630,38 @@ size_t Unit::alertCount() const
 
 bool Unit::currentAlert(AlertInfo &info, Alert &view, uint8_t *buf, size_t cap)
 {
-    int best = -1;
-    for (int i = 0; i < (int)kAlertSlots; i++)
-        if (alerts_[i].used && (best < 0 || alerts_[i].info.issued_at > alerts_[best].info.issued_at))
-            best = i;
-    if (best < 0)
-        return false;
-    char name[12];
-    alertName((size_t)best, name);
-    size_t n;
-    Header h;
-    Bytes m;
-    if (!storage_.read(name, buf, cap, n) || !unseal(Bytes(buf, n), h, m) || m.size <= kEdSigLen ||
-        !decodeAlert(Bytes(m.data, m.size - kEdSigLen), view))
-        return false;
-    info = alerts_[best].info;
-    uint32_t t = now();
-    info.expired = t != 0 && t >= info.expires_at;
-    return true;
+    // The newest first. What is about to be shown is verified again, because it comes from flash; an
+    // alert that no longer verifies is passed over.
+    bool tried[kAlertSlots] = {false};
+    for (;;) {
+        int best = -1;
+        for (int i = 0; i < (int)kAlertSlots; i++)
+            if (alerts_[i].used && !tried[i] && (best < 0 || alerts_[i].info.issued_at > alerts_[best].info.issued_at))
+                best = i;
+        if (best < 0)
+            return false;
+        tried[best] = true;
+        const AlertSlot &s = alerts_[best];
+        char name[12];
+        alertName((size_t)best, name);
+        size_t n;
+        Header h;
+        Bytes m, body;
+        if (!storage_.read(name, buf, cap, n) || !unseal(Bytes(buf, n), h, m) || h.type != kAlert || h.msg_id != s.info.msg_id ||
+            h.key_id != s.info.key_id || h.epoch != s.epoch || m.size > kMaxMessage)
+            continue;
+        const KeyEntry *cands[kMaxRoots];
+        size_t n_cands = trust_.findKeys(h.key_id, h.epoch, cands, kMaxRoots);
+        bool authentic = false;
+        for (size_t i = 0; i < n_cands && !authentic; i++)
+            authentic = verifyOperational(*cands[i], h, m, scratch_, sizeof(scratch_), body);
+        if (!authentic || !decodeAlert(body, view))
+            continue;
+        info = s.info;
+        uint32_t t = now();
+        info.expired = t != 0 && t >= info.expires_at;
+        return true;
+    }
 }
 
 bool Unit::faqAt(size_t index, Faq &view, uint8_t *buf, size_t cap)
@@ -619,6 +717,8 @@ Result Unit::ask(Str text, uint8_t category, uint8_t battery, uint32_t &question
             if (!slot || q.info.asked_at < slot->info.asked_at)
                 slot = &q;
 
+    if (reserved_question_id_ == 0)
+        return Result::Internal; // the counter was lost and there was no randomness to replace it
     // The question id is the AES-GCM nonce counter. Ids are reserved in flash in blocks
     // BEFORE use, so that no power cut, however timed, can make the unit reuse one.
     if (next_question_id_ >= reserved_question_id_) {
