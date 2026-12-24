@@ -3,7 +3,7 @@ const DISCLAIMER = `<p><b>Zastrzeżenie:</b> to nieoficjalny, społecznościowy 
 export default {
   ui: {
     brand: 'Holdline',
-    nav: { home: 'Start', demo: 'Symulacja blackoutu', hardware: 'Sprzęt', build: 'Kompilacja', solar: 'Solar', lab: 'Laboratorium', openhw: 'Open hardware', access: 'Dostępność', form: 'Formularz', faq: 'Pytania i odpowiedzi', verify: 'Weryfikacja', security: 'Bezpieczeństwo', releases: 'Wydania', about: 'O projekcie' },
+    nav: { crisis: 'Blackout i 72 godziny', home: 'Start', demo: 'Symulacja blackoutu', hardware: 'Sprzęt', build: 'Kompilacja', solar: 'Solar', lab: 'Laboratorium', openhw: 'Open hardware', access: 'Dostępność', form: 'Formularz', faq: 'Pytania i odpowiedzi', verify: 'Weryfikacja', security: 'Bezpieczeństwo', releases: 'Wydania', about: 'O projekcie' },
     up: 'sprawdź upstream',
     copy: 'KOPIUJ', copied: 'SKOPIOWANO',
     pinCols: ['Element', 'Sygnał', 'Pin ESP32-S3', 'Do czego służy'],
@@ -83,10 +83,50 @@ export default {
       noInbox: '<b>Skrzynka rejestracyjna nie jest jeszcze skonfigurowana.</b> Twoje odpowiedzi są poniżej (i w schowku, jeśli przeglądarka na to pozwala). Zachowaj je; możesz je wysłać, gdy tylko adres zostanie opublikowany w kanale.',
       copied: 'Skopiowano do schowka.',
     },
-    footer: DISCLAIMER + `<p class="stamp">bez cookies · bez śledzenia · bez zapytań do stron trzecich · weryfikacja działa lokalnie w przeglądarce · <a href="{{REPO}}">kod źródłowy na GitHubie</a> · sprzęt CERN-OHL-S-2.0 · firmware GPL-3.0</p>`,
+    footer: DISCLAIMER + '<p><a href="#/crisis">72 godziny i blackout: co robić przy braku prądu</a></p>' + `<p class="stamp">bez cookies · bez śledzenia · bez zapytań do stron trzecich · weryfikacja działa lokalnie w przeglądarce · <a href="{{REPO}}">kod źródłowy na GitHubie</a> · sprzęt CERN-OHL-S-2.0 · firmware GPL-3.0</p>`,
   },
 
   pages: {
+    crisis: `
+<h1>Blackout i pierwsze 72 godziny: co robić przy braku prądu</h1>
+<p class="lede">Rozległa awaria prądu może zatrzymać także wodę, ogrzewanie, telefony komórkowe i internet. Rządy Polski i Czech radzą przygotować dom na pierwsze trzy dni. To krótki przegląd na podstawie polskiego <a href="https://www.gov.pl/web/poradnikbezpieczenstwa" rel="noopener">Poradnika bezpieczeństwa</a> i czeskiego poradnika <a href="https://www.72h.gov.cz/cs" rel="noopener">72 hodin</a>.</p>
+<div class="callout bad"><p><b>Zagrożone jest życie lub zdrowie? Od razu dzwoń pod 112.</b> Zasada 72 godzin dotyczy tylko sytuacji, w których nikomu nie grozi bezpośrednie niebezpieczeństwo.</p></div>
+
+<h2 id="zapasy">Co przygotować na 72 godziny</h2>
+<ul>
+  <li><b>Woda:</b> polski poradnik zaleca 3 litry dziennie na osobę, czyli 9 litrów na trzy dni.</li>
+  <li><b>Jedzenie</b>, którego nie trzeba gotować ani podgrzewać.</li>
+  <li><b>Radio na baterie</b>, zapasowe baterie i naładowany powerbank.</li>
+  <li><b>Gotówka</b> w monetach i drobnych banknotach. Karty i bankomaty nie będą działać.</li>
+  <li><b>Ciepłe ubrania i koce</b> dla wszystkich domowników.</li>
+  <li><b>Ważne numery telefonów</b> zapisane na papierze.</li>
+</ul>
+
+<h2 id="awaria">Co robić, gdy zabraknie prądu</h2>
+<ol>
+  <li>Sprawdź bezpieczniki i zobacz, czy sąsiedzi mają światło.</li>
+  <li>Odłącz urządzenia, najprościej wyłącznikiem głównym.</li>
+  <li>Włącz radio na baterie i słuchaj komunikatów służb.</li>
+  <li>Dzwoń tylko wtedy, gdy musisz. Przeciążona sieć utrudnia pracę także ratownikom.</li>
+  <li>Utrzymuj ciepło w jednym pokoju i zamknij drzwi do pozostałych.</li>
+  <li>Nie zbliżaj się do zerwanych przewodów. Zgłoś je gminie lub dostawcy prądu.</li>
+  <li>Gdy prąd wróci, sprawdź kuchenkę, inne urządzenia oraz jedzenie w lodówce i zamrażarce.</li>
+</ol>
+
+<h2 id="komunikacja">Skąd brać informacje bez internetu i zasięgu</h2>
+<p>Stacje komórkowe mają ograniczone baterie zapasowe. Gdy prądu nie ma na dużym obszarze, po pewnym czasie mogą przestać działać rozmowy i internet. Zostają radio na baterie, syreny i komunikaty gminy.</p>
+<p>Tę lukę ma wypełnić <a href="#/home">Holdline</a>: projekt sieci radiowej, w której każdy dom ma mały solarny węzeł z ekranem. Zarządzanie kryzysowe gminy wysyła wiadomość, na przykład gdzie stoi cysterna z wodą, a węzły przekazują ją sobie bez prądu z sieci, bez operatora i bez internetu. Jak to działa, pokazuje <a href="#/demo">symulacja blackoutu</a>.</p>
+<div class="callout"><p>Holdline to niezależna propozycja projektu. Nie jest częścią żadnej kampanii rządowej, żaden urząd go nie zatwierdził i nie zastępuje zapasów ani radia.</p></div>
+
+<h2 id="pytania">Częste pytania</h2>
+<details class="qa" open><summary>Dlaczego właśnie 72 godziny?</summary><div><p>Chodzi o pierwsze trzy dni kryzysu. Jeśli domy poradzą sobie wtedy same, służby mogą zająć się ludźmi w bezpośrednim niebezpieczeństwie.</p></div></details>
+<details class="qa"><summary>Ile wody potrzebuję na 72 godziny?</summary><div><p>Według polskiego poradnika rządowego 3 litry dziennie na osobę, czyli 9 litrów na trzy dni.</p></div></details>
+<details class="qa"><summary>Czy podczas blackoutu działa telefon i internet?</summary><div><p>Na początku być może tak, ale nie licz na to. Stacje komórkowe mają ograniczone baterie zapasowe i przy awarii na dużym obszarze mogą przestać działać.</p></div></details>
+<details class="qa"><summary>Jak gmina może ostrzec mieszkańców bez prądu i internetu?</summary><div><p>Syrenami, jeśli mają zasilanie zapasowe, i przez radio. Inną możliwością jest sieć radiowa LoRa z własnym zasilaniem solarnym, którą proponuje Holdline. Dostarcza też tekst, do którego można wrócić.</p></div></details>
+
+<h2 id="zrodla">Źródła</h2>
+<p>Rząd RP: <a href="https://www.gov.pl/web/poradnikbezpieczenstwa" rel="noopener">Poradnik bezpieczeństwa</a>. Czeskie Ministerstwo Spraw Wewnętrznych: <a href="https://www.72h.gov.cz/cs/bez-elektriny" rel="noopener">brak prądu</a>, <a href="https://www.72h.gov.cz/cs/informace-komunikace" rel="noopener">informacje i komunikacja</a> (po czesku). Sprawdzono 24.12.2026. Jeśli zalecenia się różnią, stosuj się do stron rządowych.</p>
+`,
     about: `
 <h1>O projekcie Holdline</h1>
 

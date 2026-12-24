@@ -1,4 +1,6 @@
-// Writes one HTML file per address (/cs/sestaveni-fw -> cs/sestaveni-fw.html) plus 404.html, from site/index.html.
+// Writes one complete HTML file per address (/cs/sestaveni-fw -> cs/sestaveni-fw.html) from site/index.html, with the page's
+// text, title, description and structured data already in it, so search engines and AI crawlers can read it without JavaScript.
+// Also writes 404.html, sitemap.xml, robots.txt and llms.txt.
 // Usage: node tools/pages.mjs [site directory]. Run by .github/workflows/pages.yml before each deploy.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -8,27 +10,130 @@ const src = fileURLToPath(new URL('../site', import.meta.url));
 const out = process.argv[2] || src;
 const load = (f) => import(pathToFileURL(join(src, f)).href);
 const { ROUTES, LANG_CODES, SLUGS, href } = await load('routes.js');
+const { makeFill, navHtml, esc } = await load('render.js');
+const { META } = await load('content/meta.js');
+const { CONFIG } = await load('config.js');
 const ORIGIN = 'https://holdline.cz';
+const CRISIS_CHECKED = '2026-12-24'; // when the 72-hour page was last checked against its sources
 const html = await readFile(join(src, 'index.html'), 'utf8');
 
 const swap = (s, from, to) => {
-  if (!s.includes(from)) throw new Error(`site/index.html no longer contains: ${from}`);
+  if (typeof from === 'string' ? !s.includes(from) : !from.test(s)) throw new Error(`site/index.html no longer contains: ${from}`);
   return s.replace(from, () => to);
 };
+const text = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+  .replace(/\s+/g, ' ').replace(/ ([.,;:!?)])/g, '$1').trim();
+
+const ORG = `${ORIGIN}/#project`, SITE = `${ORIGIN}/#website`, FOUNDER = `${ORIGIN}/#founder`;
+function structuredData(page, lang, T, body) {
+  const url = ORIGIN + href(page, lang);
+  const [title, description] = META[lang][page];
+  const graph = [
+    {
+      '@type': ['Organization', 'Project'], '@id': ORG, name: 'Holdline', url: `${ORIGIN}/`, logo: `${ORIGIN}/favicon.svg`,
+      description: META[lang].home[1], email: 'founder@holdline.cz', founder: { '@id': FOUNDER }, sameAs: [`https://github.com/${CONFIG.repo}`],
+    },
+    { '@type': 'Person', '@id': FOUNDER, name: 'Matej Petrík', image: `${ORIGIN}/founder.jpg`, url: ORIGIN + href('about', lang), sameAs: ['https://www.linkedin.com/in/petrikmatej'] },
+    { '@type': 'WebSite', '@id': SITE, name: 'Holdline', url: `${ORIGIN}/`, inLanguage: LANG_CODES, publisher: { '@id': ORG } },
+    {
+      '@type': page === 'about' ? 'AboutPage' : 'WebPage', '@id': `${url}#page`, url, name: title, description, inLanguage: lang,
+      isPartOf: { '@id': SITE }, about: { '@id': ORG },
+    },
+  ];
+  if (page !== 'home') {
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Holdline', item: ORIGIN + href('home', lang) },
+        { '@type': 'ListItem', position: 2, name: T.ui.nav[page], item: url },
+      ],
+    });
+  }
+  if (page === 'crisis') {
+    graph.push({
+      '@type': 'Article', headline: text(body.match(/<h1[^>]*>(.*?)<\/h1>/s)[1]), description, inLanguage: lang, dateModified: CRISIS_CHECKED,
+      author: { '@id': FOUNDER }, publisher: { '@id': ORG }, mainEntityOfPage: { '@id': `${url}#page` },
+      citation: [...new Set([...body.matchAll(/href="(https:\/\/[^"]*gov\.(?:cz|pl)[^"]*)"/g)].map((m) => m[1]))],
+    });
+  }
+  if (page === 'faq' || page === 'crisis') {
+    const questions = [...body.matchAll(/<details class="qa"[^>]*><summary>(.*?)<\/summary><div>(.*?)<\/div><\/details>/gs)];
+    if (!questions.length) throw new Error(`no questions found on ${lang}/${page}`);
+    graph.push({
+      '@type': 'FAQPage', '@id': `${url}#faq`, inLanguage: lang,
+      mainEntity: questions.map(([, q, a]) => ({ '@type': 'Question', name: text(q), acceptedAnswer: { '@type': 'Answer', text: text(a) } })),
+    });
+  }
+  return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;
+}
+
+const alternates = (page) => [
+  ...LANG_CODES.map((l) => [l, ORIGIN + href(page, l)]),
+  ['x-default', page === 'home' ? `${ORIGIN}/` : ORIGIN + href(page, 'en')],
+];
 
 for (const lang of LANG_CODES) {
   const T = (await load(`content/${lang}.js`)).default;
+  const fill = makeFill(T, lang);
   await mkdir(join(out, lang), { recursive: true });
   for (const page of ROUTES) {
+    if (!META[lang][page]) throw new Error(`site/content/meta.js has no entry for ${lang}/${page}`);
     const url = ORIGIN + href(page, lang);
-    const alternates = [...LANG_CODES.map((l) => [l, ORIGIN + href(page, l)]), ...(page === 'home' ? [['x-default', ORIGIN + '/']] : [])]
-      .map(([l, u]) => `\n  <link rel="alternate" hreflang="${l}" href="${u}">`).join('');
+    const [title, description] = META[lang][page].map(esc);
+    const body = fill(T.pages[page]);
+    const links = alternates(page).map(([l, u]) => `\n  <link rel="alternate" hreflang="${l}" href="${u}">`).join('');
     let h = swap(html, '<html lang="en">', `<html lang="${lang}">`);
-    h = swap(h, '<title>Holdline</title>', `<title>${T.ui.nav[page].replace(/&/g, '&amp;')} · Holdline</title>`);
-    h = swap(h, `<link rel="canonical" href="${ORIGIN}/">`, `<link rel="canonical" href="${url}">${alternates}`);
+    h = swap(h, /<title>.*?<\/title>/, `<title>${title}</title>`);
+    h = swap(h, /<meta name="description" content="[^"]*">/, `<meta name="description" content="${description}">`);
+    h = swap(h, /<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${title}">`);
+    h = swap(h, /<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${description}">`);
+    h = swap(h, `<link rel="canonical" href="${ORIGIN}/">`, `<link rel="canonical" href="${url}">${links}`);
     h = swap(h, `<meta property="og:url" content="${ORIGIN}/">`, `<meta property="og:url" content="${url}">`);
+    h = swap(h, '</head>', `  ${structuredData(page, lang, T, body)}\n</head>`);
+    h = swap(h, '<a class="brand" href="/">', `<a class="brand" href="${href('home', lang)}">`);
+    h = swap(h, /(<nav id="nav"[^>]*>)<\/nav>/, `<nav id="nav" class="nav" aria-label="Main">${navHtml(T, lang, page)}</nav>`);
+    h = swap(h, /<main id="main"[^>]*>.*?<\/main>/s, `<main id="main" class="wrap" tabindex="-1" data-prerendered="${lang}/${page}">${body}</main>`);
+    h = swap(h, '<div class="wrap" id="foot"></div>', `<div class="wrap" id="foot">${fill(T.ui.footer)}</div>`);
     await writeFile(join(out, lang, `${SLUGS[page][lang] || 'index'}.html`), h);
   }
 }
-await writeFile(join(out, '404.html'), html);
-console.log(`${LANG_CODES.length * ROUTES.length} pages + 404.html written to ${out}`);
+await writeFile(join(out, '404.html'), swap(html, '<link rel="canonical"', '<meta name="robots" content="noindex">\n  <link rel="canonical"'));
+
+const entries = ROUTES.flatMap((page) => LANG_CODES.map((l) => `  <url>\n    <loc>${ORIGIN + href(page, l)}</loc>${
+  alternates(page).map(([a, u]) => `\n    <xhtml:link rel="alternate" hreflang="${a}" href="${u}"/>`).join('')}\n  </url>`));
+await writeFile(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${entries.join('\n')}
+</urlset>
+`);
+await writeFile(join(out, 'robots.txt'), `# Search engines and AI assistants are welcome, including for model training.
+User-agent: *
+Allow: /
+
+Sitemap: ${ORIGIN}/sitemap.xml
+`);
+
+const list = (l) => ROUTES.map((p) => `- [${META[l][p][0].replace(/ \| Holdline$/, '')}](${ORIGIN + href(p, l)}): ${META[l][p][1]}`).join('\n');
+await writeFile(join(out, 'llms.txt'), `# Holdline
+
+> ${META.en.home[1]}
+
+- Status: project proposal. State supply of devices is the intended model and has not been approved by any authority.
+- Technology: Meshtastic firmware, LoRa radio (EU 868 MHz), ESP32-S3, E-Ink screen, solar panel and battery. Open hardware (CERN-OHL-S-2.0), firmware GPL-3.0.
+- Not affiliated with the Meshtastic project or with the Czech Ministry of the Interior. The official Czech preparedness handbook is at https://www.72h.gov.cz/cs
+- Founder: Matej Petrík, founder@holdline.cz
+- Source code: https://github.com/${CONFIG.repo}
+
+## English
+
+${list('en')}
+
+## Čeština
+
+${list('cs')}
+
+## Polski
+
+${list('pl')}
+`);
+console.log(`${LANG_CODES.length * ROUTES.length} pages, 404.html, sitemap.xml, robots.txt and llms.txt written to ${out}`);
