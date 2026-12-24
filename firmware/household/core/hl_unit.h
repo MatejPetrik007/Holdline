@@ -90,6 +90,10 @@ class Unit
     // ---- radio
     // Relay decision for a packet on kPortNum that is not addressed to this node.
     bool shouldRelay(Bytes payload, uint32_t from, uint32_t to, bool to_broadcast);
+    // The same decision for a radio with a duty cycle. A part of an alert or a cancellation that this
+    // unit has verified does not depend on what unverified packets have used up. `air_time_short`:
+    // most of the allowance is gone; what is left is kept for such verified parts.
+    bool mayRelay(Bytes payload, uint32_t from, uint32_t to, bool to_broadcast, bool air_time_short);
     // A duplicate of a packet whose rebroadcast is pending was heard: may the pending
     // rebroadcast be cancelled? Routers never cancel; that is decided by the caller's role.
     bool mayCancelRebroadcast(uint32_t from, uint32_t packet_id) { return dupes_.heard(from, packet_id); }
@@ -178,6 +182,7 @@ class Unit
         uint8_t type = 0;
         uint16_t key_id = 0;
         uint32_t msg_id = 0;
+        bool expired = false; // refused because of its time
     };
 
     Result handleMessage(const Header &h, Bytes message, bool from_storage);
@@ -185,13 +190,15 @@ class Unit
     Result handleFaq(const Header &h, Bytes body, const KeyEntry &key, Bytes message, bool from_storage);
     Result handleCancel(const Header &h, Bytes body, const KeyEntry &key);
     Result applyBundle(Bytes sealed, bool from_storage);
-    void advanceTime(uint32_t authentic_time);
+    // `signer` is the header of the message the time comes from; nullptr for a root (KEYS, BUNDLE).
+    void advanceTime(uint32_t authentic_time, const Header *signer = nullptr);
+    void dropTimeOfRevokedKeys();
     bool wasSeen(const Header &h) const;
-    void markSeen(const Header &h);
+    void markSeen(const Header &h, bool expired);
     bool isCancelled(uint16_t key_id, uint32_t msg_id) const;
     void loadConfig();
     void saveConfig();
-    void loadState();
+    bool loadState();
     bool saveState();
     void saveQuestions();
     void loadQuestions();
@@ -203,6 +210,7 @@ class Unit
     TrustStore trust_;
     Reassembler reasm_;
     RelayPolicy relay_;
+    VerifiedRelay verified_;
     DupeCounter dupes_;
     QuestionLimiter limiter_;
     Config cfg_;
@@ -222,7 +230,17 @@ class Unit
     } cancelled_[16] = {};
     size_t cancelled_next_ = 0;
 
-    uint32_t time_floor_ = 0, floor_uptime_ = 0;
+    // The newest time each signer has vouched for: [0] the roots, then the operational keys heard
+    // last. The unit's time is the newest of them all. A revoked key takes only its own with it.
+    struct TimeMark {
+        uint32_t time = 0, uptime = 0; // `time` was authentic at `uptime`; 0 = unused
+        uint32_t epoch = 0;
+        uint16_t key_id = 0;
+    };
+    static constexpr size_t kTimeMarks = 8;
+    TimeMark marks_[kTimeMarks];
+    uint32_t carried(const TimeMark &m) { return m.time ? m.time + (platform_.uptimeSeconds() - m.uptime) : 0; }
+    uint32_t signedTime();
     uint32_t next_question_id_ = 1, reserved_question_id_ = 1;
     bool state_dirty_ = false;
     int load_slot_ = -1; // >= 0 while begin() restores alerts into fixed slots

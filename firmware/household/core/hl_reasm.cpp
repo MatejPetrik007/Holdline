@@ -1,37 +1,47 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "hl_reasm.h"
+#include "hl_crypto.h"
 #include <new>
 
 namespace hl
 {
+static constexpr int kAllSlots = (int)(Reassembler::kSlots + Reassembler::kKeySlots);
+
 Reassembler::Reassembler() {}
 Reassembler::~Reassembler()
 {
-    for (auto &s : slots_)
-        delete[] s.chunks;
+    for (int i = 0; i < kAllSlots; i++)
+        release(i);
 }
 
-bool Reassembler::complete(const Slot &s) const
+size_t Reassembler::partsHeld(const Slot &s)
 {
+    size_t n = 0;
     for (uint8_t i = 0; i < s.h.parts; i++)
-        if (s.count[i] == 0)
-            return false;
-    return true;
+        n += s.count[i] != 0;
+    return n;
 }
 
 void Reassembler::release(int slot)
 {
-    if (slot < 0 || slot > (int)kSlots)
+    if (slot < 0 || slot >= kAllSlots)
         return;
     Slot &s = slots_[slot];
-    delete[] s.chunks;
+    for (Chunk *&c : s.chunks)
+        delete c;
     s = Slot();
+}
+
+void Reassembler::failed(int slot)
+{
+    if (slot >= 0 && slot < kAllSlots)
+        slots_[slot].failed = true;
 }
 
 void Reassembler::expire(uint32_t now_s)
 {
-    for (int i = 0; i <= (int)kSlots; i++)
-        if (slots_[i].used && now_s - slots_[i].touched > kTimeoutS)
+    for (int i = 0; i < kAllSlots; i++)
+        if (slots_[i].used && now_s - slots_[i].touched > (slots_[i].h.type == kKeys ? kKeysTimeoutS : kTimeoutS))
             release(i);
 }
 
@@ -41,6 +51,48 @@ size_t Reassembler::active() const
     for (auto &s : slots_)
         n += s.used;
     return n;
+}
+
+size_t Reassembler::chunksHeld(bool keys) const
+{
+    size_t n = 0;
+    for (int i = keys ? (int)kSlots : 0; i < (keys ? kAllSlots : (int)kSlots); i++)
+        for (uint8_t c : slots_[i].count)
+            n += c;
+    return n;
+}
+
+// All slots are taken: which message makes room for a new one? One that is complete and still does not
+// verify goes first. Then, for the frequent messages, the one that has been quiet for longest. For
+// bulletins it is the one with the fewest parts, so that single forged packets push out each other and
+// not a bulletin in progress; between equals chance decides, which a sender cannot aim at.
+int Reassembler::slotToFree(int first, int last) const
+{
+    int pick = first;
+    uint32_t equals = 1;
+    for (int i = first + 1; i <= last; i++) {
+        const Slot &a = slots_[i], &b = slots_[pick];
+        const size_t pa = partsHeld(a), pb = partsHeld(b);
+        bool take = a.failed;
+        if (a.failed == b.failed) {
+            if (a.h.type != kKeys)
+                take = a.touched < b.touched;
+            else if (pa != pb)
+                take = pa < pb;
+            else {
+                uint8_t r[4];
+                equals++;
+                if (randomBytes(r, sizeof(r)) && rd32(r) % equals == 0)
+                    pick = i;
+                continue;
+            }
+        }
+        if (take) {
+            pick = i;
+            equals = 1;
+        }
+    }
+    return pick;
 }
 
 Reassembler::Add Reassembler::add(const Header &h, Bytes chunk, uint32_t now_s, int &slot)
@@ -56,8 +108,8 @@ Reassembler::Add Reassembler::add(const Header &h, Bytes chunk, uint32_t now_s, 
     expire(now_s);
 
     const bool isKeys = h.type == kKeys;
-    const int first = isKeys ? (int)kSlots : 0, last = isKeys ? (int)kSlots : (int)kSlots - 1;
-    int found = -1, freeSlot = -1, oldest = first;
+    const int first = isKeys ? (int)kSlots : 0, last = isKeys ? kAllSlots - 1 : (int)kSlots - 1;
+    int found = -1, freeSlot = -1;
     for (int i = first; i <= last; i++) {
         Slot &s = slots_[i];
         if (!s.used) {
@@ -69,40 +121,39 @@ Reassembler::Add Reassembler::add(const Header &h, Bytes chunk, uint32_t now_s, 
             found = i;
             break;
         }
-        if (s.touched < slots_[oldest].touched || !slots_[oldest].used)
-            oldest = i;
     }
     if (found < 0) {
-        found = freeSlot >= 0 ? freeSlot : oldest;
+        found = freeSlot >= 0 ? freeSlot : slotToFree(first, last);
         release(found);
         Slot &s = slots_[found];
-        s.alts = isKeys ? 1 : (uint8_t)kAlternatives;
-        s.chunks = new (std::nothrow) Chunk[(size_t)h.parts * s.alts];
-        if (!s.chunks)
-            return Add::Rejected;
         s.used = true;
+        s.alts = (uint8_t)(!isKeys && h.parts <= kShortParts ? kAlternativesShort : kAlternatives);
         s.h = h;
         s.h.part = 0;
     }
     Slot &s = slots_[found];
     s.touched = now_s;
-    Chunk *row = s.chunks + (size_t)h.part * s.alts;
+    Chunk **row = s.chunks + (size_t)h.part * s.alts;
     for (uint8_t a = 0; a < s.count[h.part]; a++)
-        if (row[a].len == chunk.size && memcmp(row[a].data, chunk.data, chunk.size) == 0)
+        if (row[a]->len == chunk.size && memcmp(row[a]->data, chunk.data, chunk.size) == 0)
             return Add::Duplicate;
-    uint8_t a = s.count[h.part];
-    if (a == s.alts) {
-        if (isKeys)
-            return Add::Rejected; // first chunk wins; a failed bulletin slot is released by the caller
-        a = (uint8_t)((s.last_part == h.part && s.last_alt == 0) ? 1 : 0); // overwrite, but never the newest chunk
-    } else
+    uint8_t a = s.next[h.part];
+    if (isKeys && !row[a] && s.count[h.part] && chunksHeld(true) >= kKeyChunks)
+        a = (uint8_t)(a - 1); // no memory for a second copy: replace the first one
+    if (!row[a]) {
+        row[a] = new (std::nothrow) Chunk;
+        if (!row[a])
+            return Add::Rejected;
         s.count[h.part]++;
-    row[a].len = (uint16_t)chunk.size;
-    memcpy(row[a].data, chunk.data, chunk.size);
+    }
+    s.next[h.part] = (uint8_t)((a + 1) % s.alts);
+    row[a]->len = (uint16_t)chunk.size;
+    memcpy(row[a]->data, chunk.data, chunk.size);
     s.last_part = h.part;
     s.last_alt = a;
+    s.failed = false;
     slot = found;
-    return complete(s) ? Add::Complete : Add::Stored;
+    return partsHeld(s) == s.h.parts ? Add::Complete : Add::Stored;
 }
 
 size_t Reassembler::tries(int slot) const
@@ -121,18 +172,23 @@ size_t Reassembler::tries(int slot) const
 bool Reassembler::assemble(int slot, size_t idx, uint8_t *out, size_t cap, size_t &n) const
 {
     const Slot &s = slots_[slot];
-    if (!s.used || !complete(s))
+    if (!s.used || partsHeld(s) != s.h.parts)
         return false;
+    // Candidate 0 takes the newest chunk of every part: whoever wants to spoil a message has to be
+    // faster than the authentic packets. The last candidate takes the oldest ones, in case the
+    // combinations are too many to try them all.
+    const bool allOldest = idx + 1 == kMaxTries;
     n = 0;
     for (uint8_t i = 0; i < s.h.parts; i++) {
         uint8_t a;
         if (i == s.last_part)
             a = s.last_alt;
         else {
-            a = (uint8_t)(idx % s.count[i]);
+            const uint8_t back = (uint8_t)(allOldest ? s.count[i] - 1 : idx % s.count[i]); // 0 = newest
             idx /= s.count[i];
+            a = (uint8_t)((s.next[i] + 2 * s.alts - 1 - back) % s.alts);
         }
-        const Chunk &c = s.chunks[(size_t)i * s.alts + a];
+        const Chunk &c = *s.chunks[(size_t)i * s.alts + a];
         if (n + c.len > cap)
             return false;
         memcpy(out + n, c.data, c.len);

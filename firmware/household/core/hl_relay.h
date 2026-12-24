@@ -6,6 +6,10 @@
 // authority node. Signatures need the whole message, so relaying cannot wait for
 // them: the decision uses the header, the addressing and rate limits. A forged
 // alert may be relayed; it is never displayed.
+//
+// The limits alone would let somebody who repeats recorded packets use up the budget just
+// before a real alert. So the alerts this unit has verified itself have a budget of their own
+// (VerifiedRelay, Unit::mayRelay).
 #pragma once
 #include "hl_trust.h"
 
@@ -38,6 +42,29 @@ class DupeCounter
     size_t next_ = 0;
 };
 
+// The parts of the alerts and cancellations this unit verified last. Exactly these bytes may be
+// relayed when the other limits are used up, a few times each. The budget of their own is for the
+// holder of a stolen key, whose alerts verify too.
+class VerifiedRelay
+{
+  public:
+    static constexpr size_t kMessages = 4;
+    static constexpr uint8_t kRelaysPerPart = 4;
+    // `message` is the whole message that verified; `h` its header.
+    void add(const Header &h, Bytes message);
+    // True when `payload` is a part of such a message and has relays left; takes one.
+    bool take(Bytes payload, uint32_t now_s);
+
+  private:
+    Bucket budget_{24, 60}; // burst 24, then 60 packets per hour
+    struct Entry {
+        Header h;
+        uint8_t left[kMaxParts] = {0};
+        uint8_t digest[kMaxParts][8];
+    } entries_[kMessages];
+    size_t next_ = 0;
+};
+
 class RelayPolicy
 {
   public:
@@ -56,7 +83,9 @@ class RelayPolicy
 
   private:
     const TrustStore &trust_;
-    Bucket authority_{40, 30}; // burst 40, then 120 packets per hour
+    // Burst 40, then 120 packets per hour, for each kind on its own: a repeated key bulletin
+    // (17 packets and more) or a flood of FAQ entries leaves the budget for alerts alone.
+    Bucket alerts_{40, 30}, faq_{40, 30}, keys_{40, 30};
     Bucket questions_{20, 60}; // burst 20, then 60 packets per hour, all sources together
     struct Source {
         uint32_t node = 0;
