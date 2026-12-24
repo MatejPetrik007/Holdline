@@ -3,7 +3,7 @@ const DISCLAIMER = `<p><b>Upozornění:</b> toto je neoficiální komunitní bui
 export default {
   ui: {
     brand: 'Holdline',
-    nav: { home: 'Úvod', demo: 'Simulace blackoutu', hardware: 'Hardware', build: 'Sestavení FW', solar: 'Solár', lab: 'Laboratoř', openhw: 'Open hardware', access: 'Přístupnost', form: 'Formulář', faq: 'Otázky a odpovědi', verify: 'Ověření', security: 'Bezpečnost', releases: 'Vydání', about: 'O projektu' },
+    nav: { crisis: 'Blackout a 72 hodin', home: 'Úvod', demo: 'Simulace blackoutu', hardware: 'Hardware', build: 'Sestavení FW', solar: 'Solár', lab: 'Laboratoř', openhw: 'Open hardware', access: 'Přístupnost', form: 'Formulář', faq: 'Otázky a odpovědi', verify: 'Ověření', security: 'Bezpečnost', releases: 'Vydání', about: 'O projektu' },
     up: 'ověř upstream',
     copy: 'KOPÍROVAT', copied: 'ZKOPÍROVÁNO',
     pinCols: ['Součástka', 'Signál', 'Pin ESP32-S3', 'K čemu slouží'],
@@ -83,10 +83,50 @@ export default {
       noInbox: '<b>Registrační schránka zatím není nastavená.</b> Tvoje odpovědi jsou níže (a pokud to prohlížeč dovolí, i ve schránce). Uschovej si je; odeslat je můžeš, jakmile bude adresa zveřejněna v kanálu.',
       copied: 'Zkopírováno do schránky.',
     },
-    footer: DISCLAIMER + `<p class="stamp">žádné cookies · žádné sledování · žádné požadavky třetím stranám · ověření běží lokálně v prohlížeči · <a href="{{REPO}}">zdrojový kód na GitHubu</a> · hardware CERN-OHL-S-2.0 · firmware GPL-3.0</p>`,
+    footer: DISCLAIMER + '<p><a href="#/crisis">72 hodin a blackout: co dělat při výpadku proudu</a></p>' + `<p class="stamp">žádné cookies · žádné sledování · žádné požadavky třetím stranám · ověření běží lokálně v prohlížeči · <a href="{{REPO}}">zdrojový kód na GitHubu</a> · hardware CERN-OHL-S-2.0 · firmware GPL-3.0</p>`,
   },
 
   pages: {
+    crisis: `
+<h1>Blackout a prvních 72 hodin: co dělat při výpadku proudu</h1>
+<p class="lede">Při rozsáhlém výpadku proudu může přestat téct voda, topit topení a fungovat mobil i internet. Ministerstvo vnitra proto radí mít doma zásoby na první tři dny. Tady je stručný přehled podle jeho příručky <a href="https://www.72h.gov.cz/cs" rel="noopener">72 hodin</a>.</p>
+<div class="callout bad"><p><b>Jde o život nebo zdraví? Volej hned 112.</b> Pravidlo 72 hodin platí jen tam, kde nikomu nehrozí bezprostřední nebezpečí.</p></div>
+
+<h2 id="zasoby">Co si připravit na 72 hodin</h2>
+<ul>
+  <li><b>Pitná voda:</b> 2 litry na dospělého a den, tedy 6 litrů na tři dny. I s vařením a hygienou počítej s 10 až 15 litry denně.</li>
+  <li><b>Jídlo</b>, které nemusíš vařit ani ohřívat.</li>
+  <li><b>Rádio na baterie</b>, náhradní baterie a nabitá powerbanka.</li>
+  <li><b>Hotovost</b> v mincích a menších bankovkách. Platební karty a bankomaty nepůjdou.</li>
+  <li><b>Teplé oblečení a deky</b> pro všechny v domácnosti.</li>
+  <li><b>Důležitá telefonní čísla</b> napsaná na papíře.</li>
+</ul>
+
+<h2 id="vypadek">Co dělat, když vypadne proud</h2>
+<ol>
+  <li>Zkontroluj pojistky a podívej se, jestli se svítí u sousedů.</li>
+  <li>Odpoj spotřebiče, nejjednodušeji hlavním jističem.</li>
+  <li>Zapni rádio na baterie a sleduj obecní rozhlas.</li>
+  <li>Telefonuj, jen když musíš. Přetížená síť brzdí i záchranáře.</li>
+  <li>Teplo drž v jedné místnosti a zavři dveře do ostatních.</li>
+  <li>Nepřibližuj se ke spadlému vedení. Nahlas ho obci nebo dodavateli elektřiny.</li>
+  <li>Po obnovení proudu zkontroluj sporák, ostatní spotřebiče a jídlo v lednici a mrazáku.</li>
+</ol>
+
+<h2 id="komunikace">Jak získat informace bez internetu a mobilního signálu</h2>
+<p>Mobilní vysílače mají jen omezené záložní baterie. Když proud nejde na velkém území, může po čase vypadnout volání i data. Zůstává rozhlas na baterie, obecní rozhlas, sirény a úřední deska.</p>
+<p>Na tuhle mezeru míří <a href="#/home">Holdline</a>: návrh rádiové sítě, ve které má každý dům malý solární uzel s displejem. Krizové řízení obce pošle zprávu, třeba kde stojí cisterna s vodou, a uzly si ji předají mezi sebou bez proudu ze sítě, bez operátora a bez internetu. Jak to funguje, ukazuje <a href="#/demo">simulace blackoutu</a>.</p>
+<div class="callout"><p>Holdline je nezávislý návrh projektu. Není součástí kampaně 72 hodin, žádný úřad ho neschválil a zásoby ani rádio nenahrazuje.</p></div>
+
+<h2 id="otazky">Časté otázky</h2>
+<details class="qa" open><summary>Co je příručka 72 hodin?</summary><div><p>Příručka Ministerstva vnitra o tom, jak doma zvládnout první tři dny krize, například výpadku elektřiny nebo vody. Ke stažení je na <a href="https://www.72h.gov.cz/cs/ke-stazeni" rel="noopener">72h.gov.cz</a>.</p></div></details>
+<details class="qa"><summary>Kolik vody potřebuji na 72 hodin?</summary><div><p>K pití 6 litrů na dospělého, tedy 2 litry denně. Se započtením vaření a hygieny vychází 30 až 45 litrů na osobu na tři dny.</p></div></details>
+<details class="qa"><summary>Funguje při blackoutu mobil a internet?</summary><div><p>Zpočátku možná ano, ale nespoléhej na to. Vysílače mají omezené záložní baterie a při výpadku na velkém území mohou přestat fungovat.</p></div></details>
+<details class="qa"><summary>Jak může obec varovat obyvatele bez proudu a internetu?</summary><div><p>Obecním rozhlasem a sirénami, pokud mají záložní napájení, a rozhlasovým vysíláním. Další možností je rádiová síť LoRa s vlastním solárním napájením, kterou navrhuje Holdline. Ta doručí i text, ke kterému se dá vrátit.</p></div></details>
+
+<h2 id="zdroje">Zdroje</h2>
+<p>Ministerstvo vnitra ČR: <a href="https://www.72h.gov.cz/cs/o-projektu" rel="noopener">pravidlo 72 hodin</a>, <a href="https://www.72h.gov.cz/cs/voda" rel="noopener">voda</a>, <a href="https://www.72h.gov.cz/cs/bez-elektriny" rel="noopener">když vypadne elektrický proud</a>, <a href="https://www.72h.gov.cz/cs/informace-komunikace" rel="noopener">informace a komunikace</a>. Ověřeno 24. 12. 2026. Pokud se rady liší, platí web ministerstva.</p>
+`,
     about: `
 <h1>O projektu Holdline</h1>
 
