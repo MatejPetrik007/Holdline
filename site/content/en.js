@@ -138,7 +138,7 @@ export default {
     <p>He has been interested in technology since childhood, and the war in Ukraine drew him to security. Holdline brings the two together.</p>
     <p>He is a student of area studies at the Faculty of Social Sciences, Charles University, and also studies security policy at CEVRO in Prague. At the Office of the Government of the Czech Republic, he worked on the security agenda for the Minister for European Affairs. He holds a Czech §&nbsp;6 electrotechnical qualification.</p>
     <p>He is an alumnus of the YPALA and Nexteria programmes, has organised public debates on security and took part in the Svět 2.0 programme.</p>
-    <p>Holdline started at a hackathon at the Cross-Border Dialogue in Český Těšín, led by the Centre for an Informed Society (Centrum pro informovanou společnost). Matej then took the project further and continues to develop it. The project aims to let households in a municipality receive warnings and reach crisis management even when power, the mobile network and the internet are down.</p>
+    <p>Holdline started at a hackathon at the Cross-Border Dialogue in Český Těšín, led by the <a href="https://www.informedsociety.cz/" rel="noopener">Centre for an Informed Society</a> (Centrum pro informovanou společnost). Matej then took the project further and continues to develop it. The project aims to let households in a municipality receive warnings and reach crisis management even when power, the mobile network and the internet are down.</p>
     <p><b>Contact:</b> <a href="mailto:founder@holdline.cz">founder@holdline.cz</a> · <a href="https://www.linkedin.com/in/petrikmatej" rel="noopener">LinkedIn</a> · <a href="https://threema.id/NU8HBND2" rel="noopener">Threema</a></p>
   </div>
 </div>`,
