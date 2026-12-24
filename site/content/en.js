@@ -251,7 +251,7 @@ export default {
 
 <h2 id="boards">ESP32-S3 boards with E-Ink displays</h2>
 <p>This build targets ESP32-S3 boards that pair the MCU with an E-Ink (e-paper) display, so the node can show messages and telemetry while drawing almost no power. Prefer to wire your own? See the <a href="#/hardware#pins">open-hardware DIY build</a>.</p>
-<div class="callout warn"><p><b>We do not invent specifications.</b> Display sizes, radio chips, pin mappings and the supported board list live upstream and change over time. Confirm every item against the <a href="https://github.com/meshtastic/firmware" rel="noopener">firmware repository</a> (board definitions, <code>platformio.ini</code>) and <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">meshtastic.org</a> before you buy or flash.</p></div>
+<div class="callout warn"><p>Display sizes, radio chips, pin mappings and the supported board list live upstream and change over time. Confirm every item against the <a href="https://github.com/meshtastic/firmware" rel="noopener">firmware repository</a> (board definitions, <code>platformio.ini</code>) and <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">meshtastic.org</a> before you buy or flash.</p></div>
 
 <h3>Candidate boards</h3>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Board</th><th>Env hint</th><th>Display</th><th>LoRa radio</th><th>Status</th></tr></thead><tbody>
