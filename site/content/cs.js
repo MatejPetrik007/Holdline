@@ -3,7 +3,7 @@ const DISCLAIMER = `<p><b>Upozornění:</b> toto je neoficiální komunitní bui
 export default {
   ui: {
     brand: 'Holdline',
-    nav: { crisis: 'Blackout a 72 hodin', home: 'Úvod', demo: 'Simulace blackoutu', hardware: 'Hardware', firmware: 'Firmware', solar: 'Solár', lab: 'Laboratoř', openhw: 'Open hardware', access: 'Přístupnost', form: 'Formulář', faq: 'Otázky a odpovědi', security: 'Bezpečnost', releases: 'Vydání', about: 'O projektu' },
+    nav: { crisis: 'Blackout a 72 hodin', home: 'Úvod', demo: 'Simulace blackoutu', hardware: 'Hardware', firmware: 'Firmware', solar: 'Solár', lab: 'Laboratoř', openhw: 'Open hardware', access: 'Přístupnost', form: 'Formulář', faq: 'Otázky a odpovědi', security: 'Bezpečnost', about: 'O projektu' },
     up: 'viz upstream',
     copy: 'KOPÍROVAT', copied: 'ZKOPÍROVÁNO',
     pinCols: ['Součástka', 'Signál', 'Pin ESP32-S3', 'K čemu slouží'],
@@ -75,7 +75,7 @@ export default {
       pass: 'PASS · pravé vydání', fail: 'FAIL · nenahrávat',
       compare: 'Porovnej otisky klíčů výše s otisky zveřejněnými druhým kanálem (README na GitHubu nebo tištěná kartička). Pokud se liší, výsledku PASS nevěř.',
     },
-    releases: { board: 'Deska', commit: 'Upstream commit', built: 'Sestaveno', algs: 'Podpisové algoritmy', file: 'Soubor', size: 'Velikost', verify: 'Ověřit toto vydání', none: 'Zatím žádná vydání.' },
+    releases: { testOnly: '<b>Zatím jen testovací a ukázková vydání.</b> Nejsou vyzkoušená na hardwaru a nejsou určená k nasazení.', board: 'Deska', commit: 'Upstream commit', built: 'Sestaveno', algs: 'Podpisové algoritmy', file: 'Soubor', size: 'Velikost', verify: 'Ověřit toto vydání', none: 'Zatím žádná vydání.' },
     ask: { tooShort: 'Napiš prosím trochu víc (alespoň 10 znaků).', opened: 'V nové záložce se otevřel formulář na GitHubu. Odešli ho tam; otázka se přeloží a objeví v kanálu níže.' },
     channel: { answered: 'zodpovězeno', pending: 'čeká na odpověď', authority: 'Centrální autorita', translatedFrom: 'přeloženo z', empty: 'Zatím nejsou zveřejněné žádné otázky. Zeptej se jako první.' },
     form: {
@@ -301,9 +301,13 @@ export default {
 
     firmware: `
 <p class="eyebrow">firmware</p>
-<h1>Ověř si firmware, nebo si ho sestav sám</h1>
-<p class="lede">Stáhl sis hotové vydání? Ověř, že ho nikdo nezměnil. Nechceš věřit žádné hotové binárce? Sestav si firmware ze zdrojových kódů podle postupu níž.</p>
-<div class="toc"><a href="#/firmware#verify">Ověřit soubor firmwaru</a><a href="#/firmware#build">Sestavit firmware sám</a></div>
+<h1>Stáhni si firmware, ověř ho, nebo si ho sestav sám</h1>
+<p class="lede">Stáhni si soubory pro svou desku a ověř, že je nikdo nezměnil. Nechceš věřit žádné hotové binárce? Sestav si firmware ze zdrojových kódů podle postupu níž.</p>
+<div class="toc"><a href="#/firmware#releases">Stáhnout firmware</a><a href="#/firmware#verify">Ověřit soubor firmwaru</a><a href="#/firmware#build">Sestavit firmware sám</a></div>
+
+<h2 id="releases">Stáhni si firmware</h2>
+<p>Vyber svou desku a stáhni tři soubory: <code>firmware.bin</code>, <code>manifest.json</code> a <code>manifest.sig</code>. Pak je <a href="#/firmware#verify">ověř níž</a>.</p>
+<div id="rel-list"><p>…</p></div>
 
 <h2 id="verify">Ověř build firmwaru</h2>
 <p>Přetáhni sem tři soubory vydání. Vše se kontroluje lokálně v prohlížeči pomocí WebCrypto a přibalené postkvantové knihovny. Žádný soubor se nikam nenahrává.</p>
@@ -326,7 +330,7 @@ git rev-parse HEAD   # musí odpovídat upstream_commit v manifestu</code></pre>
   <li><h3>Vyber prostředí pro svou desku</h3><p>Prostředí jsou sekce <code>[env:…]</code> v <code>platformio.ini</code>. Pro DIY desku nejdřív zkopíruj <code>variants/diy_s3_eink</code> z <a href="{{REPO}}">tohoto repa</a> do stromu firmwaru. Přesný <code>&lt;env-name&gt;</code>: {{UP}}.</p><pre><code>pio project config | grep "env:"   # nebo projdi platformio.ini</code></pre></li>
   <li><h3>Sestav</h3><pre><code>pio run -e &lt;env-name&gt;</code></pre></li>
   <li><h3>Nahraj</h3><p>Nahraj přes USB pomocí PlatformIO, nebo použij oficiální webový flasher <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a>. <b>Nejdřív připoj anténu.</b></p><pre><code>pio run -e &lt;env-name&gt; --target upload</code></pre></li>
-  <li><h3>Ověř, co jsi sestavil nebo stáhl</h3><p>Hotový <code>.bin</code> ověř <a href="#/firmware#verify">nahoře na této stránce</a>. Pokud jsi stavěl ze zdrojů, porovnej hash své binárky s hashem v manifestu pro stejný upstream commit.</p></li>
+  <li><h3>Ověř, co jsi sestavil nebo stáhl</h3><p>Hotový <code>.bin</code> ověř <a href="#/firmware#verify">výše na této stránce</a>. Pokud jsi stavěl ze zdrojů, porovnej hash své binárky s hashem v manifestu pro stejný upstream commit.</p></li>
 </ol>
 <h3>Kde je pravda</h3>
 <ul>
@@ -612,10 +616,5 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 </ol>
 <p>Vydavatelé podepisují vydání pomocí <code>node tools/sign.mjs</code>; viz README.</p>`,
 
-    releases: `
-<p class="eyebrow">vydání</p>
-<h1>Vydání</h1>
-<p class="lede">Generováno z <code>releases.json</code>. Každé vydání má <code>firmware.bin</code>, <code>manifest.json</code> a <code>manifest.sig</code>, které ověříš na stránce <a href="#/firmware#verify">Firmware</a>.</p>
-<div id="rel-list" class="grid" style="grid-template-columns:1fr"><p>…</p></div>`,
   },
 };

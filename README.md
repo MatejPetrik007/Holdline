@@ -56,7 +56,7 @@ Registrations from the Form tab (adapted units and self-build / group purchase) 
 
 ## Signed releases
 
-Listed in [`site/releases.json`](site/releases.json) and on the website's Releases tab. Each directory holds `firmware.bin`, `manifest.json` and `manifest.sig`; drop the three files on the Verify page, or press its demo button.
+Listed in [`site/releases.json`](site/releases.json) and on the website's Firmware page. Each directory holds `firmware.bin`, `manifest.json` and `manifest.sig`; drop the three files on the Verify page, or press its demo button.
 
 | Directory | What |
 |---|---|
@@ -73,7 +73,7 @@ node tools/sign.mjs sign path/to/firmware.bin site/releases/v1.0.0 \
   --note "..." --note-cs "..." --note-pl "..."
 ```
 
-`--note` goes into the signed manifest; `--note-cs`, `--note-pl` and `--note-en` only into `site/releases.json`, so that the Releases tab shows the note in the reader's language.
+`--note` goes into the signed manifest; `--note-cs`, `--note-pl` and `--note-en` only into `site/releases.json`, so that the Firmware page shows the note in the reader's language.
 
 Then commit `site/releases/`, `site/releases.json` and (after keygen) `site/pubkey.json`, and update the fingerprints in this README.
 

@@ -1,13 +1,13 @@
-import { CONFIG } from './config.js?v=17';
-import { esc, makeFill, navHtml } from './render.js?v=17';
-import { META } from './content/meta.js?v=17';
-import { mountDemo } from './demo.js?v=17';
-import { mountLab, labStrings } from './lab.js?v=17';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=17';
-import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=17';
-import en from './content/en.js?v=17';
-import cs from './content/cs.js?v=17';
-import pl from './content/pl.js?v=17';
+import { CONFIG } from './config.js?v=18';
+import { esc, makeFill, navHtml } from './render.js?v=18';
+import { META } from './content/meta.js?v=18';
+import { mountDemo } from './demo.js?v=18';
+import { mountLab, labStrings } from './lab.js?v=18';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=18';
+import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=18';
+import en from './content/en.js?v=18';
+import cs from './content/cs.js?v=18';
+import pl from './content/pl.js?v=18';
 
 const LANGS = { en, cs, pl };
 const $ = (s, el = document) => el.querySelector(s);
@@ -177,7 +177,7 @@ function paint(fromHash) {
   wireBoard();
   if (page === 'demo') unmounts.push(mountDemo($('#sim'), T.ui.demo));
   if (page === 'home') unmounts.push(mountEink(lang), mountMesh());
-  ({ firmware: initVerify, releases: initReleases, faq: initFaq, form: initForms }[page] || (() => {}))();
+  ({ firmware: initFirmware, faq: initFaq, form: initForms }[page] || (() => {}))();
   if (!(anchor && showAnchor(anchor)) && fromHash) window.scrollTo(0, 0);
   reveal(main);
 }
@@ -200,6 +200,8 @@ function wireCopy() {
 const hexOf = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const unhex = (s) => new Uint8Array((s.match(/../g) || []).map((h) => parseInt(h, 16)));
 const sha256 = async (bytes) => hexOf(await crypto.subtle.digest('SHA-256', bytes));
+
+function initFirmware() { initVerify(); initReleases(); }
 
 function initVerify() {
   const files = {};
@@ -284,13 +286,19 @@ async function initReleases() {
   try {
     const list = await (await fetch('/releases.json', { cache: 'no-store' })).json();
     const R = T.ui.releases;
-    el.innerHTML = list.map((r) => `<article class="card release">
-      <header><h2>${esc(r.name)} <span class="ver">v${esc(r.version)}</span></h2>${/demo/i.test(r.version) ? `<span class="pill warn">DEMO</span>` : ''}</header>
+    // Development and demo builds are labelled as such; a notice shows while there is nothing else to download.
+    const kind = (r) => (/demo/i.test(r.version) ? 'DEMO' : /dev/i.test(r.version) ? 'TEST' : '');
+    const notice = list.length && list.every(kind) ? `<div class="callout warn"><p>${R.testOnly}</p></div>` : '';
+    el.innerHTML = notice + list.map((r) => `<details class="qa release">
+      <summary><span class="name">${esc(r.board)} <span class="ver">v${esc(r.version)}</span></span>${kind(r) ? `<span class="pill warn">${kind(r)}</span>` : ''}</summary><div>
       ${(r.notes?.[lang] || r.note) ? `<p class="small">${esc(r.notes?.[lang] || r.note)}</p>` : ''}
       <dl class="meta"><dt>${R.board}</dt><dd><code>${esc(r.board)}</code></dd><dt>${R.commit}</dt><dd><code>${esc(r.upstream_commit)}</code></dd><dt>${R.built}</dt><dd>${esc(fmtDate(r.built_at))}</dd><dt>${R.algs}</dt><dd>${esc((r.signature_algs || []).join(' + '))}</dd></dl>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${R.file}</th><th>${R.size}</th><th>SHA-256</th></tr></thead><tbody>${(r.files || []).map((f) => `<tr><td><a href="/${esc(r.path)}/${esc(f.name)}" download>${esc(f.name)}</a></td><td>${f.size.toLocaleString(LOCALE[lang])} B</td><td><code class="hash">${esc(f.sha256)}</code></td></tr>`).join('')}</tbody></table></div>
       <p class="links"><a href="/${esc(r.path)}/manifest.json" download>manifest.json</a> · <a href="/${esc(r.path)}/manifest.sig" download>manifest.sig</a> · <a href="${href('firmware', lang, 'verify')}">${R.verify} →</a></p>
-    </article>`).join('') || `<p>${R.none}</p>`;
+    </div></details>`).join('') || `<p>${R.none}</p>`;
+    // The list pushes the sections below it down, so go back to the one the address asks for.
+    const { anchor } = parseLocation(location);
+    if (anchor) document.getElementById(anchor)?.scrollIntoView();
   } catch {
     el.innerHTML = `<p>${T.ui.releases.none}</p>`;
   }
