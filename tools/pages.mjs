@@ -1,15 +1,15 @@
-// Writes one complete HTML file per address (/cs/sestaveni-fw -> cs/sestaveni-fw.html) from site/index.html, with the page's
+// Writes one complete HTML file per address (/cs/firmware -> cs/firmware.html) from site/index.html, with the page's
 // text, title, description and structured data already in it, so search engines and AI crawlers can read it without JavaScript.
 // Also writes 404.html, sitemap.xml, robots.txt and llms.txt.
 // Usage: node tools/pages.mjs [site directory]. Run by .github/workflows/pages.yml before each deploy.
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const src = fileURLToPath(new URL('../site', import.meta.url));
 const out = process.argv[2] || src;
 const load = (f) => import(pathToFileURL(join(src, f)).href);
-const { ROUTES, LANG_CODES, SLUGS, href } = await load('routes.js');
+const { ROUTES, LANG_CODES, SLUGS, OLD_SLUGS, href, parseLocation } = await load('routes.js');
 const { makeFill, navHtml, esc } = await load('render.js');
 const { META } = await load('content/meta.js');
 const { CONFIG } = await load('config.js');
@@ -95,6 +95,11 @@ for (const lang of LANG_CODES) {
     h = swap(h, /<main id="main"[^>]*>.*?<\/main>/s, `<main id="main" class="wrap" tabindex="-1" data-prerendered="${lang}/${page}">${body}</main>`);
     h = swap(h, '<div class="wrap" id="foot"></div>', `<div class="wrap" id="foot">${fill(T.ui.footer)}</div>`);
     await writeFile(join(out, lang, `${SLUGS[page][lang] || 'index'}.html`), h);
+  }
+  // Addresses of merged pages serve the page they moved to; the site then corrects the address bar.
+  for (const old of Object.values(OLD_SLUGS)) {
+    const { page } = parseLocation({ pathname: `/${lang}/${old[lang]}`, hash: '' });
+    await copyFile(join(out, lang, `${SLUGS[page][lang]}.html`), join(out, lang, `${old[lang]}.html`));
   }
 }
 await writeFile(join(out, '404.html'), swap(html, '<link rel="canonical"', '<meta name="robots" content="noindex">\n  <link rel="canonical"'));
