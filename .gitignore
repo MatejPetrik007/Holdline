@@ -7,3 +7,8 @@ authority/
 /.etc/
 .env
 *.secret.json
+# written by tools/pages.mjs
+/site/en/
+/site/cs/
+/site/pl/
+/site/404.html

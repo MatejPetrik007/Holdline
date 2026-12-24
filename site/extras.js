@@ -177,7 +177,7 @@ export function mountMesh() {
 // ---------- heading anchors ----------
 // Gives every heading and FAQ entry a stable id so the palette (and people) can deep-link to it.
 const ANCHORS = 'h1, h2, h3, details.qa';
-export function anchorize(root, page) {
+export function anchorize(root, path) {
   const used = new Set([...root.querySelectorAll('[id]')].map((e) => e.id));
   for (const el of root.querySelectorAll(ANCHORS)) {
     if (el.id) continue;
@@ -187,7 +187,7 @@ export function anchorize(root, page) {
     used.add(id);
     el.id = id;
     if (el.matches('h2, h3') && !el.closest('.card, .steps, .sim')) {
-      el.insertAdjacentHTML('beforeend', ` <a class="anchor" href="#/${page}#${id}" aria-label="#">#</a>`);
+      el.insertAdjacentHTML('beforeend', ` <a class="anchor" href="${path}#${id}" aria-label="#">#</a>`);
     }
   }
 }
