@@ -3,7 +3,7 @@ const DISCLAIMER = `<p><b>Upozornění:</b> toto je neoficiální komunitní bui
 export default {
   ui: {
     brand: 'Holdline',
-    nav: { crisis: 'Blackout a 72 hodin', home: 'Úvod', demo: 'Simulace blackoutu', hardware: 'Hardware', build: 'Sestavení FW', solar: 'Solár', lab: 'Laboratoř', openhw: 'Open hardware', access: 'Přístupnost', form: 'Formulář', faq: 'Otázky a odpovědi', verify: 'Ověření', security: 'Bezpečnost', releases: 'Vydání', about: 'O projektu' },
+    nav: { crisis: 'Blackout a 72 hodin', home: 'Úvod', demo: 'Simulace blackoutu', hardware: 'Hardware', firmware: 'Firmware', solar: 'Solár', lab: 'Laboratoř', openhw: 'Open hardware', access: 'Přístupnost', form: 'Formulář', faq: 'Otázky a odpovědi', security: 'Bezpečnost', releases: 'Vydání', about: 'O projektu' },
     up: 'ověř upstream',
     copy: 'KOPÍROVAT', copied: 'ZKOPÍROVÁNO',
     pinCols: ['Součástka', 'Signál', 'Pin ESP32-S3', 'K čemu slouží'],
@@ -167,12 +167,12 @@ export default {
   <a class="card" href="#/access"><div class="feature-icon">⠿</div><span class="num">06</span><h3>Přístupné pro neslyšící a nevidomé</h3><p>Zaregistruj se pro doplňky jako Braillova klávesnice nebo haptický pásek na kůži. Jsou také open source, takže si je můžeš postavit i sám. →</p></a>
 </div>
 
-<div class="cta"><a class="btn accent" href="#/verify">Ověřit soubor firmwaru</a><a class="btn" href="#/build">Sestavit firmware sám</a><a class="btn" href="#/solar#lab">Otevřít laboratoř: kalkulačky vysílání a soláru →</a></div>
+<div class="cta"><a class="btn accent" href="#/firmware#verify">Ověřit soubor firmwaru</a><a class="btn" href="#/firmware#build">Sestavit firmware sám</a><a class="btn" href="#/solar#lab">Otevřít laboratoř: kalkulačky vysílání a soláru →</a></div>
 
 <div class="two">
   <div>
     <h2>Jak tu funguje důvěra</h2>
-    <p>Stránka <a href="#/verify">Ověření</a> spočítá SHA-256 hash tvého <code>.bin</code>, porovná ho s manifestem a ověří podpisy ML-DSA-65 a Ed25519 vůči veřejnému klíči vydavatele, vše lokálně v prohlížeči. Zobrazený otisk klíče pak porovnáš s otiskem zveřejněným druhým kanálem (repozitář na GitHubu nebo tištěná kartička). Podrobnosti na stránce <a href="#/security">Bezpečnost</a>.</p>
+    <p>Stránka <a href="#/firmware#verify">Firmware</a> spočítá SHA-256 hash tvého <code>.bin</code>, porovná ho s manifestem a ověří podpisy ML-DSA-65 a Ed25519 vůči veřejnému klíči vydavatele, vše lokálně v prohlížeči. Zobrazený otisk klíče pak porovnáš s otiskem zveřejněným druhým kanálem (repozitář na GitHubu nebo tištěná kartička). Podrobnosti na stránce <a href="#/security">Bezpečnost</a>.</p>
     <p>Zdroje pravdy upstream: <a href="https://github.com/meshtastic/firmware" rel="noopener">repozitář firmwaru Meshtastic</a> a <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org</a>. Vše, co se může upstream změnit (seznam desek, build targety, postup nahrání), je označeno {{UP}}.</p>
   </div>
   <div>
@@ -228,7 +228,7 @@ export default {
 <div class="two">
   <div>
     <ul>
-      <li><b>Složený uzel</b> v odolné krabičce IP65: deska, LoRa rádio, E-Ink displej, baterie, nabíječka a regulátor, vše zapojené, zapájené, nahrané <a href="#/verify">ověřeným firmwarem</a> a nastavené na region <code>EU_868</code> a kanál sítě.</li>
+      <li><b>Složený uzel</b> v odolné krabičce IP65: deska, LoRa rádio, E-Ink displej, baterie, nabíječka a regulátor, vše zapojené, zapájené, nahrané <a href="#/firmware#verify">ověřeným firmwarem</a> a nastavené na region <code>EU_868</code> a kanál sítě.</li>
       <li><b>Anténa</b> (šroubovací SMA).</li>
       <li><b>Solární panel</b> s konektorem, který nejde zapojit obráceně.</li>
       <li><b>Držák</b> a tištěný rychlý návod (na požádání v Braillově písmu nebo velkým písmem).</li>
@@ -299,10 +299,25 @@ export default {
 <h2 id="selfhost">Postavím si sám: dej vědět</h2>
 <p>Chceš si postavit vlastní uzel nebo doplňky? Dej vědět v <a href="#/form#build">registračním formuláři</a>, aby ti ho v navrhovaném modelu stát neposílal a mohl ti rezervovat sady dílů.</p>`,
 
-    build: `
-<p class="eyebrow">sestavení</p>
-<h1>Sestav si firmware sám</h1>
-<p class="lede">Sestavení ze zdrojových kódů je nejsilnější forma ověření: přeložíš přesně daný upstream commit sám a nemusíš věřit žádné hotové binárce. Názvy prostředí, cíle a postup nahrání se upstream mění, proto jsou konkrétní hodnoty označené {{UP}}.</p>
+    firmware: `
+<p class="eyebrow">firmware</p>
+<h1>Ověř si firmware, nebo si ho sestav sám</h1>
+<p class="lede">Stáhl sis hotové vydání? Ověř, že ho nikdo nezměnil. Nechceš věřit žádné hotové binárce? Sestav si firmware ze zdrojových kódů podle postupu níž.</p>
+<div class="toc"><a href="#/firmware#verify">Ověřit soubor firmwaru</a><a href="#/firmware#build">Sestavit firmware sám</a></div>
+
+<h2 id="verify">Ověř build firmwaru</h2>
+<p>Přetáhni sem tři soubory vydání. Vše se kontroluje lokálně v prohlížeči pomocí WebCrypto a přibalené postkvantové knihovny. Žádný soubor se nikam nenahrává.</p>
+<p>Vydání jsou podepsaná postkvantovou kryptografií standardizovanou NIST (<b>ML-DSA-65, FIPS 204</b>) a navíc <b>Ed25519</b> jako hybridní záloha. Platný podpis znamená, že vydání opravdu pochází od vydavatele tohoto webu. Dokazuje pravost, <b>ne</b> schválení vládou nebo jinou autoritou.</p>
+<div class="drops">
+  <label class="drop" data-kind="bin"><b>firmware.bin</b><span class="small">binárka, kterou chceš nahrát</span><span class="fname">přetáhni soubor nebo klikni</span><input type="file" accept=".bin,application/octet-stream"></label>
+  <label class="drop" data-kind="manifest"><b>manifest.json</b><span class="small">obsahuje hash souboru</span><span class="fname">přetáhni soubor nebo klikni</span><input type="file" accept=".json,application/json"></label>
+  <label class="drop" data-kind="sig"><b>manifest.sig</b><span class="small">{ "ML-DSA-65": "…", "Ed25519": "…" }</span><span class="fname">přetáhni soubor nebo klikni</span><input type="file"></label>
+</div>
+<div class="cta" style="margin-top:0"><button class="btn" id="v-demo" type="button">Vyzkoušet na demo vydání</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">čekám na soubory: 0/3</span></div>
+<div id="v-result" aria-live="polite"></div>
+
+<h2 id="build">Sestav si firmware sám</h2>
+<p>Sestavení ze zdrojových kódů je nejsilnější forma ověření: přeložíš přesně daný upstream commit sám a nemusíš věřit žádné hotové binárce. Názvy prostředí, cíle a postup nahrání se upstream mění, proto jsou konkrétní hodnoty označené {{UP}}.</p>
 <ol class="steps">
   <li><h3>Nainstaluj PlatformIO</h3><p>Build systém, který firmware Meshtastic používá. Nainstaluj CLI (nebo rozšíření pro VS Code) podle <a href="https://platformio.org" rel="noopener">platformio.org</a> {{UP}}.</p><pre><code>pip install platformio</code></pre></li>
   <li><h3>Naklonuj repozitář firmwaru Meshtastic</h3><p>Poznamenej si commit, ze kterého stavíš; porovnej ho s <code>upstream_commit</code> v manifestu vydání.</p><pre><code>git clone https://github.com/meshtastic/firmware.git
@@ -311,9 +326,9 @@ git rev-parse HEAD   # musí odpovídat upstream_commit v manifestu</code></pre>
   <li><h3>Vyber prostředí pro svou desku</h3><p>Prostředí jsou sekce <code>[env:…]</code> v <code>platformio.ini</code>. Pro DIY desku nejdřív zkopíruj <code>variants/diy_s3_eink</code> z <a href="{{REPO}}">tohoto repa</a> do stromu firmwaru. Přesný <code>&lt;env-name&gt;</code> ověř {{UP}}.</p><pre><code>pio project config | grep "env:"   # nebo projdi platformio.ini</code></pre></li>
   <li><h3>Sestav</h3><pre><code>pio run -e &lt;env-name&gt;</code></pre></li>
   <li><h3>Nahraj</h3><p>Nahraj přes USB pomocí PlatformIO, nebo použij oficiální webový flasher <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a> {{UP}}. <b>Nejdřív připoj anténu.</b></p><pre><code>pio run -e &lt;env-name&gt; --target upload</code></pre></li>
-  <li><h3>Ověř, co jsi sestavil nebo stáhl</h3><p>Hotový <code>.bin</code> ověř na stránce <a href="#/verify">Ověření</a>. Pokud jsi stavěl ze zdrojů, porovnej hash své binárky s hashem v manifestu pro stejný upstream commit.</p></li>
+  <li><h3>Ověř, co jsi sestavil nebo stáhl</h3><p>Hotový <code>.bin</code> ověř <a href="#/firmware#verify">nahoře na této stránce</a>. Pokud jsi stavěl ze zdrojů, porovnej hash své binárky s hashem v manifestu pro stejný upstream commit.</p></li>
 </ol>
-<h2>Kde je pravda</h2>
+<h3>Kde je pravda</h3>
 <ul>
   <li>Zdrojový kód a build prostředí: <a href="https://github.com/meshtastic/firmware" rel="noopener">github.com/meshtastic/firmware</a> {{UP}}</li>
   <li>Dokumentace: <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org/docs</a> {{UP}}</li>
@@ -419,7 +434,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
     <ul>
       <li><b>Varování centrální autority</b> (povodeň, evakuace, úkryt, pitná voda, výpadek proudu, konec nebezpečí…): předtočená videa, která natáčejí neslyšící rodilí mluvčí s organizacemi neslyšících. Varování nese kód šablony; místo a čas se doplní textem a prstovou abecedou.</li>
       <li><b>Ostatní zprávy</b> uvidíš jako velký čitelný text. Strojový překlad volného textu do znakového jazyka zatím není dost spolehlivý na to, abychom ho používali na varování.</li>
-      <li>Knihovnu videí aktualizuje centrální autorita <a href="#/verify">podepsaným vydáním</a>, stejně jako firmware.</li>
+      <li>Knihovnu videí aktualizuje centrální autorita <a href="#/firmware#verify">podepsaným vydáním</a>, stejně jako firmware.</li>
       <li>Jazyk vybereš v <a href="#/form#adapted">registraci</a>.</li>
     </ul>
   </div>
@@ -518,7 +533,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <details class="qa"><summary>Musím pájet?</summary><div><p><b>Ne.</b> Každý uzel dorazí kompletně složený. Pájení je jen pro ty, kdo se rozhodnou postavit si vlastní; proto jsou schémata a zapojení pinů zveřejněné. Pokud chceš, dej vědět <a href="#/form#build">formulářem pro vlastní stavbu</a>, aby ti ho v navrhovaném modelu stát neposílal.</p></div></details>
 <details class="qa"><summary>Chci si postavit vlastní. Jak ho sestavit krok za krokem?</summary><div>
 <ol>
-  <li><b>Nejdřív test na stole.</b> Připoj DevKitC přes USB, nahraj firmware (viz <a href="#/build">Sestavení FW</a>) a ověř, že deska nabootuje, než cokoli zapojíš.</li>
+  <li><b>Nejdřív test na stole.</b> Připoj DevKitC přes USB, nahraj firmware (viz <a href="#/firmware#build">Sestav si firmware sám</a>) a ověř, že deska nabootuje, než cokoli zapojíš.</li>
   <li><b>Anténa na rádiový modul.</b> Anténu připoj vždy dřív, než rádio dostane napájení. Vysílání bez ní může zničit SX1262.</li>
   <li><b>Zapoj rádio</b> (SPI + BUSY, DIO1, RESET) podle <a href="#/faq#wiring">schématu níže</a>. Vodiče krátké, pod 10 cm.</li>
   <li><b>Zapoj e-paper modul</b> (SPI + DC, RST, BUSY). Sdílí 3V3 a GND.</li>
@@ -531,7 +546,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <details class="qa"><summary>Jakou frekvenci použít v Česku a Polsku?</summary><div><p>Pásmo EU 868 MHz, region <code>EU_868</code> v Meshtasticu. Dodané uzly jsou už nastavené. Když stavíš vlastní, kup verzi rádia a antény na 868 MHz. Jiné země: ověř místní pravidla a seznam regionů upstream {{UP}}.</p></div></details>
 <details class="qa"><summary>Displej zůstává prázdný. Co teď?</summary><div><p>Dodaný uzel: zkontroluj solární konektor a nech baterii pár hodin nabíjet na denním světle, pak se zeptej v <a href="#/faq#ask">otázkách</a>. Vlastní stavba: zkontroluj zapojení BUSY a RST, ověř, že model displeje ve variantě odpovídá tvému panelu (2,13″ a 2,9″ mají jiné ovladače), a změř 3,3 V na modulu. Na deskách Heltec se displej napájí přes Vext (GPIO45, LOW = zap.).</p></div></details>
 <details class="qa"><summary>Jak připojím uzel do sítě?</summary><div><p>Dodané uzly jsou už připojené. Vlastní stavba: nastav region a pak použij URL kanálu zveřejněnou v kanálu jen pro čtení. Krok za krokem: <a href="#/hardware#connect">Open hardware → Připojení</a>.</p></div></details>
-<details class="qa"><summary>Jak poznám, že je firmware pravý?</summary><div><p>Použij stránku <a href="#/verify">Ověření</a>: zkontroluje hash SHA-256 a podpisy ML-DSA-65 + Ed25519 v prohlížeči, pak porovnej otisk klíče s tím v README na GitHubu.</p></div></details>
+<details class="qa"><summary>Jak poznám, že je firmware pravý?</summary><div><p>Použij stránku <a href="#/firmware#verify">Firmware</a>: zkontroluje hash SHA-256 a podpisy ML-DSA-65 + Ed25519 v prohlížeči, pak porovnej otisk klíče s tím v README na GitHubu.</p></div></details>
 <details class="qa"><summary>Můžu si Braillovu klávesnici nebo haptický náramek připojit sám?</summary><div><p>Ano. Oba doplňky jsou open hardware: klávesnice používá I²C na GPIO17/18, haptický náramek Pro sériový modul na GPIO15/16. Viz <a href="#/access#build">Přístupnost → postav si sám</a>.</p></div></details>
 <details class="qa"><summary>Co mesh dělá při blackoutu?</summary><div><p>Doručuje zprávy dál, i když mobilní vysílače utichnou. Podívej se na <a href="#/demo">simulaci blackoutu</a>.</p></div></details>
 <details class="qa"><summary>Můžu tu chatovat s ostatními uživateli?</summary><div><p>Ne. Na tomto webu se můžeš ptát jen centrální autority. Otázky a oficiální odpovědi se objevují v kanálu jen pro čtení; mezi uživateli nejsou odpovědi ani komentáře.</p></div></details>
@@ -571,30 +586,17 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <p class="small">Otázky a oficiální odpovědi, automaticky přeložené. Kromě centrální autority sem nikdo nepíše.</p>
 <div class="channel" id="channel"><p class="empty">…</p></div>`,
 
-    verify: `
-<p class="eyebrow">ověření</p>
-<h1>Ověř build firmwaru</h1>
-<p class="lede">Přetáhni sem tři soubory vydání. Vše se kontroluje lokálně v prohlížeči pomocí WebCrypto a přibalené postkvantové knihovny. Žádný soubor se nikam nenahrává.</p>
-<p>Vydání jsou podepsaná postkvantovou kryptografií standardizovanou NIST (<b>ML-DSA-65, FIPS 204</b>) a navíc <b>Ed25519</b> jako hybridní záloha. Platný podpis znamená, že vydání opravdu pochází od vydavatele tohoto webu. Dokazuje pravost, <b>ne</b> schválení vládou nebo jinou autoritou.</p>
-<div class="drops">
-  <label class="drop" data-kind="bin"><b>firmware.bin</b><span class="small">binárka, kterou chceš nahrát</span><span class="fname">přetáhni soubor nebo klikni</span><input type="file" accept=".bin,application/octet-stream"></label>
-  <label class="drop" data-kind="manifest"><b>manifest.json</b><span class="small">obsahuje hash souboru</span><span class="fname">přetáhni soubor nebo klikni</span><input type="file" accept=".json,application/json"></label>
-  <label class="drop" data-kind="sig"><b>manifest.sig</b><span class="small">{ "ML-DSA-65": "…", "Ed25519": "…" }</span><span class="fname">přetáhni soubor nebo klikni</span><input type="file"></label>
-</div>
-<div class="cta" style="margin-top:0"><button class="btn" id="v-demo" type="button">Vyzkoušet na demo vydání</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">čekám na soubory: 0/3</span></div>
-<div id="v-result" aria-live="polite"></div>`,
-
     security: `
 <p class="eyebrow">bezpečnostní model</p>
 <h1>Co hash a podpisy skutečně chrání</h1>
 <h2>Hash vs. podpis, srozumitelně</h2>
-<p><b>SHA-256 hash</b> je otisk souboru. Změní-li se ve firmwaru jediný bit, hash se úplně změní. Manifest obsahuje očekávaný hash, takže stránka <a href="#/verify">Ověření</a> pozná, jestli je tvůj <code>.bin</code> bit po bitu ten soubor, který vydavatel sestavil. Samotný hash ale neřekne, <i>kdo</i> ho sestavil.</p>
-<p><b>Podpis</b> je kryptografické razítko vydavatele na manifestu. Když někdo manifest upraví nebo firmware vymění, podpis přestane sedět. Stránka Ověření ho kontroluje vůči klíči vydavatele, který je součástí webu jako <code>pubkey.json</code>.</p>
+<p><b>SHA-256 hash</b> je otisk souboru. Změní-li se ve firmwaru jediný bit, hash se úplně změní. Manifest obsahuje očekávaný hash, takže stránka <a href="#/firmware#verify">Firmware</a> pozná, jestli je tvůj <code>.bin</code> bit po bitu ten soubor, který vydavatel sestavil. Samotný hash ale neřekne, <i>kdo</i> ho sestavil.</p>
+<p><b>Podpis</b> je kryptografické razítko vydavatele na manifestu. Když někdo manifest upraví nebo firmware vymění, podpis přestane sedět. Stránka Firmware ho kontroluje vůči klíči vydavatele, který je součástí webu jako <code>pubkey.json</code>.</p>
 <h2>Proč postkvantová kryptografie</h2>
 <p>Dnešní podpisy (např. Ed25519) stojí na matematice, kterou by budoucí velké kvantové počítače mohly prolomit. ML-DSA (FIPS 204) je standardizovaný NIST a navržený tak, aby odolal i kvantovému útočníkovi. Ed25519 zůstává vedle něj jako hybridní záloha.</p>
 <div class="callout"><p>Platný podpis dokazuje, že vydání zveřejnil držitel soukromého klíče tohoto webu. <b>Není</b> to schválení vládou, regulátorem ani jinou autoritou a nepotvrzuje, že je firmware bezpečný, legální ve tvé zemi nebo bez chyb.</p></div>
 <h2>Důvěra v samotný veřejný klíč</h2>
-<p>Podpis je jen tak důvěryhodný jako klíč, vůči kterému ho ověřuješ. Stránka Ověření ukazuje SHA-256 otisk každého klíče vydavatele. Porovnej ho s otiskem zveřejněným druhým kanálem, například v README na GitHubu nebo na tištěné kartičce předané osobně. Pokud se liší, žádnému PASS nevěř.</p>
+<p>Podpis je jen tak důvěryhodný jako klíč, vůči kterému ho ověřuješ. Stránka Firmware ukazuje SHA-256 otisk každého klíče vydavatele. Porovnej ho s otiskem zveřejněným druhým kanálem, například v README na GitHubu nebo na tištěné kartičce předané osobně. Pokud se liší, žádnému PASS nevěř.</p>
 <h2>Co podepisování firmwaru NECHRÁNÍ</h2>
 <ul>
   <li><b>Šifrování zpráv je samostatná věc.</b> Provoz v síti šifruje Meshtastic vlastním mechanismem pro každý kanál; viz <a href="https://meshtastic.org/docs/overview/encryption/" rel="noopener">oficiální dokumentace</a> {{UP}}.</li>
@@ -613,7 +615,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
     releases: `
 <p class="eyebrow">vydání</p>
 <h1>Vydání</h1>
-<p class="lede">Generováno z <code>releases.json</code>. Každé vydání má <code>firmware.bin</code>, <code>manifest.json</code> a <code>manifest.sig</code>, které ověříš na stránce <a href="#/verify">Ověření</a>.</p>
+<p class="lede">Generováno z <code>releases.json</code>. Každé vydání má <code>firmware.bin</code>, <code>manifest.json</code> a <code>manifest.sig</code>, které ověříš na stránce <a href="#/firmware#verify">Firmware</a>.</p>
 <div id="rel-list" class="grid" style="grid-template-columns:1fr"><p>…</p></div>`,
   },
 };
