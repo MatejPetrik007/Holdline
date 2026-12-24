@@ -3,7 +3,7 @@ const DISCLAIMER = `<p><b>Disclaimer:</b> this is an unofficial community build 
 export default {
   ui: {
     brand: 'Holdline',
-    nav: { home: 'Home', demo: 'Blackout demo', hardware: 'Hardware', firmware: 'Firmware', solar: 'Solar', lab: 'Lab', openhw: 'Open hardware', access: 'Accessibility', form: 'Form', faq: 'Q&A', security: 'Security', releases: 'Releases', about: 'About' },
+    nav: { crisis: '72 hours without power', home: 'Home', demo: 'Blackout demo', hardware: 'Hardware', firmware: 'Firmware', solar: 'Solar', lab: 'Lab', openhw: 'Open hardware', access: 'Accessibility', form: 'Form', faq: 'Q&A', security: 'Security', releases: 'Releases', about: 'About' },
     up: 'check upstream',
     copy: 'COPY', copied: 'COPIED',
     pinCols: ['Part', 'Signal', 'ESP32-S3 pin', 'What it does'],
@@ -83,10 +83,50 @@ export default {
       noInbox: '<b>The registration inbox is not configured yet.</b> Your answers are below (and copied to your clipboard if allowed). Keep them; you can send them as soon as the address is published in the channel.',
       copied: 'Copied to clipboard.',
     },
-    footer: DISCLAIMER + `<p class="stamp">no cookies · no tracking · no third-party requests · verification runs locally in your browser · <a href="{{REPO}}">source on GitHub</a> · hardware CERN-OHL-S-2.0 · firmware GPL-3.0</p>`,
+    footer: DISCLAIMER + '<p><a href="#/crisis">72 hours without power: what to do in a blackout</a></p>' + `<p class="stamp">no cookies · no tracking · no third-party requests · verification runs locally in your browser · <a href="{{REPO}}">source on GitHub</a> · hardware CERN-OHL-S-2.0 · firmware GPL-3.0</p>`,
   },
 
   pages: {
+    crisis: `
+<h1>72 hours without power: what to do in a blackout</h1>
+<p class="lede">A large power outage can also stop water, heating, mobile phones and the internet. The Czech Ministry of the Interior advises households to be ready for the first three days. This is a short overview based on its <a href="https://www.72h.gov.cz/en" rel="noopener">72 hours</a> handbook.</p>
+<div class="callout bad"><p><b>Is someone's life or health at risk? Call 112 now.</b> The 72-hour rule only applies when nobody is in immediate danger.</p></div>
+
+<h2 id="supplies">What to prepare for 72 hours</h2>
+<ul>
+  <li><b>Drinking water:</b> 2 litres per adult per day, so 6 litres for three days. With cooking and hygiene, count on 10 to 15 litres a day.</li>
+  <li><b>Food</b> you don't have to cook or heat.</li>
+  <li><b>A battery radio</b>, spare batteries and a charged power bank.</li>
+  <li><b>Cash</b> in coins and small notes. Cards and cash machines will not work.</li>
+  <li><b>Warm clothes and blankets</b> for everyone at home.</li>
+  <li><b>Important phone numbers</b> written on paper.</li>
+</ul>
+
+<h2 id="outage">What to do when the power goes out</h2>
+<ol>
+  <li>Check your fuses and see whether the neighbours have light.</li>
+  <li>Disconnect appliances, most easily with the main breaker.</li>
+  <li>Turn on a battery radio and listen for the municipal loudspeakers.</li>
+  <li>Call only if you must. An overloaded network slows down rescuers too.</li>
+  <li>Keep the heat in one room and close the doors to the others.</li>
+  <li>Stay away from fallen power lines. Report them to the municipality or the electricity supplier.</li>
+  <li>When power returns, check the stove, other appliances and the food in your fridge and freezer.</li>
+</ol>
+
+<h2 id="communication">How to get information without internet or mobile signal</h2>
+<p>Cell towers have limited backup batteries. If the power is out over a large area, calls and data can fail after a while. What remains is battery radio, municipal loudspeakers, sirens and the official notice board.</p>
+<p><a href="#/home">Holdline</a> is aimed at this gap: a proposed radio network in which each home has a small solar node with a screen. Municipal crisis management sends a message, such as where the water tanker is, and the nodes pass it on without mains power, a mobile operator or the internet. The <a href="#/demo">blackout simulation</a> shows how it works.</p>
+<div class="callout"><p>Holdline is an independent project proposal. It is not part of the 72 hours campaign, no authority has approved it, and it does not replace supplies or a radio.</p></div>
+
+<h2 id="questions">Common questions</h2>
+<details class="qa" open><summary>What is the Czech 72 hours handbook?</summary><div><p>A handbook from the Czech Ministry of the Interior on getting through the first three days of a crisis at home, such as a power or water outage. You can get it at <a href="https://www.72h.gov.cz/en/download" rel="noopener">72h.gov.cz</a>.</p></div></details>
+<details class="qa"><summary>How much water do I need for 72 hours?</summary><div><p>For drinking, 6 litres per adult, or 2 litres a day. Including cooking and hygiene, it comes to 30 to 45 litres per person for three days.</p></div></details>
+<details class="qa"><summary>Do mobile phones and the internet work in a blackout?</summary><div><p>Perhaps at first, but don't rely on it. Cell towers have limited backup batteries and can stop working when a large area loses power.</p></div></details>
+<details class="qa"><summary>How can a municipality alert people without power or internet?</summary><div><p>With loudspeakers and sirens, if they have backup power, and with radio broadcasts. Another option is a LoRa radio network with its own solar power, which is what Holdline proposes. It also delivers text that people can read again later.</p></div></details>
+
+<h2 id="sources">Sources</h2>
+<p>Czech Ministry of the Interior: <a href="https://www.72h.gov.cz/en/72-hours" rel="noopener">why 72 hours</a>, <a href="https://www.72h.gov.cz/en/water" rel="noopener">water</a>, <a href="https://www.72h.gov.cz/en/power-outage" rel="noopener">during a power outage</a>, <a href="https://www.72h.gov.cz/en/information-and-communication" rel="noopener">information and communication</a>. Checked on 24 December 2026 against the Czech version. If the advice differs, follow the ministry's website.</p>
+`,
     about: `
 <h1>About Holdline</h1>
 

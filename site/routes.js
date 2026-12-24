@@ -11,9 +11,12 @@ export const SLUGS = {
   faq: { en: 'faq', cs: 'faq', pl: 'faq' },
   security: { en: 'security', cs: 'bezpecnost', pl: 'bezpieczenstwo' },
   releases: { en: 'releases', cs: 'vydani', pl: 'wydania' },
+  crisis: { en: '72-hours-blackout', cs: '72-hodin-blackout', pl: '72-godziny-blackout' },
   about: { en: 'about', cs: 'o-projektu', pl: 'o-projekcie' },
 };
 export const ROUTES = Object.keys(SLUGS);
+// Left out of the top menu; linked from the footer, site search and sitemap.
+export const HIDDEN = ['crisis'];
 
 export const href = (page, lang, anchor) => `/${lang}/${SLUGS[page][lang]}${anchor ? '#' + anchor : ''}`;
 
