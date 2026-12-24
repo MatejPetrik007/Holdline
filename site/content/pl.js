@@ -135,7 +135,8 @@ export default {
   <img src="/founder.jpg" alt="Matej Petrík" width="480" height="600" loading="lazy">
   <div>
     <p><b>Matej Petrík</b>, Founder</p>
-    <p>Studiuje politologię i stosunki międzynarodowe na Wydziale Nauk Społecznych Uniwersytetu Karola oraz politykę bezpieczeństwa w CEVRO w Pradze. W Urzędzie Rządu Republiki Czeskiej zajmował się agendą bezpieczeństwa u ministra ds. europejskich. Ma też zaplecze techniczne, w tym czeskie uprawnienia elektrotechniczne według §&nbsp;6.</p>
+    <p>Techniką interesuje się od dzieciństwa, a bezpieczeństwem zajął się po wybuchu wojny w Ukrainie. Holdline połączył jedno z drugim.</p>
+    <p>Jest studentem studiów regionalnych (teritoriální studia) na Wydziale Nauk Społecznych Uniwersytetu Karola, studiuje też politykę bezpieczeństwa w CEVRO w Pradze. W Urzędzie Rządu Republiki Czeskiej zajmował się agendą bezpieczeństwa u ministra ds. europejskich. Ma czeskie uprawnienia elektrotechniczne według §&nbsp;6.</p>
     <p>Jest absolwentem programów YPALA i Nexteria, organizował publiczne debaty o bezpieczeństwie i uczestniczył w programie Svět 2.0.</p>
     <p>Holdline powstał na hackathonie w ramach Cross-Border Dialogue w Czeskim Cieszynie, prowadzonym przez Centrum na rzecz Poinformowanego Społeczeństwa (Centrum pro informovanou společnost). Matej następnie poniósł projekt dalej i go rozwija. Celem projektu jest, aby gospodarstwa domowe w gminie otrzymywały ostrzeżenia i mogły skontaktować się z zarządzaniem kryzysowym także wtedy, gdy zabraknie prądu, sieci komórkowej i internetu.</p>
     <p><b>Kontakt:</b> <a href="mailto:founder@holdline.cz">founder@holdline.cz</a> · <a href="https://www.linkedin.com/in/petrikmatej" rel="noopener">LinkedIn</a> · <a href="https://threema.id/NU8HBND2" rel="noopener">Threema</a></p>

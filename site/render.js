@@ -1,7 +1,7 @@
 // Turns the content strings into HTML. No DOM access, so both the browser (app.js) and the build (tools/pages.mjs) use it.
-import { CONFIG } from './config.js?v=21';
-import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=21';
-import { ROUTES, HIDDEN, href, localizeLinks } from './routes.js?v=21';
+import { CONFIG } from './config.js?v=22';
+import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=22';
+import { ROUTES, HIDDEN, href, localizeLinks } from './routes.js?v=22';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
