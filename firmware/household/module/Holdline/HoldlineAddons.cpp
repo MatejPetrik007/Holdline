@@ -82,8 +82,9 @@ void haptic(uint8_t kind)
 void bandSend(const char *line)
 {
 #if defined(HOLDLINE_BAND_RX) && defined(HOLDLINE_BAND_TX)
-    Serial1.print(line);
-    Serial1.print('\n');
+    for (; *line; line++)
+        Serial1.write((uint8_t)hl::lineSafe(*line)); // a line break inside a message would start a false event
+    Serial1.write((uint8_t)'\n');
 #else
     (void)line;
 #endif

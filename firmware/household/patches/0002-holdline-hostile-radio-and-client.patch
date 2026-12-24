@@ -1,0 +1,101 @@
+diff --git a/src/mesh/FloodingRouter.cpp b/src/mesh/FloodingRouter.cpp
+index 8cbee4f..0de585c 100644
+--- a/src/mesh/FloodingRouter.cpp
++++ b/src/mesh/FloodingRouter.cpp
+@@ -34,11 +34,36 @@ bool FloodingRouter::shouldFilterReceived(const meshtastic_MeshPacket *p)
+     bool seenRecently =
+         wasSeenRecently(p, true, nullptr, nullptr, &wasUpgraded); // Updates history; returns false when an upgrade is detected
+ 
++#ifdef HOLDLINE
++    // Holdline: sender and id do not make a duplicate, the content does (a recorded packet can be sent again with changed bits).
++    switch (holdlineCompareCopy(p)) {
++    case HoldlineCopy::New:
++        return Router::shouldFilterReceived(p);
++    case HoldlineCopy::Contested:
++        if (holdlineNotYetRelayed(p) && reprocessPacket(p))
++            perhapsRebroadcast(p);
++        return true;
++    case HoldlineCopy::Surplus:
++        return true;
++    case HoldlineCopy::Same:
++        break;
++    }
++#endif
++
+     // Handle hop_limit upgrade scenario for rebroadcasters
+     if (wasUpgraded && perhapsHandleUpgradedPacket(p)) {
+         return true; // we handled it, so stop processing
+     }
+ 
++#ifdef HOLDLINE
++    // Holdline: a copy with fewer hops left came first and was not relayed (the hop count is not authenticated).
++    if (wasUpgraded && holdlineNotYetRelayed(p)) {
++        if (reprocessPacket(p))
++            perhapsRebroadcast(p);
++        return true;
++    }
++#endif
++
+     if (!seenRecently && !wasUpgraded && textMessageModule) {
+         seenRecently = textMessageModule->recentlySeen(p->id);
+     }
+diff --git a/src/mesh/PhoneAPI.cpp b/src/mesh/PhoneAPI.cpp
+index c38147f..259b5eb 100644
+--- a/src/mesh/PhoneAPI.cpp
++++ b/src/mesh/PhoneAPI.cpp
+@@ -17,6 +17,9 @@
+ #include "NodeDB.h"
+ #include "PacketHistory.h"
+ #include "PhoneAPI.h"
++#ifdef HOLDLINE
++#include "modules/optional/Holdline/Holdline.h"
++#endif
+ #include "PowerFSM.h"
+ #include "RadioInterface.h"
+ #include "Router.h"
+@@ -324,6 +327,10 @@ void PhoneAPI::handleStartConfig()
+         {
+             concurrency::LockGuard guard(spiLock);
+             filesManifest = getFiles("/", FILES_MANIFEST_LEVELS, FILES_MANIFEST_MAX_COUNT, &filesManifestLimited);
++#ifdef HOLDLINE
++            if (holdlineClientRestricted())
++                filesManifest.clear();
++#endif
+         }
+         if (filesManifestLimited) {
+             LOG_WARN("Got %u files in manifest (limited to %u entries/depth %u)", (unsigned)filesManifest.size(),
+@@ -479,6 +486,11 @@ bool PhoneAPI::handleToRadio(const uint8_t *buf, size_t bufLength)
+                 LOG_INFO("Lockdown: Drop xmodem packet from unauthorized client");
+                 break;
+             }
++#endif
++#ifdef HOLDLINE
++            // Holdline: a locked unit lets nobody read or write its files. They hold its keys and the stored alerts.
++            if (holdlineClientRestricted())
++                break;
+ #endif
+             LOG_INFO("Got xmodem packet");
+ #ifdef FSCom
+@@ -694,6 +706,10 @@ size_t PhoneAPI::getFromRadio(uint8_t *buf)
+ #endif
+         {
+             fromRadioScratch.channel = channels.getByIndex(config_state);
++#ifdef HOLDLINE
++            if (holdlineClientRestricted()) // the channel key is the same in every unit
++                memset(&fromRadioScratch.channel.settings.psk, 0, sizeof(fromRadioScratch.channel.settings.psk));
++#endif
+         }
+         config_state++;
+         // Advance when we have sent all of our Channels
+@@ -799,6 +815,11 @@ size_t PhoneAPI::getFromRadio(uint8_t *buf)
+ #endif
+             {
+                 fromRadioScratch.config.payload_variant.security = config.security;
++#ifdef HOLDLINE
++                if (holdlineClientRestricted())
++                    memset(&fromRadioScratch.config.payload_variant.security.private_key, 0,
++                           sizeof(fromRadioScratch.config.payload_variant.security.private_key));
++#endif
+             }
+             break;
+         case meshtastic_Config_sessionkey_tag:

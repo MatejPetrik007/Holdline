@@ -12,7 +12,7 @@
 # Then:  cd <build-dir> && pio run -e holdline-heltec-wireless-paper
 # What this does, in order:
 #   1. checks out meshtastic/firmware at the pinned commit (UPSTREAM)
-#   2. applies patches/*.patch (the five hooks, about 40 lines)
+#   2. applies patches/*.patch (the hooks, about 90 lines)
 #   3. copies the module, the core and the board files into the tree
 #   4. fetches mldsa-native / mlkem-native at their pinned commits into third_party/
 #   5. generates the pinned-key source from the root and publisher public keys
