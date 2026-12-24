@@ -139,7 +139,7 @@ export function mountLab(root, lang) {
 <p class="eyebrow" style="margin-top:48px">${S.eyebrow}</p>
 <h2 id="lab">${S.title}</h2>
 <p>${S.lede}</p>
-<div class="toc"><a href="#/solar#packet">${S.toc[0]}</a><a href="#/solar#chirps">${S.toc[1]}</a><a href="#/solar#solar-lab">${S.toc[2]}</a></div>
+<div class="toc"><a href="#packet">${S.toc[0]}</a><a href="#chirps">${S.toc[1]}</a><a href="#solar-lab">${S.toc[2]}</a></div>
 
 <h2 id="packet">${S.pkt}</h2>
 <div class="lab card">

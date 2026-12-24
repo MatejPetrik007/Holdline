@@ -1,0 +1,60 @@
+// Page addresses: /<lang>/<slug>. Used by the site and by tools/pages.mjs, which writes one HTML file per address.
+export const LANG_CODES = ['en', 'cs', 'pl'];
+export const SLUGS = {
+  home: { en: '', cs: '', pl: '' },
+  demo: { en: 'blackout', cs: 'blackout', pl: 'blackout' },
+  hardware: { en: 'hardware', cs: 'hardware', pl: 'sprzet' },
+  build: { en: 'build', cs: 'sestaveni-fw', pl: 'kompilacja' },
+  solar: { en: 'solar', cs: 'solar', pl: 'solar' },
+  access: { en: 'accessibility', cs: 'pristupnost', pl: 'dostepnosc' },
+  form: { en: 'form', cs: 'formular', pl: 'formularz' },
+  faq: { en: 'faq', cs: 'faq', pl: 'faq' },
+  verify: { en: 'verify', cs: 'overeni', pl: 'weryfikacja' },
+  security: { en: 'security', cs: 'bezpecnost', pl: 'bezpieczenstwo' },
+  releases: { en: 'releases', cs: 'vydani', pl: 'wydania' },
+  about: { en: 'about', cs: 'o-projektu', pl: 'o-projekcie' },
+};
+export const ROUTES = Object.keys(SLUGS);
+
+export const href = (page, lang, anchor) => `/${lang}/${SLUGS[page][lang]}${anchor ? '#' + anchor : ''}`;
+
+// Old tabs merged into other pages: Lab lives under Solar, Open hardware under Hardware.
+const MOVED = { lab: ['solar', 'lab'], openhw: ['hardware', ''] };
+
+// Accepts a page key (old "#/demo" links) or a slug in any language.
+function findPage(name) {
+  if (!name) return { page: 'home' };
+  if (MOVED[name]) return { page: MOVED[name][0], anchor: MOVED[name][1] };
+  if (SLUGS[name]) return { page: name };
+  const page = ROUTES.find((r) => Object.values(SLUGS[r]).includes(name));
+  return { page: page || 'home' };
+}
+
+// "#/page#anchor" -> { page, anchor }, or null when the hash is an ordinary anchor.
+export function parseOldHash(hash) {
+  if (!hash.startsWith('#/')) return null;
+  const [name, anchor] = hash.slice(2).split('#');
+  const f = findPage(name);
+  return { page: f.page, anchor: anchor || f.anchor || '' };
+}
+
+// Current address -> { lang (null when the address has none), page, anchor }.
+export function parseLocation({ pathname, hash }) {
+  const parts = pathname.replace(/\.html$/, '').split('/').filter(Boolean);
+  const lang = LANG_CODES.includes(parts[0]) ? parts.shift() : null;
+  const old = parseOldHash(hash);
+  if (old) return { lang, ...old };
+  const f = findPage(parts[0] === 'index' ? '' : parts[0]);
+  return { lang, page: f.page, anchor: hash.slice(1) || f.anchor || '' };
+}
+
+// First supported browser language; Slovak readers get Czech, other languages English.
+// With no browser language at all: Czech, or English for visitors coming from holdline.eu (?from=eu).
+export function detectLang(languages, fromEu) {
+  const codes = (languages || []).filter(Boolean).map((l) => l.slice(0, 2).toLowerCase()).map((l) => (l === 'sk' ? 'cs' : l));
+  if (!codes.length) return fromEu ? 'en' : 'cs';
+  return codes.find((l) => LANG_CODES.includes(l)) || 'en';
+}
+
+export const localizeLinks = (html, lang) =>
+  html.replace(/href="(#\/[^"]*)"/g, (_, h) => { const { page, anchor } = parseOldHash(h); return `href="${href(page, lang, anchor)}"`; });

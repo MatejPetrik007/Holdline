@@ -1,14 +1,14 @@
-import { CONFIG } from './config.js?v=12';
-import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=12';
-import { mountDemo } from './demo.js?v=12';
-import { mountLab, labStrings } from './lab.js?v=12';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=12';
-import en from './content/en.js?v=12';
-import cs from './content/cs.js?v=12';
-import pl from './content/pl.js?v=12';
+import { CONFIG } from './config.js?v=13';
+import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=13';
+import { mountDemo } from './demo.js?v=13';
+import { mountLab, labStrings } from './lab.js?v=13';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=13';
+import { ROUTES, href, parseLocation, parseOldHash, detectLang, localizeLinks } from './routes.js?v=13';
+import en from './content/en.js?v=13';
+import cs from './content/cs.js?v=13';
+import pl from './content/pl.js?v=13';
 
 const LANGS = { en, cs, pl };
-const ROUTES = ['home', 'demo', 'hardware', 'build', 'solar', 'access', 'form', 'faq', 'verify', 'security', 'releases', 'about'];
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,8 +18,10 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch {} },
 };
 
-let lang = store.get('lang') || (navigator.language || 'en').slice(0, 2);
-if (!LANGS[lang]) lang = 'en';
+// Language: the address decides, then the visitor's earlier choice, then the browser.
+const fromEu = new URLSearchParams(location.search).get('from') === 'eu';
+let lang = parseLocation(location).lang || store.get('lang');
+if (!LANGS[lang]) lang = detectLang(navigator.languages?.length ? navigator.languages : [navigator.language], fromEu);
 let T = LANGS[lang];
 
 // ---------- theme ----------
@@ -40,24 +42,48 @@ $('#theme').addEventListener('click', () => {
 // ---------- language ----------
 $$('#langs button').forEach((b) =>
   b.addEventListener('click', () => {
-    lang = b.dataset.lang;
-    T = LANGS[lang];
-    store.set('lang', lang);
-    render();
+    const { page, anchor } = parseLocation(location);
+    store.set('lang', b.dataset.lang);
+    go(page, anchor, b.dataset.lang);
   }),
 );
 
 $('#menu').addEventListener('click', () => document.body.classList.toggle('nav-open'));
 
 // ---------- routing ----------
-function route() {
-  const [path, anchor] = location.hash.replace(/^#\/?/, '').split('#');
-  // Old tabs merged into other pages: Lab lives under Solar, Open hardware under Hardware.
-  const moved = { lab: ['solar', 'lab'], openhw: ['hardware', ''] }[path];
-  if (moved) return { page: moved[0], anchor: anchor || moved[1] || undefined };
-  return { page: ROUTES.includes(path) ? path : 'home', anchor };
+let shown = null; // "lang/page" currently painted
+function setLang(l) { lang = l; T = LANGS[l]; }
+
+function go(page, anchor, l = lang) {
+  const url = href(page, l, anchor);
+  if (url !== location.pathname + location.hash) history.pushState(null, '', url);
+  const langChanged = l !== lang;
+  setLang(l);
+  if (shown === `${lang}/${page}` && anchor) showAnchor(anchor);
+  else render(!langChanged);
 }
-window.addEventListener('hashchange', () => render(true));
+
+// Old "#/demo" links, "/", and addresses with a slug from another language all end up on the proper address.
+function normalize() {
+  const { lang: l, page, anchor } = parseLocation(location);
+  if (l) setLang(l);
+  const url = href(page, lang, anchor);
+  if (url !== location.pathname + location.hash || fromEu) history.replaceState(null, '', url);
+  return page;
+}
+window.addEventListener('popstate', () => { const page = normalize(); if (shown !== `${lang}/${page}`) render(true); });
+
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[href]');
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download')) return;
+  const raw = a.getAttribute('href');
+  const old = parseOldHash(raw);
+  if (!old && !/^\/(en|cs|pl)(\/|$)/.test(raw)) return;
+  e.preventDefault();
+  if (old) return go(old.page, old.anchor);
+  const t = parseLocation(new URL(raw, location.origin));
+  go(t.page, t.anchor, t.lang);
+});
 
 // ---------- tables ----------
 function pinTable(rows) {
@@ -183,7 +209,7 @@ const DEVICE = `<svg class="device" viewBox="0 0 420 360" role="img" aria-label=
 </svg>`;
 
 function fill(html) {
-  return html
+  return localizeLinks(html
     .replaceAll('{{DEVICE}}', DEVICE)
     .replaceAll('{{UP}}', `<span class="up">${T.ui.up}</span>`)
     .replaceAll('{{PINS_HELTEC}}', pinTable(PINS.heltec))
@@ -195,7 +221,7 @@ function fill(html) {
     .replaceAll('{{BOM_SIGN}}', () => bomTable(BOM_SIGN))
     .replaceAll('{{COMPUTE}}', computeTable)
     .replaceAll('{{POWER_CHAIN}}', powerTable())
-    .replaceAll('{{REPO}}', `https://github.com/${CONFIG.repo}`);
+    .replaceAll('{{REPO}}', `https://github.com/${CONFIG.repo}`), lang);
 }
 
 // ---------- render ----------
@@ -206,44 +232,49 @@ const getIndex = () => (indexCache[lang] ||= buildIndex(T, ROUTES, fill, { solar
 const openPalette = mountPalette({
   getIndex,
   getStrings: () => EXTRA[lang] || EXTRA.en,
-  go: (page, id) => {
-    const h = `#/${page}${id ? '#' + id : ''}`;
-    if (location.hash === h) render(true); else location.hash = h;
-  },
+  go: (page, id) => go(page, id),
 });
 $('#search').addEventListener('click', openPalette);
 if (!/Mac|iP(hone|ad)/.test(navigator.platform || navigator.userAgent)) $('#search kbd').textContent = 'Ctrl K';
 
+function showAnchor(id) {
+  const target = document.getElementById(id);
+  if (!target) return false;
+  if (target.matches('details')) target.open = true;
+  target.scrollIntoView();
+  target.classList.remove('flash-target'); void target.offsetWidth; target.classList.add('flash-target');
+  return true;
+}
 function render(fromHash) {
   const swap = () => paint(fromHash);
   if (fromHash && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(swap);
   else swap();
 }
 function paint(fromHash) {
-  const { page, anchor } = route();
+  const { page, anchor } = parseLocation(location);
+  shown = `${lang}/${page}`;
   unmounts.forEach((u) => u()); unmounts = [];
   const X = EXTRA[lang] || EXTRA.en;
   document.documentElement.lang = lang;
   $$('#langs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === lang));
   $('#search').setAttribute('aria-label', `${X.search} (⌘K)`);
   $('#search .lbl').textContent = X.search;
-  $('.brand').setAttribute('href', '#/');
-  $('#nav').innerHTML = ROUTES.map((r) => `<a href="#/${r}" ${r === page ? 'aria-current="page"' : ''}>${T.ui.nav[r]}</a>`).join('');
+  $('.brand').setAttribute('href', href('home', lang));
+  $('#nav').innerHTML = ROUTES.map((r) => `<a href="${href(r, lang)}" ${r === page ? 'aria-current="page"' : ''}>${T.ui.nav[r]}</a>`).join('');
   $('#foot').innerHTML = fill(T.ui.footer);
   document.title = `${T.ui.nav[page]} · ${T.ui.brand}`;
+  $('link[rel=canonical]').href = 'https://holdline.cz' + href(page, lang);
   const main = $('#main');
   if (page === 'solar') { main.innerHTML = fill(T.pages.solar) + '<section class="lab-root"></section>'; unmounts.push(mountLab($('.lab-root', main), lang)); }
   else main.innerHTML = fill(T.pages[page]);
-  anchorize(main, page);
+  anchorize(main, href(page, lang));
   document.body.classList.remove('nav-open');
   wireCopy();
   wireBoard();
   if (page === 'demo') unmounts.push(mountDemo($('#sim'), T.ui.demo));
   if (page === 'home') unmounts.push(mountEink(lang), mountMesh());
   ({ verify: initVerify, releases: initReleases, faq: initFaq, form: initForms }[page] || (() => {}))();
-  const target = anchor && document.getElementById(anchor);
-  if (target) { if (target.matches('details')) target.open = true; target.scrollIntoView(); target.classList.add('flash-target'); }
-  else if (fromHash) window.scrollTo(0, 0);
+  if (!(anchor && showAnchor(anchor)) && fromHash) window.scrollTo(0, 0);
   reveal(main);
 }
 
@@ -292,7 +323,7 @@ function initVerify() {
   });
   $('#v-reset').addEventListener('click', () => render());
   $('#v-demo').addEventListener('click', async () => {
-    const base = 'releases/demo-0.0.1/';
+    const base = '/releases/demo-0.0.1/';
     for (const [kind, name] of [['bin', 'firmware.bin'], ['manifest', 'manifest.json'], ['sig', 'manifest.sig']]) {
       const r = await fetch(base + name);
       files[kind] = new Uint8Array(await r.arrayBuffer());
@@ -313,7 +344,7 @@ async function runVerify(files, out) {
     const manifestText = new TextDecoder().decode(files.manifest);
     const manifest = JSON.parse(manifestText);
     const sig = JSON.parse(new TextDecoder().decode(files.sig));
-    const pub = await (await fetch('pubkey.json', { cache: 'no-store' })).json();
+    const pub = await (await fetch('/pubkey.json', { cache: 'no-store' })).json();
     const { ml_dsa65, ed25519 } = await import('./vendor/noble.js');
 
     const binHash = await sha256(files.bin);
@@ -347,14 +378,14 @@ const fmtDate = (iso) => { const d = new Date(iso); return isNaN(d) ? iso : d.to
 async function initReleases() {
   const el = $('#rel-list');
   try {
-    const list = await (await fetch('releases.json', { cache: 'no-store' })).json();
+    const list = await (await fetch('/releases.json', { cache: 'no-store' })).json();
     const R = T.ui.releases;
     el.innerHTML = list.map((r) => `<article class="card release">
       <header><h2>${esc(r.name)} <span class="ver">v${esc(r.version)}</span></h2>${/demo/i.test(r.version) ? `<span class="pill warn">DEMO</span>` : ''}</header>
       ${(r.notes?.[lang] || r.note) ? `<p class="small">${esc(r.notes?.[lang] || r.note)}</p>` : ''}
       <dl class="meta"><dt>${R.board}</dt><dd><code>${esc(r.board)}</code></dd><dt>${R.commit}</dt><dd><code>${esc(r.upstream_commit)}</code></dd><dt>${R.built}</dt><dd>${esc(fmtDate(r.built_at))}</dd><dt>${R.algs}</dt><dd>${esc((r.signature_algs || []).join(' + '))}</dd></dl>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${R.file}</th><th>${R.size}</th><th>SHA-256</th></tr></thead><tbody>${(r.files || []).map((f) => `<tr><td><a href="${esc(r.path)}/${esc(f.name)}" download>${esc(f.name)}</a></td><td>${f.size.toLocaleString(LOCALE[lang])} B</td><td><code class="hash">${esc(f.sha256)}</code></td></tr>`).join('')}</tbody></table></div>
-      <p class="links"><a href="${esc(r.path)}/manifest.json" download>manifest.json</a> · <a href="${esc(r.path)}/manifest.sig" download>manifest.sig</a> · <a href="#/verify">${R.verify} →</a></p>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${R.file}</th><th>${R.size}</th><th>SHA-256</th></tr></thead><tbody>${(r.files || []).map((f) => `<tr><td><a href="/${esc(r.path)}/${esc(f.name)}" download>${esc(f.name)}</a></td><td>${f.size.toLocaleString(LOCALE[lang])} B</td><td><code class="hash">${esc(f.sha256)}</code></td></tr>`).join('')}</tbody></table></div>
+      <p class="links"><a href="/${esc(r.path)}/manifest.json" download>manifest.json</a> · <a href="/${esc(r.path)}/manifest.sig" download>manifest.sig</a> · <a href="${href('verify', lang)}">${R.verify} →</a></p>
     </article>`).join('') || `<p>${R.none}</p>`;
   } catch {
     el.innerHTML = `<p>${T.ui.releases.none}</p>`;
@@ -383,7 +414,7 @@ async function initFaq() {
 
   const el = $('#channel');
   try {
-    const items = await (await fetch('channel.json', { cache: 'no-store' })).json();
+    const items = await (await fetch('/channel.json', { cache: 'no-store' })).json();
     const C = T.ui.channel;
     el.innerHTML = items.length
       ? items.map((it) => `<article class="post" id="q${esc(it.id)}">
@@ -425,4 +456,5 @@ function initForms() {
   });
 }
 
+normalize();
 render();
