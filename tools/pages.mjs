@@ -33,7 +33,7 @@ function structuredData(page, lang, T, body) {
       '@type': ['Organization', 'Project'], '@id': ORG, name: 'Holdline', url: `${ORIGIN}/`, logo: `${ORIGIN}/favicon.svg`,
       description: META[lang].home[1], email: 'founder@holdline.cz', founder: { '@id': FOUNDER }, sameAs: [`https://github.com/${CONFIG.repo}`],
     },
-    { '@type': 'Person', '@id': FOUNDER, name: 'Matej Petrík', image: `${ORIGIN}/founder.jpg`, url: ORIGIN + href('about', lang), sameAs: ['https://www.linkedin.com/in/petrikmatej'] },
+    { '@type': 'Person', '@id': FOUNDER, name: 'Matej Petrík', image: `${ORIGIN}/founder.jpg`, url: ORIGIN + href('about', lang), sameAs: ['https://www.linkedin.com/in/matejpetrik'] },
     { '@type': 'WebSite', '@id': SITE, name: 'Holdline', url: `${ORIGIN}/`, inLanguage: LANG_CODES, publisher: { '@id': ORG } },
     {
       '@type': page === 'about' ? 'AboutPage' : 'WebPage', '@id': `${url}#page`, url, name: title, description, inLanguage: lang,
