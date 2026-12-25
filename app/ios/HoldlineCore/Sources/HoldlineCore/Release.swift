@@ -12,7 +12,7 @@ public struct Version: Comparable, Hashable, Sendable, CustomStringConvertible {
     }
 
     public init?(_ text: String) {
-        guard let m = text.wholeMatch(of: /(\d{1,5})\.(\d{1,5})\.(\d{1,5})(-.+)?/), let a = Int(m.1), let b = Int(m.2), let c = Int(m.3),
+        guard let m = text.wholeMatch(of: #/(\d{1,5})\.(\d{1,5})\.(\d{1,5})(-.+)?/#), let a = Int(m.1), let b = Int(m.2), let c = Int(m.3),
               // The unit packs a version into 32 bits and refuses one that does not fit.
               a <= 1023, b <= 1023, c <= 2047 else { return nil }
         self.init(a, b, c, preRelease: m.4 != nil)
@@ -53,7 +53,7 @@ public struct Release: Equatable, Sendable {
         // The first file is the application image, as in hl::verifyManifest.
         guard o["name"] as? String == "holdline", let text = o["version"] as? String, let version = Version(text), let board = o["board"] as? String,
               let file = (o["files"] as? [Any])?.first as? [String: Any], let size = file["size"] as? Int, (1...Self.maxImage).contains(size),
-              let hash = file["sha256"] as? String, hash.wholeMatch(of: /[0-9a-f]{64}/) != nil else { return nil }
+              let hash = file["sha256"] as? String, hash.wholeMatch(of: #/[0-9a-f]{64}/#) != nil else { return nil }
         self.init(board: board, version: version, versionText: text, size: size, sha256: hash, path: o["path"] as? String ?? "", notes: o["notes"] as? [String: String] ?? [:])
     }
 
@@ -66,7 +66,7 @@ public struct Release: Equatable, Sendable {
     public static func list(_ json: Data) -> [Release] {
         let entries = (try? JSONSerialization.jsonObject(with: json)) as? [Any] ?? []
         return entries.compactMap { ($0 as? [String: Any]).flatMap(Release.init) }.filter { release in
-            release.path.wholeMatch(of: /releases(\/[A-Za-z0-9._-]+)+/) != nil && !release.path.split(separator: "/").contains("..")
+            release.path.wholeMatch(of: #/releases(/[A-Za-z0-9._-]+)+/#) != nil && !release.path.split(separator: "/").contains("..")
         }
     }
 
