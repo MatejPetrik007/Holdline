@@ -84,6 +84,21 @@ void Unit::dropTimeOfRevokedKeys()
     limiter_.restore(limiter_.history(), now());
 }
 
+void Unit::dropAlertsOfRevokedKeys()
+{
+    for (size_t i = 0; i < kAlertSlots; i++) {
+        const KeyEntry *c[1];
+        if (alerts_[i].used && trust_.findKeys(alerts_[i].info.key_id, alerts_[i].epoch, c, 1) == 0) {
+            char name[12];
+            alertName(i, name);
+            storage_.remove(name);
+            uint32_t id = alerts_[i].info.msg_id;
+            alerts_[i] = AlertSlot();
+            listener_.onAlertCancelled(id);
+        }
+    }
+}
+
 // ------------------------------------------------------------------ persistence
 void Unit::saveConfig()
 {
@@ -428,18 +443,7 @@ Result Unit::handleMessage(const Header &h, Bytes message, bool from_storage)
         }
         advanceTime(trust_.newestIssuedAt());
         dropTimeOfRevokedKeys();
-        // Revocation: drop stored alerts whose key is no longer listed.
-        for (size_t i = 0; i < kAlertSlots; i++) {
-            const KeyEntry *c[1];
-            if (alerts_[i].used && trust_.findKeys(alerts_[i].info.key_id, alerts_[i].epoch, c, 1) == 0) {
-                char name[12];
-                alertName(i, name);
-                storage_.remove(name);
-                uint32_t id = alerts_[i].info.msg_id;
-                alerts_[i] = AlertSlot();
-                listener_.onAlertCancelled(id);
-            }
-        }
+        dropAlertsOfRevokedKeys();
         if (!from_storage)
             listener_.onKeysUpdated(h.key_id, h.epoch);
         return Result::Ok;
@@ -898,6 +902,10 @@ Result Unit::applyBundle(Bytes sealed, bool from_storage)
     cfg_.bundle_root = h.key_id;
     advanceTime(b->issued_at);
     advanceTime(trust_.newestIssuedAt());
+    if (!from_storage) { // at boot begin() does this, when the newer bulletins are loaded too
+        dropTimeOfRevokedKeys();
+        dropAlertsOfRevokedKeys();
+    }
     delete b;
     return Result::Ok;
 }

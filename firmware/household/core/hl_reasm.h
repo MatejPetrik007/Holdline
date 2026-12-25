@@ -38,6 +38,8 @@ class Reassembler
 
     enum class Add { Stored, Duplicate, Rejected, Complete };
     // Feed one radio packet (header already parsed, `chunk` = bytes after the header).
+    // A chunk that is already held becomes the newest of its part. If that changes the order in a message
+    // that has all its parts, the result is Complete again: after a clean broadcast candidate 0 is authentic.
     // On Complete, `slot` identifies the message; iterate tries() candidates with assemble().
     Add add(const Header &h, Bytes chunk, uint32_t now_s, int &slot);
     // Number of candidate assemblies that include the chunk stored last (<= kMaxTries).
@@ -66,9 +68,8 @@ class Reassembler
         uint32_t touched = 0;
         uint8_t alts = 1;    // alternatives per part
         uint8_t count[kMaxPartsRoot] = {0}; // chunks held for a part
-        uint8_t next[kMaxPartsRoot] = {0};  // where the next one goes; wraps, so it replaces the oldest
-        uint8_t last_part = 0, last_alt = 0;
-        Chunk *chunks[kMaxChunks] = {nullptr}; // [part * alts + alternative]
+        uint8_t last_part = 0;              // the part that changed last; its newest chunk is in every candidate
+        Chunk *chunks[kMaxChunks] = {nullptr}; // [part * alts + age], age 0 = newest
     };
     Slot slots_[kSlots + kKeySlots]; // the last kKeySlots are reserved for KEYS
     static size_t partsHeld(const Slot &s);

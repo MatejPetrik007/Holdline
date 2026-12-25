@@ -193,6 +193,7 @@ class Unit
     // `signer` is the header of the message the time comes from; nullptr for a root (KEYS, BUNDLE).
     void advanceTime(uint32_t authentic_time, const Header *signer = nullptr);
     void dropTimeOfRevokedKeys();
+    void dropAlertsOfRevokedKeys();
     bool wasSeen(const Header &h) const;
     void markSeen(const Header &h, bool expired);
     bool isCancelled(uint16_t key_id, uint32_t msg_id) const;

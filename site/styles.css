@@ -411,6 +411,7 @@ h2:hover .anchor, h3:hover .anchor, .anchor:focus { opacity: 1; }
 .lab-in4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 @media (max-width: 640px) { .lab-in { grid-template-columns: 1fr; } }
 .lab-field { display: grid; gap: 6px; font-size: .9rem; min-width: 0; }
+.lab-field[hidden] { display: none; }
 .lab-field > span { font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
 .lab-field > span b { font-family: var(--mono); color: var(--accent); }
 .lab-field small { color: var(--muted); font-size: .8rem; }

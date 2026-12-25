@@ -12,15 +12,15 @@ permissions:
   pages: write
   id-token: write
 
-# A running deploy finishes; only the newest waiting one follows it.
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   deploy:
     # After the question channel only when it published something, not after every issue or comment.
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # A running deploy finishes; only the newest waiting one follows it. This belongs to the job: for the
+    # whole workflow, a run that `if` skips would push a waiting deploy out of the queue.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages

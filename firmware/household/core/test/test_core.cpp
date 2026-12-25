@@ -1330,6 +1330,86 @@ static void testLocalLink()
     CHECK_EQ(host.restarts, 1);
 }
 
+// Whoever changes bits in many parts of one broadcast makes too many combinations to try. The next clean
+// broadcast brings only parts the unit already holds: they have to count as the newest ones and be tried.
+static void testCleanRepeatAfterAttack()
+{
+    const std::string k = "keys.pl_next";
+    const size_t parts = V.num(k + ".packets.#");
+    Fixture f;
+    f.provision();
+    for (size_t i = 0; i < parts; i++) {
+        auto p = V.bytes(k + ".packets." + std::to_string(i)), fake = p;
+        fake[kHeaderLen + 5] ^= 1;
+        const bool before = i < 3, after = i >= 8 && i < 14;
+        if (before)
+            f.unit->onPacket(B(fake));
+        CHECK(f.unit->onPacket(B(p)) == (i + 1 < parts ? Result::Incomplete : Result::BadSignature));
+        if (after)
+            f.unit->onPacket(B(fake));
+    }
+    f.platform.uptime += 3600;
+    f.unit->tick();
+    for (size_t i = 0; i < parts && f.unit->trust().serial(2) != 6; i++)
+        f.unit->onPacket(B(V.bytes(k + ".packets." + std::to_string(i))));
+    CHECK_EQ(f.unit->trust().serial(2), 6);
+
+    // The same for an alert of four parts, which keeps four alternatives of each: 256 combinations.
+    Reassembler *r = new Reassembler();
+    Header h;
+    h.type = kAlert;
+    h.msg_id = 7;
+    h.parts = 4;
+    uint8_t chunk[kMaxChunk], out[4 * kMaxChunk];
+    auto feed = [&](uint8_t part, uint8_t variant) { // variant 0 is the authentic one
+        memset(chunk, part * 16 + variant, sizeof(chunk));
+        h.part = part;
+        int slot;
+        if (r->add(h, Bytes(chunk, sizeof(chunk)), 100, slot) != Reassembler::Add::Complete)
+            return false;
+        bool good = false;
+        for (size_t i = 0, n = 0; i < r->tries(slot) && !good; i++) {
+            good = r->assemble(slot, i, out, sizeof(out), n);
+            for (size_t j = 0; j < 4 && good; j++)
+                good = out[j * kMaxChunk] == j * 16;
+        }
+        if (!good)
+            r->failed(slot);
+        return good;
+    };
+    for (uint8_t part = 0; part < 4; part++)
+        for (uint8_t variant : {1, 0, 2, 3})
+            CHECK(!feed(part, variant));
+    bool shown = false;
+    for (uint8_t part = 0; part < 4; part++)
+        shown = feed(part, 0) || shown;
+    CHECK(shown);
+    delete r;
+}
+
+// A new bundle, by cable, revokes a stolen key as a bulletin does: at once, without a restart.
+static void testBundleRevokesKey()
+{
+    Fixture f;
+    f.provision(false);
+    const uint32_t valid_to = V.num("keys.pl.fields.keys.0.valid_to");
+    auto evil = signedAlert("cieszyn", 0x666, valid_to - 10, valid_to + 86400, "x");
+    CHECK(f.unit->onPacket(B(evil)) == Result::Ok);
+    CHECK(f.feed("alerts.tesin") == Result::Expired);
+    auto next = V.bytes("bundle_next.sealed");
+    CHECK(f.unit->installBundle(B(next)) == Result::Ok);
+    CHECK_EQ(f.unit->trust().serial(2), 6);
+    CHECK(f.unit->now() < V.num("now") + 3600);
+    CHECK_EQ(f.unit->alertCount(), 0);
+    CHECK_EQ(f.listener.cancelled.size(), 1);
+    CHECK(f.feed("alerts.tesin") == Result::Ok);
+    CHECK(f.shownText() == V.str("alerts.tesin.fields.texts.0.text"));
+    f.unit->tick();
+    f.boot();
+    CHECK(f.unit->now() < V.num("now") + 3600);
+    CHECK(f.shownText() == V.str("alerts.tesin.fields.texts.0.text"));
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 3) {
@@ -1350,6 +1430,8 @@ int main(int argc, char **argv)
     RUN(testRevocationAndTime);
     RUN(testClockAndStolenKeys);
     RUN(testBulletinUnderAttack);
+    RUN(testCleanRepeatAfterAttack);
+    RUN(testBundleRevokesKey);
     RUN(testVerifiedRelay);
     RUN(testStorageTampering);
     RUN(testIssuedNote);

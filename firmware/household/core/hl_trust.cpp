@@ -36,11 +36,12 @@ Result verifyRootSigned(const RootKey &root, const Header &h, Bytes message, Byt
     if (!tbs)
         return Result::Internal;
     size_t n = writeTbs(kCtxRoot, 9, h, Bytes(message.data, bodyLen), tbs);
-    // Evaluate both: a release is trusted only if the classical AND the post-quantum signature hold.
-    bool okEd = ed25519Verify(message.data + bodyLen, root.ed25519, Bytes(tbs, n));
-    bool okPq = mldsa65Verify(message.data + bodyLen + kEdSigLen, kMldsaSigLen, root.mldsa65, Bytes(tbs, n));
+    // Trusted only if the classical AND the post-quantum signature hold. The cheap one goes first: forged
+    // packets cause up to 16 attempts each, and nothing here is secret, so stopping early tells nobody anything.
+    const bool ok = ed25519Verify(message.data + bodyLen, root.ed25519, Bytes(tbs, n)) &&
+                    mldsa65Verify(message.data + bodyLen + kEdSigLen, kMldsaSigLen, root.mldsa65, Bytes(tbs, n));
     delete[] tbs;
-    if (!(okEd && okPq))
+    if (!ok)
         return Result::BadSignature;
     body = Bytes(message.data, bodyLen);
     return Result::Ok;

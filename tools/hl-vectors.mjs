@@ -84,6 +84,9 @@ const bundleFields = {
   keys: [bulletinCZ.sealed, bulletinPL.sealed], role: 0, question_min_interval_s: 600, question_max_per_day: 10,
 };
 const bundle = rootSigned(Type.BUNDLE, rootCZ, bundleFields.serial, hl.encodeBundle(bundleFields), 0x42000001);
+// A newer bundle, handed over by cable, with the bulletin that revokes key 0x0201.
+const bundleNextFields = { ...bundleFields, serial: 4, issued_at: NOW - 20, keys: [bulletinCZ.sealed, bulletinPLnext.sealed] };
+const bundleNext = rootSigned(Type.BUNDLE, rootCZ, bundleNextFields.serial, hl.encodeBundle(bundleNextFields), 0x42000002);
 
 // ---- alerts: the texts of the website demo (site/demo.js)
 const T = {
@@ -184,6 +187,7 @@ const vectors = {
   unit: { unit_id: UNIT_ID, key: unitKey, regions: ['CZ-0803', 'CZ'] },
   keys: { cz: { fields: keysCZ, ...pkt(bulletinCZ) }, pl: { fields: keysPL, ...pkt(bulletinPL) }, pl_old: { fields: keysPLold, ...pkt(bulletinPLold) }, pl_next: { fields: keysPLnext, ...pkt(bulletinPLnext) } },
   bundle: { fields: bundleFields, ...pkt(bundle) },
+  bundle_next: { fields: bundleNextFields, ...pkt(bundleNext) },
   alerts: { ...Object.fromEntries(Object.entries(alerts).map(([n, a]) => [n, { fields: a.fields, ...pkt(a) }])), tesin: { fields: alertTesin.fields, ...pkt(alertTesin) } },
   cancel: { fields: cancelFields, ...pkt(cancel) },
   faq: { fields: faqFields, ...pkt(faq) },

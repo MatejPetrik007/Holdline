@@ -101,6 +101,10 @@ if (mode === 'question') {
   const entry = JSON.parse(process.env.ENTRY);
   if (entry.id !== id) throw new Error(`entry #${entry.id} does not belong to question #${id}`);
   const i = items.findIndex((x) => x.id === id);
+  if (entry.answered_at && items[i]?.answered_at > entry.answered_at) { // a newer answer was translated faster
+    delete entry.answer;
+    delete entry.answered_at;
+  }
   if (i >= 0) items[i] = { ...items[i], ...entry };
   else items.push({ ...entry, answer: entry.answer ?? null });
   items.sort((x, y) => y.id - x.id); // newest first

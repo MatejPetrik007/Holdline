@@ -134,23 +134,30 @@ Reassembler::Add Reassembler::add(const Header &h, Bytes chunk, uint32_t now_s, 
     Slot &s = slots_[found];
     s.touched = now_s;
     Chunk **row = s.chunks + (size_t)h.part * s.alts;
-    for (uint8_t a = 0; a < s.count[h.part]; a++)
-        if (row[a]->len == chunk.size && memcmp(row[a]->data, chunk.data, chunk.size) == 0)
-            return Add::Duplicate;
-    uint8_t a = s.next[h.part];
-    if (isKeys && !row[a] && s.count[h.part] && chunksHeld(true) >= kKeyChunks)
-        a = (uint8_t)(a - 1); // no memory for a second copy: replace the first one
-    if (!row[a]) {
-        row[a] = new (std::nothrow) Chunk;
-        if (!row[a])
-            return Add::Rejected;
-        s.count[h.part]++;
+    uint8_t &count = s.count[h.part];
+    uint8_t at = 0; // where the chunk is, or where it is put before it moves to the front
+    while (at < count && !(row[at]->len == chunk.size && memcmp(row[at]->data, chunk.data, chunk.size) == 0))
+        at++;
+    if (at < count) {
+        if (at == 0)
+            return Add::Duplicate; // the newest already: nothing new to try
+    } else {
+        if (count == s.alts || (isKeys && count && chunksHeld(true) >= kKeyChunks))
+            at = (uint8_t)(count - 1); // full, or no memory for a second copy: replace the oldest
+        else {
+            row[at] = new (std::nothrow) Chunk;
+            if (!row[at])
+                return Add::Rejected;
+            count++;
+        }
+        row[at]->len = (uint16_t)chunk.size;
+        memcpy(row[at]->data, chunk.data, chunk.size);
     }
-    s.next[h.part] = (uint8_t)((a + 1) % s.alts);
-    row[a]->len = (uint16_t)chunk.size;
-    memcpy(row[a]->data, chunk.data, chunk.size);
+    Chunk *newest = row[at];
+    for (; at > 0; at--)
+        row[at] = row[at - 1];
+    row[0] = newest;
     s.last_part = h.part;
-    s.last_alt = a;
     s.failed = false;
     slot = found;
     return partsHeld(s) == s.h.parts ? Add::Complete : Add::Stored;
@@ -180,15 +187,12 @@ bool Reassembler::assemble(int slot, size_t idx, uint8_t *out, size_t cap, size_
     const bool allOldest = idx + 1 == kMaxTries;
     n = 0;
     for (uint8_t i = 0; i < s.h.parts; i++) {
-        uint8_t a;
-        if (i == s.last_part)
-            a = s.last_alt;
-        else {
-            const uint8_t back = (uint8_t)(allOldest ? s.count[i] - 1 : idx % s.count[i]); // 0 = newest
+        uint8_t age = 0;
+        if (i != s.last_part) {
+            age = (uint8_t)(allOldest ? s.count[i] - 1 : idx % s.count[i]);
             idx /= s.count[i];
-            a = (uint8_t)((s.next[i] + 2 * s.alts - 1 - back) % s.alts);
         }
-        const Chunk &c = *s.chunks[(size_t)i * s.alts + a];
+        const Chunk &c = *s.chunks[(size_t)i * s.alts + age];
         if (n + c.len > cap)
             return false;
         memcpy(out + n, c.data, c.len);
