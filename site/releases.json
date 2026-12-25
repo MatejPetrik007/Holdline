@@ -144,9 +144,9 @@
     "note": "DEMO release: random bytes, NOT real firmware. Use it only to try the verifier.",
     "path": "releases/demo-0.0.1",
     "notes": {
-      "en": "DEMO release: random bytes, NOT real firmware. Use it only to try the verifier. Never flash it.",
-      "cs": "UKÁZKOVÉ vydání: náhodné bajty, NE skutečný firmware. Slouží jen k vyzkoušení ověřovače. Nikdy ho nenahrávej do zařízení.",
-      "pl": "Wydanie DEMO: losowe bajty, a NIE prawdziwy firmware. Służy tylko do wypróbowania weryfikatora. Nigdy go nie wgrywaj."
+      "en": "Demo version for verifying a firmware build. Do not flash it to a device.",
+      "cs": "Demo verze pro ověření buildu firmwaru. Nenahrávej ji do zařízení.",
+      "pl": "Wersja demo do weryfikacji kompilacji firmware'u. Nie wgrywaj jej na urządzenie."
     }
   }
 ]
