@@ -829,6 +829,29 @@
         }
       }
     },
+    "ask_again": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Další dotaz"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolejne pytanie"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another question"
+          }
+        }
+      }
+    },
     "ask_wait": {
       "extractionState": "manual",
       "localizations": {

@@ -38,6 +38,7 @@
     <string name="ask_length">%1$s z %2$s</string>
     <string name="ask_privacy">Pytanie przeczyta tylko sztab kryzysowy. Odpowiedź opublikuje dla wszystkich, bez Twojego nazwiska.</string>
     <string name="ask_accepted">Urządzenie przyjęło pytanie i wyśle je do sztabu kryzysowego. Odpowiedź pojawi się na jego ekranie.</string>
+    <string name="ask_again">Kolejne pytanie</string>
     <string name="ask_wait">Kolejne pytanie można wysłać za %1$s min.</string>
     <string name="topic_1">Pomoc medyczna</string>
     <string name="topic_2">Woda i żywność</string>

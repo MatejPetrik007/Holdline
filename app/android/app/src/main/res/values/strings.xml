@@ -38,6 +38,7 @@
     <string name="ask_length">%1$s of %2$s</string>
     <string name="ask_privacy">Only the crisis centre can read the question. It publishes the answer to everyone, without your name.</string>
     <string name="ask_accepted">The unit has taken the question and will send it to the crisis centre. The answer will appear on its screen.</string>
+    <string name="ask_again">Another question</string>
     <string name="ask_wait">You can send the next question in %1$s min.</string>
     <string name="topic_1">Medical help</string>
     <string name="topic_2">Water and food</string>

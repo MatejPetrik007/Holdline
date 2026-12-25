@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -32,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,8 +75,10 @@ fun UnitScreen(
     onUpdate: (Release) -> Unit,
 ) {
     val busy = state.update.busy
+    val scroll = rememberScrollState()
+    LaunchedEffect(state.update.urgent) { if (state.update.urgent) scroll.animateScrollTo(0) }
     Column(
-        Modifier.fillMaxSize().widthIn(max = 560.dp).verticalScroll(rememberScrollState()).safeDrawingPadding().imePadding().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 40.dp),
+        Modifier.fillMaxSize().safeDrawingPadding().widthIn(max = 560.dp).verticalScroll(scroll).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -89,14 +91,14 @@ fun UnitScreen(
             else -> null
         }
         if (banner != null || !unit.activated) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            banner?.let { Note(stringResource(it)) }
-            if (!unit.activated) Note(stringResource(R.string.banner_not_activated))
+            banner?.let { Banner(stringResource(it)) }
+            if (!unit.activated) Banner(stringResource(R.string.banner_not_activated))
         }
-        // The update comes first while it runs: it needs the person's attention.
-        if (busy) UpdateSection(state.update, unit, onCheck, onUpdate)
+        // The update comes first while it runs and when it has just ended: it needs the person's attention.
+        if (state.update.urgent) UpdateSection(state.update, unit, onCheck, onUpdate)
         AlertSection(state.alert)
         if (unit.activated && !unit.router) AskSection(state.ask, enabled = !busy, onAsk, onAskAgain)
-        if (!busy) UpdateSection(state.update, unit, onCheck, onUpdate)
+        if (!state.update.urgent) UpdateSection(state.update, unit, onCheck, onUpdate)
         LanguageSection(unit.language, enabled = !busy, onLanguage)
         Section(R.string.details_title) {
             Detail(R.string.details_version, unit.version.toString())
@@ -113,9 +115,9 @@ private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) = C
 }
 
 @Composable
-private fun Note(text: String) {
-    val colors = LocalAlertColors.current
-    Surface(color = colors.warning, contentColor = colors.onWarning, shape = RoundedCornerShape(12.dp)) {
+private fun Banner(text: String) {
+    // Ink on paper turned round: nothing about the app may look like an alert.
+    Surface(color = MaterialTheme.colorScheme.onSurface, contentColor = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(12.dp)) {
         Text(text, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -148,7 +150,7 @@ private fun AlertSection(state: AlertState) = Column(
                 color = if (state == AlertState.None) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
             )
         }
-        AlertState.Unsupported -> Note(stringResource(R.string.alert_unsupported))
+        AlertState.Unsupported -> Banner(stringResource(R.string.alert_unsupported))
     }
     if (state != AlertState.Unsupported) Quiet(stringResource(R.string.alert_note))
 }
@@ -194,7 +196,7 @@ private fun AskSection(state: AskState, enabled: Boolean, onAsk: (Int, String) -
     Text(stringResource(R.string.ask_112), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
     if (state == AskState.Accepted) {
         Text(stringResource(R.string.ask_accepted), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        OutlinedButton(onClick = onAskAgain) { Text(stringResource(R.string.topic_5)) }
+        OutlinedButton(onClick = onAskAgain) { Text(stringResource(R.string.ask_again)) }
         return@Section
     }
     var topic by rememberSaveable { mutableIntStateOf(0) } // 0 = free text, as in the protocol

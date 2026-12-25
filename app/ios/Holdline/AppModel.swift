@@ -28,6 +28,11 @@ final class AppModel {
         var busy: Bool {
             switch self { case .downloading, .sending, .restarting: true; default: false }
         }
+
+        /// Running, or just ended: the person is waiting for exactly this.
+        var urgent: Bool {
+            switch self { case .done, .failed(_, .some): true; default: busy }
+        }
     }
 
     private(set) var link = Link.idle(nil)

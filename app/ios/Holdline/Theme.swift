@@ -39,11 +39,28 @@ struct MainButton: ButtonStyle {
     }
 }
 
-/// A filled block with a text that matters: a warning about the unit, or a problem.
+/// A plain button that reads as one.
+struct LinkButton: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.body.weight(.medium)).foregroundStyle(enabled ? Color.accent : .quiet)
+            .frame(minHeight: 44).contentShape(.rect).opacity(configuration.isPressed ? 0.5 : 1)
+    }
+}
+
+/// A second button beside or below something more important.
+struct QuietButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.body.weight(.medium)).foregroundStyle(Color.accent).padding(.horizontal, 20).frame(minHeight: 44)
+            .overlay { Capsule().stroke(Color.line, lineWidth: 1.5) }.contentShape(.capsule).opacity(configuration.isPressed ? 0.5 : 1)
+    }
+}
+
+/// A filled block with a text about the unit or the app. Ink on paper turned round: it may not look like an alert.
 struct Block: View {
     let content: String
-    var background = Color.warning
-    var foreground = Color.onWarning
+    var background = Color.ink
+    var foreground = Color.paper
     var body: some View {
         Text(content).font(.subheadline).foregroundStyle(foreground)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 12)

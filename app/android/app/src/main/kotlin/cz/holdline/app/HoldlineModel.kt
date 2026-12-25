@@ -78,6 +78,9 @@ sealed interface UpdateState {
     data class Failed(val message: Message, val release: Release? = null) : UpdateState
 
     val busy get() = this is Downloading || this is Sending || this is Restarting
+
+    /** Running, or just ended: the person is waiting for exactly this. */
+    val urgent get() = busy || this is Done || (this is Failed && release != null)
 }
 
 data class UiState(

@@ -8,43 +8,46 @@ struct UnitView: View {
     let demo: Bool
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 32) {
-                HStack {
-                    Text(verbatim: "Holdline").font(.headline).foregroundStyle(Color.accent)
-                    Spacer()
-                    Button(text("disconnect")) { model.disconnect() }.disabled(model.update.busy).frame(minHeight: 44)
-                }
-                if demo || unit.testKeys || !unit.activated {
-                    VStack(spacing: 8) {
-                        if demo { Block(content: text("banner_demo")) } else if unit.testKeys { Block(content: text("banner_test")) }
-                        if !unit.activated { Block(content: text("banner_not_activated")) }
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 32) {
+                    HStack {
+                        Text(verbatim: "Holdline").font(.headline).foregroundStyle(Color.accent)
+                        Spacer()
+                        Button(text("disconnect")) { model.disconnect() }.buttonStyle(LinkButton()).disabled(model.update.busy)
+                    }.id("top")
+                    if demo || unit.testKeys || !unit.activated {
+                        VStack(spacing: 8) {
+                            if demo { Block(content: text("banner_demo")) } else if unit.testKeys { Block(content: text("banner_test")) }
+                            if !unit.activated { Block(content: text("banner_not_activated")) }
+                        }
+                    }
+                    // The update comes first while it runs and when it has just ended: it needs the person's attention.
+                    if model.update.urgent { UpdateSection() }
+                    AlertSection()
+                    if unit.activated, !unit.router { AskSection() }
+                    if !model.update.urgent { UpdateSection() }
+                    Part(title: "language_title") {
+                        Picker(text("language_title"), selection: Binding { unit.language } set: { model.setLanguage($0) }) {
+                            Text(verbatim: "Čeština").tag("cs")
+                            Text(verbatim: "Polski").tag("pl")
+                            Text(verbatim: "English").tag("en")
+                        }
+                        .pickerStyle(.segmented).disabled(model.update.busy)
+                        Quiet("language_note")
+                    }
+                    Part(title: "details_title") {
+                        detail("details_version", unit.version.description)
+                        detail("details_id", String(format: "%08x", unit.unitID))
+                        detail("details_board", unit.board)
                     }
                 }
-                // The update comes first while it runs: it needs the person's attention.
-                if model.update.busy { UpdateSection() }
-                AlertSection()
-                if unit.activated, !unit.router { AskSection() }
-                if !model.update.busy { UpdateSection() }
-                Part(title: "language_title") {
-                    Picker(text("language_title"), selection: Binding { unit.language } set: { model.setLanguage($0) }) {
-                        Text(verbatim: "Čeština").tag("cs")
-                        Text(verbatim: "Polski").tag("pl")
-                        Text(verbatim: "English").tag("en")
-                    }
-                    .pickerStyle(.segmented).disabled(model.update.busy)
-                    Quiet("language_note")
-                }
-                Part(title: "details_title") {
-                    detail("details_version", unit.version.description)
-                    detail("details_id", String(format: "%08x", unit.unitID))
-                    detail("details_board", unit.board)
-                }
+                .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 40).frame(maxWidth: 560).frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 40).frame(maxWidth: 560).frame(maxWidth: .infinity)
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.paper)
+            .onChange(of: model.update.urgent) { _, urgent in if urgent { withAnimation { scroll.scrollTo("top", anchor: .top) } } }
         }
-        .scrollDismissesKeyboard(.interactively)
-        .background(Color.paper)
     }
 
     private func detail(_ label: String, _ value: String) -> some View {
@@ -128,7 +131,7 @@ private struct AskSection: View {
             Text(text("ask_112")).font(.headline).foregroundStyle(Color.problem)
             if model.ask == .accepted {
                 Text(text("ask_accepted"))
-                Button(text("topic_5")) { (topic, question) = (0, ""); model.askAgain() }.buttonStyle(.bordered)
+                Button(text("ask_again")) { (topic, question) = (0, ""); model.askAgain() }.buttonStyle(QuietButton())
             } else {
                 form
             }
@@ -190,7 +193,7 @@ private struct UpdateSection: View {
             case .done(let version): Text(text("update_done", version.description)).font(.headline).foregroundStyle(Color.accent)
             case .failed(let message, let release):
                 Text(message.shown).foregroundStyle(Color.problem)
-                Button(text("retry")) { if let release { model.startUpdate(release) } else { model.checkForUpdate() } }.buttonStyle(.bordered)
+                Button(text("retry")) { if let release { model.startUpdate(release) } else { model.checkForUpdate() } }.buttonStyle(QuietButton())
             }
         }
     }

@@ -38,6 +38,7 @@
     <string name="ask_length">%1$s z %2$s</string>
     <string name="ask_privacy">Dotaz přečte jen krizový štáb. Odpověď zveřejní všem, bez vašeho jména.</string>
     <string name="ask_accepted">Jednotka dotaz převzala a pošle ho krizovému štábu. Odpověď se ukáže na jejím displeji.</string>
+    <string name="ask_again">Další dotaz</string>
     <string name="ask_wait">Další dotaz půjde odeslat za %1$s min.</string>
     <string name="topic_1">Zdravotní pomoc</string>
     <string name="topic_2">Voda a jídlo</string>

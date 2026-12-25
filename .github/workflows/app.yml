@@ -53,7 +53,7 @@ jobs:
           path: app/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
       - name: Go through the app on an emulator
-        run: app/android/emulator-test.sh
+        run: NIGHT=yes app/android/emulator-test.sh
       - name: TEMP pictures
         if: always()
         run: |
@@ -81,6 +81,7 @@ jobs:
         run: |
           set -o pipefail
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r, l in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS" in r for d in l if d["name"].startswith("iPhone")))')
+          xcrun simctl boot $device; xcrun simctl bootstatus $device; xcrun simctl ui $device appearance dark
           xcodebuild test -project app/ios/Holdline.xcodeproj -scheme Holdline -destination "id=$device" -derivedDataPath app/ios/build/derived CODE_SIGNING_ALLOWED=NO | grep -vE '^ +(/|cd |builtin|export)' | tail -200
       - name: Build for a real iPhone, unsigned
         if: always()

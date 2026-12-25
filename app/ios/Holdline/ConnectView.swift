@@ -21,7 +21,7 @@ struct ConnectView: View {
                     Text(text("connect_intro")).foregroundStyle(Color.quiet)
                     if let error { problem(error) }
                     Button(text("connect_search")) { model.search() }.buttonStyle(MainButton())
-                    Button(text("connect_demo")) { model.connectDemo() }.frame(maxWidth: .infinity, minHeight: 44)
+                    Button(text("connect_demo")) { model.connectDemo() }.buttonStyle(LinkButton()).frame(maxWidth: .infinity)
                 case .connected: EmptyView()
                 }
             }
@@ -30,7 +30,7 @@ struct ConnectView: View {
         .background(Color.paper)
     }
 
-    private var cancel: some View { Button(text("cancel")) { model.disconnect() }.frame(minHeight: 44) }
+    private var cancel: some View { Button(text("cancel")) { model.disconnect() }.buttonStyle(QuietButton()) }
 
     @ViewBuilder
     private func waiting(_ what: String, _ hint: String) -> some View {
@@ -47,7 +47,7 @@ struct ConnectView: View {
     private func problem(_ message: Message) -> some View {
         Block(content: message.shown, background: .problemSoft, foreground: .onProblemSoft)
         if message.key == "bluetooth_denied" {
-            Button(text("open_settings")) { openURL(URL(string: UIApplication.openSettingsURLString)!) }.frame(minHeight: 44)
+            Button(text("open_settings")) { openURL(URL(string: UIApplication.openSettingsURLString)!) }.buttonStyle(QuietButton())
         }
     }
 

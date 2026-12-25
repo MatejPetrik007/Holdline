@@ -45,7 +45,7 @@ import cz.holdline.app.ble.FoundUnit
 @Composable
 fun ConnectScreen(link: Link, onSearch: () -> Unit, onConnect: (FoundUnit) -> Unit, onDemo: () -> Unit, onCancel: () -> Unit, onOpenSettings: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().widthIn(max = 560.dp).verticalScroll(rememberScrollState()).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 32.dp),
+        Modifier.fillMaxSize().safeDrawingPadding().widthIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)

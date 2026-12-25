@@ -21,6 +21,7 @@ for scale in window_animation_scale transition_animation_scale animator_duration
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell cmd locale set-app-locales cz.holdline.app --locales cs
+[ -z "${NIGHT:-}" ] || adb shell cmd uimode night yes
 adb shell am instrument -w cz.holdline.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/ui-test.log
 mkdir -p app/build/pictures
 adb pull /sdcard/Android/data/cz.holdline.app/files/pictures/. app/build/pictures || true

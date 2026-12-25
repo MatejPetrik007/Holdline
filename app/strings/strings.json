@@ -39,6 +39,7 @@
   "ask_length": ["{0} z {1}", "{0} z {1}", "{0} of {1}"],
   "ask_privacy": ["Dotaz přečte jen krizový štáb. Odpověď zveřejní všem, bez vašeho jména.", "Pytanie przeczyta tylko sztab kryzysowy. Odpowiedź opublikuje dla wszystkich, bez Twojego nazwiska.", "Only the crisis centre can read the question. It publishes the answer to everyone, without your name."],
   "ask_accepted": ["Jednotka dotaz převzala a pošle ho krizovému štábu. Odpověď se ukáže na jejím displeji.", "Urządzenie przyjęło pytanie i wyśle je do sztabu kryzysowego. Odpowiedź pojawi się na jego ekranie.", "The unit has taken the question and will send it to the crisis centre. The answer will appear on its screen."],
+  "ask_again": ["Další dotaz", "Kolejne pytanie", "Another question"],
   "ask_wait": ["Další dotaz půjde odeslat za {0} min.", "Kolejne pytanie można wysłać za {0} min.", "You can send the next question in {0} min."],
   "topic_1": ["Zdravotní pomoc", "Pomoc medyczna", "Medical help"],
   "topic_2": ["Voda a jídlo", "Woda i żywność", "Water and food"],
