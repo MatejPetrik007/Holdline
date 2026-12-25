@@ -74,3 +74,4 @@ The phone's screen stays on during an update. If the person leaves the app, the 
 
 - **App Store and GPL-3.0:** Apple's terms are widely read as incompatible with the GPL. As the only author you can publish your own app code there under other terms or add an exception. Code by other people would need their consent.
 - **Demo alert:** the demo unit shows a made-up alert under a "Demo" banner. App review needs a way to try the app without hardware, so keep it, and keep the banner.
+
