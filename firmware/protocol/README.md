@@ -129,7 +129,7 @@ reply:    A1 | op|0x80 | status  | seq u16   | total u16 | data (at most 226 B)
 |---|---|---|---|
 | 01 | HELLO | | flags, `unit_id`, version, language, node number, version floor, board |
 | 02 | KEM_BEGIN | | `total` = number of chunks to read |
-| 03 | READ | `seq` | chunk of `mlkem_pub(1184) \|\| x25519_pub(32)` |
+| 03 | READ | `seq` | chunk of what KEM_BEGIN or ALERT has prepared |
 | 04 | WRITE | `seq`, `total`, data | upload buffer, at most 24 KiB |
 | 05 | KEM_FINISH | (upload) | `confirm(16)` |
 | 06 | BUNDLE | (upload: sealed bundle) | |
@@ -137,9 +137,14 @@ reply:    A1 | op|0x80 | status  | seq u16   | total u16 | data (at most 226 B)
 | 08 | LOCK | | unit restarts |
 | 09 | ASK | `category(1) \|\| text` | seconds to wait, if rate limited |
 | 0a | SEALED | (upload: sealed KEYS) | |
+| 0b | ALERT | | `total` = number of chunks to read; 0 = no alert |
 | 10 | UPDATE_BEGIN | manifest length; upload = `manifest.json \|\| manifest.sig` | |
 | 11 | UPDATE_DATA | image bytes | |
 | 12 | UPDATE_END | | unit restarts |
+
+After KEM_BEGIN, READ returns `mlkem_pub(1184) || x25519_pub(32)`. After ALERT it returns the alert on the unit's screen, verified again and in the unit's language: `msg_id(4) || severity(1) || flags(1) || issued_at(4) || expires_at(4) || language(2) || text`. Flag 1 = no longer valid, flag 2 = original text, no translation was sent.
+
+UPDATE_DATA has no offset: the unit appends what it gets. Whoever sends an update and misses a reply starts again with UPDATE_BEGIN.
 
 `status` is the result code of the unit engine (`hl::Result` in [`../household/core/hl_base.h`](../household/core/hl_base.h)); 0 is success.
 

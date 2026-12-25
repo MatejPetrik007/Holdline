@@ -136,6 +136,42 @@ size_t LocalLink::handle(Bytes in, uint8_t reply[kMaxDataPayload])
         } else
             r = Result::Malformed;
         break;
+    case kOpAlert: {
+        // Exactly what the screen shows, so that the phone needs no keys and cannot show anything else.
+        delete[] download_;
+        download_ = nullptr;
+        download_len_ = 0;
+        r = Result::Ok;
+        uint8_t *buf = new (std::nothrow) uint8_t[kMaxSealedMessage];
+        if (!buf) {
+            r = Result::Internal;
+            break;
+        }
+        AlertInfo info;
+        Alert a;
+        if (unit_.currentAlert(info, a, buf, kMaxSealedMessage)) {
+            Chosen c = chooseText(a, unit_.language());
+            download_len_ = kLocalAlertHeader + c.text.size;
+            download_ = new (std::nothrow) uint8_t[download_len_];
+            if (download_) {
+                wr32(download_, info.msg_id);
+                download_[4] = info.severity;
+                download_[5] = (uint8_t)((info.expired ? kLocalAlertExpired : 0) | (c.is_fallback ? kLocalAlertOriginal : 0));
+                wr32(download_ + 6, info.issued_at);
+                wr32(download_ + 10, info.expires_at);
+                download_[14] = c.lang.size == 2 ? (uint8_t)c.lang.data[0] : '?';
+                download_[15] = c.lang.size == 2 ? (uint8_t)c.lang.data[1] : '?';
+                if (c.text.size)
+                    memcpy(download_ + kLocalAlertHeader, c.text.data, c.text.size);
+                outTotal = (uint16_t)((download_len_ + kLocalReplyData - 1) / kLocalReplyData);
+            } else {
+                download_len_ = 0;
+                r = Result::Internal;
+            }
+        }
+        delete[] buf;
+        break;
+    }
     case kOpUpdateBegin:
         if (data.size == 4 && rd32(data.data) > 0 && rd32(data.data) < up.size)
             r = host_.updateBegin(Bytes(up.data, rd32(data.data)), up.from(rd32(data.data)));

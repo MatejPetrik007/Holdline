@@ -19,7 +19,13 @@
 //   rtc <unix seconds>       set the wall clock (0 = none)             -> rtc ok
 //   advance <seconds>        let time pass                             -> advance ok
 //   reboot                   power cycle, keeping the flash            -> reboot ok
+//   provision                activate the unit with the vectors' bundle and unit key -> provision <result>
+//   publisher <ed25519> <mldsa65> <board> <version>
+//                            accept signed updates like a real unit running <version> on <board>;
+//                            without it UPDATE_* answers Unsupported   -> publisher ok
+//   image                    the last installed update                 -> image <version> <size> <sha256> | image none
 #include "../hl_local.h"
+#include "../hl_sha256.h"
 #include "test_util.h"
 #include <iostream>
 
@@ -32,10 +38,20 @@ struct SimHost : LocalHost, Listener {
     uint32_t node = 0x51a70001;
     int restarts = 0;
     uint32_t nodeNumber() override { return node; }
-    const char *version() override { return "0.0.0-sim"; }
-    const char *board() override { return "host-sim"; }
+    std::string runs = "0.0.0-sim", on = "host-sim";
+    std::vector<uint8_t> ed, pq; // publisher keys; empty = updates are not supported
+    ReleaseInfo release;
+    std::vector<uint8_t> image; // stands for the inactive app partition
+    bool updating = false, installed = false;
+    const char *version() override { return runs.c_str(); }
+    const char *board() override { return on.c_str(); }
     bool devKeys() override { return true; }
-    Version firmwareFloor() override { return Version(); }
+    Version firmwareFloor() override
+    {
+        Version v;
+        parseVersion(runs.c_str(), runs.size(), v);
+        return v;
+    }
     void configChanged() override {}
     void restartSoon() override { restarts++; }
     Result ask(const char *text, uint8_t category, uint32_t &wait) override
@@ -43,9 +59,49 @@ struct SimHost : LocalHost, Listener {
         uint32_t qid;
         return unit->ask(Str{text, strlen(text)}, category, 77, qid, wait);
     }
-    Result updateBegin(Bytes, Bytes) override { return Result::Unsupported; }
-    Result updateWrite(Bytes) override { return Result::Unsupported; }
-    Result updateFinish() override { return Result::Unsupported; }
+    // The checks and their order are those of module/Holdline/HoldlineUpdate.cpp, without the flash.
+    Result updateBegin(Bytes manifest, Bytes signature) override
+    {
+        updating = false;
+        if (ed.empty())
+            return Result::Unsupported;
+        PublisherKeys keys{ed.data(), pq.data()};
+        Result r = verifyManifest(manifest, signature, keys, release);
+        if (r == Result::Ok)
+            r = checkInstallable(release, board(), firmwareFloor(), devKeys());
+        if (r != Result::Ok)
+            return r;
+        image.clear();
+        updating = true;
+        return Result::Ok;
+    }
+    Result updateWrite(Bytes chunk) override
+    {
+        if (!updating)
+            return ed.empty() ? Result::Unsupported : Result::NotAuthorized;
+        if (image.size() + chunk.size > release.size) {
+            updating = false;
+            return Result::TooLarge;
+        }
+        image.insert(image.end(), chunk.data, chunk.data + chunk.size);
+        return Result::Ok;
+    }
+    Result updateFinish() override
+    {
+        if (!updating)
+            return ed.empty() ? Result::Unsupported : Result::NotAuthorized;
+        updating = false;
+        uint8_t digest[32];
+        Sha256 h;
+        h.update(Bytes(image.data(), image.size()));
+        h.finish(digest);
+        if (image.size() != release.size || !ctEqual(digest, release.sha256, 32))
+            return Result::BadSignature;
+        const Version &v = release.version;
+        runs = std::to_string(v.major) + "." + std::to_string(v.minor) + "." + std::to_string(v.patch) + (v.prerelease ? "-pre" : "");
+        installed = true;
+        return Result::Ok;
+    }
     void onAlert(uint32_t id) override { printf("event alert %08x\n", id); }
     void onAlertCancelled(uint32_t id) override { printf("event cancelled %08x\n", id); }
     void onFaq(uint32_t id, uint32_t q) override { printf("event faq %u %u\n", id, q); }
@@ -86,8 +142,8 @@ int main(int argc, char **argv)
     std::string line;
     while (std::getline(std::cin, line)) {
         std::istringstream in(line);
-        std::string cmd, a, b, c;
-        in >> cmd >> a >> b >> c;
+        std::string cmd, a, b, c, d;
+        in >> cmd >> a >> b >> c >> d;
         Unit &u = *host.unit;
         if (cmd == "local") {
             auto req = unhex(a);
@@ -141,15 +197,42 @@ int main(int argc, char **argv)
             platform.rtc = (uint32_t)strtoul(a.c_str(), nullptr, 10);
             printf("rtc ok\n");
         } else if (cmd == "advance") {
-            uint32_t d = (uint32_t)strtoul(a.c_str(), nullptr, 10);
-            platform.uptime += d;
+            uint32_t s = (uint32_t)strtoul(a.c_str(), nullptr, 10);
+            platform.uptime += s;
             if (platform.rtc)
-                platform.rtc += d;
+                platform.rtc += s;
             u.tick();
             printf("advance ok\n");
         } else if (cmd == "reboot") {
             boot();
             printf("reboot ok\n");
+        } else if (cmd == "provision") {
+            platform.rtc = V.num("now");
+            auto bundle = V.bytes("bundle.sealed"), seed = V.bytes("kem.unit_mlkem_coins"), xs = V.bytes("kem.unit_x25519_secret");
+            seed.insert(seed.end(), xs.begin(), xs.end());
+            uint8_t confirm[kKeyConfirmLen];
+            Result r = u.installBundle(B(bundle));
+            if (r == Result::Ok)
+                r = u.kemBegin(seed.data());
+            if (r == Result::Ok)
+                r = u.kemFinish(V.bytes("kem.station_mlkem_ciphertext").data(), V.bytes("kem.station_x25519_public").data(), V.num("kem.unit_id"), confirm);
+            if (r == Result::Ok)
+                r = u.lock();
+            printf("provision %s\n", resultName(r));
+        } else if (cmd == "publisher") {
+            host.ed = unhex(a);
+            host.pq = unhex(b);
+            host.on = c;
+            host.runs = d;
+            bool ok = host.ed.size() == kEdPubLen && host.pq.size() == kMldsaPubLen;
+            if (!ok)
+                host.ed.clear();
+            printf("publisher %s\n", ok ? "ok" : "error");
+        } else if (cmd == "image") {
+            if (host.installed)
+                printf("image %s %u %s\n", host.runs.c_str(), host.release.size, hexOf(host.release.sha256, 32).c_str());
+            else
+                printf("image none\n");
         } else if (!cmd.empty())
             printf("%s error unknown command\n", cmd.c_str());
     }
