@@ -58,6 +58,7 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 | `tools/channel.mjs` | Translates questions and answers with Claude and updates the channel |
 | `hardware/` | Open-hardware docs: parts list, wiring, accessibility add-ons |
 | `firmware/` | Public household-unit firmware: [specification](firmware/SPEC.md), [protocol and test vectors](firmware/protocol/), unit engine with host tests, Meshtastic overlay. Builds in CI; [not yet run on hardware](firmware/README.md) |
+| `app/` | Phone apps for Android and iPhone: signed firmware updates over Bluetooth, the current alert, questions, the unit's language. [Not yet tried with a real unit](app/README.md) |
 | `variants/diy_s3_eink/` | Firmware variant for the DIY board (copy into `meshtastic/firmware/variants/`) |
 
 ## How the Q&A channel works
