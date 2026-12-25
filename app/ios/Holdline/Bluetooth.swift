@@ -16,7 +16,7 @@ enum BleError: Error {
 
 /// Finds units and connects to them. Everything runs on the main queue.
 @MainActor
-final class Bluetooth: NSObject, CBCentralManagerDelegate {
+final class Bluetooth: NSObject, @preconcurrency CBCentralManagerDelegate {
     static let service = CBUUID(string: "6ba1b218-15a8-461f-9fa8-5dcae273eafd")
 
     private var central: CBCentralManager!
@@ -93,7 +93,7 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate {
 /// writes ToRadio messages to one characteristic, and reads FromRadio messages from another until it gets an empty one;
 /// a third one says when there is something to read.
 @MainActor
-final class BleUnit: NSObject, UnitPort, CBPeripheralDelegate {
+final class BleUnit: NSObject, UnitPort, @preconcurrency CBPeripheralDelegate {
     private static let toRadio = CBUUID(string: "f75c76d2-129e-4dad-a1dd-7866124401e7")
     private static let fromRadio = CBUUID(string: "2c55e69e-4993-11ed-b878-0242ac120002")
     private static let fromNum = CBUUID(string: "ed9da18c-a800-4f66-a670-aa7547e34453")

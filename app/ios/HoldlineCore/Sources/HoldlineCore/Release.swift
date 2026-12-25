@@ -93,7 +93,7 @@ public struct PublisherKeys: Sendable {
 
 public struct BadFirmware: Error, Equatable {
     public let reason: String
-    init(_ reason: String) { self.reason = reason }
+    public init(_ reason: String) { self.reason = reason }
 }
 
 /// A downloaded release that has passed the checks this phone can do.
