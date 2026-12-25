@@ -26,7 +26,7 @@ An open-hardware, solar-powered [Meshtastic](https://meshtastic.org) LoRa node f
 - **Blackout demo**: an interactive simulation of an alert failing over the cell network and reaching every node through the mesh (Cieszyn / Český Těšín).
 - **Or build it at home** with a parts list (with shop links), an interactive pin diagram, a pin-by-pin wiring guide and a DIY firmware variant ([`hardware/`](hardware/), [`variants/diy_s3_eink/`](variants/diy_s3_eink/)).
 - **Runs off-grid on solar**: a 2–6 W panel plus one 18650 cell.
-- **Accessibility add-ons** for deaf, blind and deafblind people: a Braille keyboard and the haptic band Pro (proposed for state supply) (with sound recognition and an optional speech-to-text hub), both open hardware; delivery by a technician on request ([`hardware/addons/`](hardware/addons/)). One registration form (Form tab) covers adapted units for people with disabilities and self-build / group purchase.
+- **Accessibility add-ons** for deaf, blind and deafblind people: a Braille keyboard and the haptic band Pro (proposed for state supply) (with sound recognition and an optional speech-to-text hub), both open hardware; delivery by a technician on request ([`hardware/addons/`](hardware/addons/)).
 - **Crisis centre Q&A**: people ask only the crisis centre, never each other. Approved questions are auto-translated into EN / CS / PL and published with the official answer in a read-only channel.
 - **Lab** (on the Solar tab): type a message to see its bytes, time on air, link budget and LoRa chirps for every preset; size a solar setup per month and simulate two weeks of weather.
 - **Verifiable firmware**: SHA-256 manifests signed with ML-DSA-65 (FIPS 204) + Ed25519, verified entirely in the browser.
@@ -72,7 +72,7 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 
 ## Registrations
 
-Registrations from the Form tab (adapted units and self-build / group purchase) contain personal data, so they are **never** posted publicly. They are sent by e-mail to the address in `site/config.js` (`authorityEmail`). Until that is set, the forms show the filled-in data for the visitor to keep.
+The Form tab is a placeholder. Whoever deploys Holdline puts their own form there, with their own hosting and database. It would ask about disabilities, which is health data (GDPR Article 9), so registrations must never go into public issues or ordinary e-mail.
 
 ## Signed releases
 

@@ -79,12 +79,6 @@ export default {
     releases: { testOnly: '<b>Na razie tylko wydania testowe i demonstracyjne.</b> Nie były sprawdzone na sprzęcie i nie są przeznaczone do wdrożenia.', board: 'Płytka', commit: 'Commit upstream', built: 'Zbudowano', algs: 'Algorytmy podpisu', file: 'Plik', size: 'Rozmiar', verify: 'Zweryfikuj to wydanie', none: 'Brak wydań.' },
     ask: { place: { cz: ['Kraj (region)', 'Okres (powiat)', 'Obec (gmina)'], pl: ['Województwo', 'Powiat', 'Gmina'], pick: 'Wybierz…', failed: 'Nie udało się wczytać listy gmin. Odśwież stronę albo wybierz pytanie ogólne.' }, tooShort: 'Napisz proszę trochę więcej (co najmniej 10 znaków).', opened: 'W nowej karcie otworzył się formularz na GitHubie. Wyślij go tam; po zatwierdzeniu pytanie zostanie przetłumaczone i pojawi się w kanale poniżej.' },
     channel: { answered: 'odpowiedziano', pending: 'czeka na odpowiedź', authority: 'Sztab kryzysowy', translatedFrom: 'przetłumaczono z', empty: 'Nie opublikowano jeszcze żadnych pytań. Zapytaj jako pierwszy.' },
-    form: {
-      techContact: 'Wybierz sposób kontaktu, aby technik mógł ustalić z tobą termin.',
-      sent: 'Otworzyła się Twoja aplikacja pocztowa z wypełnioną rejestracją. Naciśnij tam Wyślij, aby dostarczyć ją do sztabu kryzysowego.',
-      noInbox: '<b>Skrzynka rejestracyjna nie jest jeszcze skonfigurowana.</b> Twoje odpowiedzi są poniżej (i w schowku, jeśli przeglądarka na to pozwala). Zachowaj je; możesz je wysłać, gdy tylko adres zostanie opublikowany w kanale.',
-      copied: 'Skopiowano do schowka.',
-    },
     footer: DISCLAIMER + '<p><a href="#/crisis">72 godziny i blackout: co robić przy braku prądu</a></p>' + `<p class="stamp">bez cookies · bez śledzenia · bez zapytań do stron trzecich · weryfikacja działa lokalnie w przeglądarce · <a href="{{REPO}}">kod źródłowy na GitHubie</a> · sprzęt CERN-OHL-S-2.0 · firmware GPL-3.0</p>`,
   },
 
@@ -150,12 +144,12 @@ export default {
   <div>
     <p class="eyebrow">open hardware · off-grid · ESP32-S3 + E-Ink</p>
     <h1>Solarny węzeł mesh, który zbudujesz w domu.</h1>
-    <p class="lede">Węzeł LoRa typu open hardware z firmware'em <a href="https://meshtastic.org" rel="noopener">Meshtastic</a> i wyświetlaczem E-Ink. W proponowanym modelu każde gospodarstwo domowe dostawałoby go od państwa <b>całkowicie złożonego</b>, więc lutowanie jest opcjonalne: schematy są otwarte dla każdego, kto chce zbudować własny. Jeśli jesteś osobą głuchą, niewidomą lub głuchoniewidomą, zarejestruj się po dodatki takie jak klawiatura brajlowska czy haptyczna opaska na skórę. Każde wydanie firmware'u zweryfikujesz w przeglądarce przed wgraniem.</p>
+    <p class="lede">Węzeł LoRa typu open hardware z firmware'em <a href="https://meshtastic.org" rel="noopener">Meshtastic</a> i wyświetlaczem E-Ink. W proponowanym modelu każde gospodarstwo domowe dostawałoby go od państwa <b>całkowicie złożonego</b>, więc lutowanie jest opcjonalne: schematy są otwarte dla każdego, kto chce zbudować własny. Dla osób głuchych, niewidomych i głuchoniewidomych zaprojektowano dodatki takie jak klawiatura brajlowska czy haptyczna opaska na skórę. Każde wydanie firmware'u zweryfikujesz w przeglądarce przed wgraniem.</p>
     <div class="cta">
       <a class="btn primary" href="#/demo">Zobacz, jak działa podczas blackoutu →</a>
       <a class="btn" href="#/hardware#pins">Zbuduj go sam</a>
       <a class="btn" href="#/faq">Pytania i pinout</a>
-      <a class="btn" href="#/access">Rejestracja – dostępność</a>
+      <a class="btn" href="#/access">Dostępność</a>
     </div>
   </div>
   {{DEVICE}}
@@ -167,7 +161,7 @@ export default {
   <div class="card"><div class="feature-icon">✓</div><span class="num">03</span><h3>Weryfikowalny firmware</h3><p>Każde wydanie ma manifest z hashami SHA-256, podpisany postkwantowym <b>ML-DSA-65 (FIPS 204)</b> oraz Ed25519. Ważny podpis dowodzi autentyczności od wydawcy; nie jest to zatwierdzenie przez żaden organ.</p></div>
   <a class="card" href="#/solar"><div class="feature-icon">☀</div><span class="num">04</span><h3>Działa na słońce</h3><p>Dzisiejsze małe panele słoneczne bez problemu zasilą węzeł poza siecią. Panel 2–6 W i jedno ogniwo 18650 utrzymają go w pracy w nocy i w pochmurne dni. →</p></a>
   <a class="card" href="#/hardware#pins"><div class="feature-icon">⚒</div><span class="num">05</span><h3>Przychodzi złożony, otwarty do budowy</h3><p>Węzeł przychodzi gotowy: podłączasz panel słoneczny i montujesz. Schemat, pinout i lista części są otwarte, jeśli wolisz zbudować własny. →</p></a>
-  <a class="card" href="#/access"><div class="feature-icon">⠿</div><span class="num">06</span><h3>Dostępny dla osób głuchych i niewidomych</h3><p>Zarejestruj się po dodatki takie jak klawiatura brajlowska lub haptyczna opaska na skórę. Są również open source, więc możesz je zbudować sam. →</p></a>
+  <a class="card" href="#/access"><div class="feature-icon">⠿</div><span class="num">06</span><h3>Dostępny dla osób głuchych i niewidomych</h3><p>Dodatki takie jak klawiatura brajlowska lub haptyczna opaska na skórę. Są również open source, więc możesz je zbudować sam. →</p></a>
 </div>
 
 <div class="cta"><a class="btn accent" href="#/firmware#verify">Zweryfikuj plik firmware'u</a><a class="btn" href="#/firmware#build">Skompiluj firmware sam</a><a class="btn" href="#/solar#lab">Otwórz laboratorium: kalkulatory nadawania i fotowoltaiki →</a></div>
@@ -225,7 +219,7 @@ export default {
 <p class="eyebrow">open hardware</p>
 <h1>Przychodzi złożony. Otwarty, więc możesz zbudować go sam.</h1>
 <p class="lede">W proponowanym modelu każde gospodarstwo domowe dostawałoby od państwa węzeł <b>całkowicie złożony, wgrany i przetestowany</b>. Nie musisz niczego lutować. Schematy, pinout i lista części są otwarte, aby każdy, kto chce, mógł zbudować, naprawić lub ulepszyć węzeł w domu.</p>
-<div class="toc"><a href="#/hardware#box">Co przychodzi</a><a href="#/hardware#paths">Trzy drogi do węzła</a><a href="#/hardware#boards">Obsługiwane płytki</a><a href="#/hardware#heltec-pins">Pinout płytki Heltec</a><a href="#/hardware#pins">Pinout zestawu DIY</a><a href="#/hardware#bom">Części i gdzie kupić</a><a href="#/hardware#connect">Podłączenie własnego węzła</a><a href="#/hardware#sign">Język migowy: części</a><a href="#/form#build">Zbuduję sam: daj znać</a></div>
+<div class="toc"><a href="#/hardware#box">Co przychodzi</a><a href="#/hardware#paths">Trzy drogi do węzła</a><a href="#/hardware#boards">Obsługiwane płytki</a><a href="#/hardware#heltec-pins">Pinout płytki Heltec</a><a href="#/hardware#pins">Pinout zestawu DIY</a><a href="#/hardware#bom">Części i gdzie kupić</a><a href="#/hardware#connect">Podłączenie własnego węzła</a><a href="#/hardware#sign">Język migowy: części</a></div>
 
 <h2 id="box">Co przychodzi w pudełku</h2>
 <div class="two">
@@ -248,7 +242,7 @@ export default {
 <h2 id="paths">Trzy drogi do węzła</h2>
 <div class="grid">
   <div class="card"><span class="num">A · DOMYŚLNIE</span><h3>Przychodzi złożony</h3><p>Nie musisz nic robić: każdy zarejestrowany adres dostaje złożony węzeł automatycznie. Lutowanie nigdy nie jest wymagane. Terminy dostaw publikujemy w <a href="#/faq#channel">kanale tylko do odczytu</a>.</p></div>
-  <a class="card" href="#/form#build"><span class="num">B · OPCJONALNIE</span><h3>Zbuduj go sam</h3><p>Chcesz zlutować własny? Daj nam znać formularzem poniżej, żeby w proponowanym modelu państwo nie wysyłało ci węzła. Zestawy części są we wspólnym zakupie. →</p></a>
+  <a class="card" href="#/hardware#pins"><span class="num">B · OPCJONALNIE</span><h3>Zbuduj go sam</h3><p>Chcesz zlutować własny? Pinout, listę części i sposób podłączenia znajdziesz poniżej. →</p></a>
   <a class="card" href="#/access"><span class="num">C</span><h3>Osoby głuche, niewidome, głuchoniewidome</h3><p>Przychodzi złożony z dodatkami, które ci pasują. W razie potrzeby zaznaczasz dostawę i konfigurację przez technika. →</p></a>
 </div>
 
@@ -292,7 +286,7 @@ export default {
 <h2 id="sign">Ekran z językiem migowym: części i gdzie kupić</h2>
 <p>Dla osób Głuchych, których pierwszym językiem jest język migowy, hub potrafi pokazać wiadomości z mesh <b>w języku migowym</b>. Działa na tym samym <b>NVIDIA Jetson Orin Nano</b> co napisy na żywo, więc jeśli masz już hub nasłuchowy, dokładasz tylko ekran, akumulator i przycisk. System jest normalnie wyłączony; gdy przychodzi wiadomość, opaska wibruje i wiesz, że trzeba go włączyć. Jak to działa: <a href="#/access#sign">Dostępność → wiadomości w języku migowym</a>.</p>
 {{BOM_SIGN}}
-<p class="small">Zestawy części do ekranu z językiem migowym są we wspólnym zakupie: zaznacz <b>Ekran z językiem migowym</b> w <a href="#/form#build">formularzu własnej budowy</a>. O złożony i skonfigurowany (w proponowanym modelu od państwa) poprosisz przez <a href="#/form#adapted">rejestrację dostępności</a>.</p>
+<p class="small">W proponowanym modelu ekran z językiem migowym, złożony i skonfigurowany, dostałby od państwa każdy, kto go potrzebuje.</p>
 
 <h2 id="connect">Podłączenie własnego węzła</h2>
 <p class="small">Dostarczone węzły są już skonfigurowane. Te kroki dotyczą tylko węzłów zbudowanych samodzielnie.</p>
@@ -300,10 +294,7 @@ export default {
   <li><h3>Ustaw region</h3><p>W aplikacji Meshtastic lub CLI ustaw region LoRa <code>EU_868</code> dla Polski i Czech (inne kraje: {{UP_DOCS}}).</p><pre><code>meshtastic --set lora.region EU_868</code></pre></li>
   <li><h3>Dodaj kanał sieci</h3><p>Sztab kryzysowy publikuje URL / kod QR kanału w <a href="#/faq#channel">kanale tylko do odczytu</a>.</p><pre><code>meshtastic --seturl "&lt;URL kanału z kanału tylko do odczytu&gt;"</code></pre></li>
   <li><h3>Sprawdź, czy jesteś w sieci</h3><p>W ciągu kilku minut na liście węzłów powinni pojawić się sąsiedzi. Nikogo? Podnieś antenę, sprawdź region i przeczytaj <a href="#/faq">pytania i odpowiedzi</a>.</p></li>
-</ol>
-
-<h2 id="selfhost">Zbuduję sam: daj znać</h2>
-<p>Chcesz zbudować własny węzeł lub dodatki? Daj znać w <a href="#/form#build">formularzu rejestracyjnym</a>, żeby w proponowanym modelu państwo nie wysyłało ci węzła i mogło zarezerwować dla ciebie zestawy części.</p>`,
+</ol>`,
 
     firmware: `
 <p class="eyebrow">firmware</p>
@@ -380,20 +371,20 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
     access: `
 <p class="eyebrow">dostępność</p>
 <h1>Wiadomości mesh dla osób głuchych, niewidomych i głuchoniewidomych</h1>
-<p class="lede">Każdy węzeł przychodzi złożony. Jeśli jesteś osobą głuchą, niewidomą lub głuchoniewidomą, proponowany model zakłada, że państwo dostarczy go z dodatkami, które ci pasują, skonfigurowany i przetestowany. Jeśli potrzebujesz pomocy, zaznacz w formularzu <b>dostawę przez technika</b>: przywiezie węzeł i skonfiguruje go razem z tobą.</p>
+<p class="lede">Każdy węzeł przychodzi złożony. Jeśli jesteś osobą głuchą, niewidomą lub głuchoniewidomą, proponowany model zakłada, że państwo dostarczy go z dodatkami, które ci pasują, skonfigurowany i przetestowany. Jeśli potrzebujesz pomocy, technik przywiózłby węzeł i skonfigurował go razem z tobą.</p>
 <div class="toc"><a href="#/access#who">Kto dostaje co</a><a href="#/access#deafblind">Jak to działa dla osób głuchoniewidomych</a><a href="#/access#build">Opaska haptyczna Pro: zbuduj sam</a><a href="#/access#sign">Wiadomości w języku migowym</a><a href="#/access#compute">Jaki komputer lub GPU</a><a href="#/form#adapted">Rejestracja</a></div>
 
 <h2 id="who">Kto dostaje co</h2>
 <div class="grid">
   <div class="card"><div class="feature-icon">⠿</div><h3>Osoby niewidome i słabowidzące</h3>
     <ul><li><b>Klawiatura brajlowska</b> (6- lub 8-punktowa, akordowa), która pisze prosto do węzła.</li><li>Wiadomości czyta na głos czytnik ekranu w telefonie przez aplikację Meshtastic ({{UP_DOCS}}).</li><li>Oznaczenia dotykowe na obudowie i przyciskach; skrócona instrukcja w brajlu i jako audio.</li></ul>
-    <p class="small">Dostawa: kurier. W razie potrzeby technik, <a href="#/form#technician">zaznacz w formularzu</a>.</p></div>
+    <p class="small">Dostawa: kurier. W razie potrzeby technik.</p></div>
   <div class="card"><div class="feature-icon">≋</div><h3>Osoby głuche i słabosłyszące</h3>
     <ul><li><b>Opaska haptyczna Pro</b>, w proponowanym modelu od państwa: 8 silniczków wokół nadgarstka.</li><li>Sama rozpoznaje ważne dźwięki (syrena, czujnik dymu, dzwonek, pukanie, twoje imię) i nadaje każdemu własny wzór wibracji.</li><li>Wiadomości z mesh wibrują i pojawiają się na ekranie E-Ink.</li><li>Opcjonalny <b>hub nasłuchowy</b>: napisy na żywo z mowy w pomieszczeniu na E-Ink i w telefonie.</li><li><b>Ekran z językiem migowym</b> do hubu: wiadomości i ostrzeżenia w polskim lub czeskim języku migowym. <a href="#/access#sign">Jak to działa →</a></li></ul>
-    <p class="small">Dostawa: kurier, z filmem konfiguracji w polskim języku migowym i tekstem. W razie potrzeby technik, <a href="#/form#technician">zaznacz w formularzu</a>.</p></div>
+    <p class="small">Dostawa: kurier, z filmem konfiguracji w polskim języku migowym i tekstem. W razie potrzeby technik.</p></div>
   <div class="card"><div class="feature-icon">✋</div><h3>Osoby głuchoniewidome</h3>
     <ul><li><b>Opaska haptyczna Pro w układzie brajlowskim</b>: 6 silniczków na przedramieniu tworzy jedną komórkę brajla, 2 kolejne sygnalizują spację i alarm. Wiadomości czujesz litera po literze.</li><li><b>Klawiatura brajlowska</b> do odpowiedzi; każdy klawisz potwierdza wibracja.</li><li>Nic nie zależy od wzroku ani słuchu.</li></ul>
-    <p class="small">Dostawa: kurier. W razie potrzeby technik, <a href="#/form#technician">zaznacz w formularzu</a>.</p></div>
+    <p class="small">Dostawa: kurier. W razie potrzeby technik.</p></div>
 </div>
 <div class="callout"><p><b>Komunikacja ze sztabem kryzysowym jest dobrowolna.</b> Węzeł pokaże ostrzeżenia, nawet jeśli nigdy nie napiszesz do sztabu i nie zostawisz danych kontaktowych.</p></div>
 
@@ -402,8 +393,8 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
   <div>
     <h3>Dostawa i konfiguracja</h3>
     <ul>
-      <li>Komunikacja ze sztabem kryzysowym jest dobrowolna. Jeśli jej chcesz, kontaktujemy się tylko przez kanał wskazany w formularzu, na przykład przez asystenta, tłumacza-przewodnika lub twoją organizację.</li>
-      <li>W razie potrzeby węzeł dostarcza przeszkolony technik. Wystarczy <a href="#/form#technician">zaznaczyć to w formularzu</a>. Komunikuje się tak, jak ci odpowiada: dotykowy język migowy, alfabet Lorma, pisanie na dłoni lub brajl.</li>
+      <li>Komunikacja ze sztabem kryzysowym jest dobrowolna. Jeśli jej chcesz, kontaktujemy się tylko przez wybrany przez ciebie kanał, na przykład przez asystenta, tłumacza-przewodnika lub twoją organizację.</li>
+      <li>W razie potrzeby węzeł dostarcza przeszkolony technik. Komunikuje się tak, jak ci odpowiada: dotykowy język migowy, alfabet Lorma, pisanie na dłoni lub brajl.</li>
       <li>Z technikiem ustawiasz siłę wibracji i tempo czytania, ćwiczysz wzory i montujecie węzeł. Obudowa ma oznaczenia dotykowe, a wtyczki solarnej nie da się włożyć odwrotnie.</li>
       <li>Można sparować zaufaną osobę, która otrzyma twoje SOS. Jeśli chcesz, po kilku tygodniach technik przyjdzie ponownie.</li>
     </ul>
@@ -446,7 +437,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
       <li><b>Ostrzeżenia sztabu kryzysowego</b> (powódź, ewakuacja, schronienie, woda pitna, brak prądu, koniec zagrożenia…): nagrane wcześniej filmy, które tworzą Głusi rodzimi użytkownicy języka migowego razem z organizacjami Głuchych. Ostrzeżenie niesie kod szablonu; miejsce i czas są dodawane tekstem i alfabetem palcowym.</li>
       <li><b>Pozostałe wiadomości</b> zobaczysz jako duży, czytelny tekst. Maszynowe tłumaczenie dowolnego tekstu na język migowy nie jest jeszcze na tyle niezawodne, żeby używać go do ostrzeżeń.</li>
       <li>Bibliotekę filmów sztab kryzysowy aktualizuje <a href="#/firmware#verify">podpisanym wydaniem</a>, tak jak firmware.</li>
-      <li>Język wybierasz w <a href="#/form#adapted">rejestracji</a>.</li>
+      <li>Język wybierasz przy rejestracji.</li>
     </ul>
   </div>
 </div>
@@ -457,78 +448,26 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 {{COMPUTE}}
 <p class="small">Wartości orientacyjne. Mowa na tekst: <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> lub <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>, oba open source i działają całkowicie offline. Hub potrzebuje zasilania z sieci lub dużej baterii; podczas blackoutu sama opaska nadal dostarcza wiadomości z mesh i alerty dźwiękowe.</p>
 
-<div class="callout"><p><b>Wolisz zbudować sam?</b> Użyj <a href="#/form#build">formularza samodzielnej budowy</a>; zestawy części są we wspólnym zakupie.</p></div>
+<div class="callout"><p><b>Wolisz zbudować sam?</b> Schematy i części znajdziesz na stronie <a href="#/hardware">Sprzęt</a>.</p></div>
 
-<h2 id="register">Formularz rejestracyjny</h2>
-<p>O dostosowany węzeł z dodatkami poprosisz w <a href="#/form#adapted">formularzu rejestracyjnym</a>. Jest jeden na wszystko, a dane trafiają prywatnie tylko do sztabu kryzysowego.</p>`,
+<h2 id="register">Rejestracja</h2>
+<p>Nikt jeszcze nie zbiera rejestracji. <a href="#/form#adapted">O co pytałby operator sieci</a>.</p>`,
 
     form: `
 <p class="eyebrow">rejestracja</p>
-<h1>Formularz rejestracyjny</h1>
-<p class="lede">Każde gospodarstwo domowe dostaje standardowy węzeł, złożony, bez wypełniania czegokolwiek. Wypełnij ten jeden formularz tylko wtedy, gdy z powodu niepełnosprawności potrzebujesz wersji dostosowanej albo chcesz zbudować węzeł sam. Dane trafiają prywatnie do sztabu kryzysowego i nigdy nie są publikowane.</p>
-<div class="callout" id="adapted"><p><b>Masz niepełnosprawność? Poproś o wersję dostosowaną.</b> W proponowanym modelu państwo dostarczyłoby ci węzeł złożony, z potrzebnymi dodatkami już podłączonymi i skonfigurowanymi:</p>
-<ul><li>Klawiatura brajlowska</li><li>Opaska haptyczna Pro</li><li>Hub nasłuchowy (mowa na tekst)</li><li>Ekran z językiem migowym (wiadomości w języku migowym)</li><li>Oznaczenia dotykowe na obudowie i przyciskach, krótka instrukcja w brajlu lub jako audio</li></ul>
-<p class="small">Co robi każdy dodatek: <a href="#/access">Dostępność</a>.</p></div>
-<div class="card">
-<form class="f reg" data-kind="registration">
-  <div class="row2">
-    <label><span class="lbl">Imię i nazwisko</span><input type="text" name="name" required autocomplete="name"></label>
-    <label><span class="lbl">Preferowany język</span><select name="lang"><option>Polski</option><option>Čeština</option><option>English</option></select></label>
-  </div>
-  <div class="row2">
-    <label><span class="lbl">E-mail</span><input type="email" name="email" autocomplete="email"></label>
-    <label><span class="lbl">Telefon (do SMS)</span><input type="tel" name="phone" autocomplete="tel"></label>
-  </div>
-  <div class="row2">
-    <label><span class="lbl">Kraj</span><select name="country"><option>Polska</option><option>Czechy</option><option>Słowacja</option><option>Inny</option></select></label>
-    <label><span class="lbl">Miasto / region</span><input type="text" name="region"></label>
-  </div>
-  <label><span class="lbl">Adres dostawy</span><textarea name="address" rows="3" autocomplete="street-address" required></textarea></label>
-  <label><span class="lbl">Jak mamy się z tobą kontaktować? (opcjonalnie)</span><select name="contact"><option value="">Nie kontaktujcie się, wystarczy dostawa</option><option>E-mail</option><option>SMS</option><option>Przez asystenta, tłumacza lub opiekuna</option><option>Przez moją organizację osób głuchych, niewidomych lub głuchoniewidomych</option><option>List w brajlu</option></select></label>
-  <label><span class="lbl">Czego potrzebujesz?</span><select name="request"><option>Wersja dostosowana: złożony węzeł z dodatkami (niepełnosprawność)</option><option>Nie wysyłajcie: zbuduję własny</option><option>Wyślijcie mimo to: buduję dodatkowy węzeł</option></select></label>
-  <h3 id="adapted-version">Wersja dostosowana: tylko przy niepełnosprawności</h3>
-  <fieldset><legend>Jestem osobą</legend>
-    <label class="check"><input type="checkbox" name="deaf"> Głuchą lub słabosłyszącą</label>
-    <label class="check"><input type="checkbox" name="blind"> Niewidomą lub słabowidzącą</label>
-    <label class="check"><input type="checkbox" name="deafblind"> Głuchoniewidomą</label>
-  </fieldset>
-  <fieldset id="technician"><legend>Dostawa i konfiguracja</legend>
-    <label class="check"><input type="checkbox" name="technician_visit"> Potrzebuję, aby węzeł dostarczył i skonfigurował technik (opcjonalnie, bez zaznaczenia przyjdzie kurierem)</label>
-    <p class="small">Aby można było ustalić termin, wybierz wyżej także sposób kontaktu.</p>
-  </fieldset>
-  <fieldset><legend>Potrzebuję dodatków</legend>
-    <label class="check"><input type="checkbox" name="braille"> Klawiatura brajlowska</label>
-    <label class="check"><input type="checkbox" name="haptic"> Opaska haptyczna Pro</label>
-    <label class="check"><input type="checkbox" name="hub"> Hub nasłuchowy (mowa na tekst)</label>
-    <label class="check"><input type="checkbox" name="sign"> Ekran z językiem migowym (wiadomości w języku migowym)</label>
-    <label class="check"><input type="checkbox" name="tactile_marks"> Oznaczenia dotykowe i krótka instrukcja w brajlu lub jako audio</label>
-  </fieldset>
-  <div class="row2">
-    <label><span class="lbl">Układ opaski</span><select name="band_layout"><option>Pierścień na nadgarstku (osoby głuche)</option><option>Komórka brajla na przedramieniu (osoby głuchoniewidome)</option><option>Nie wiem, ustalimy przy konfiguracji</option></select></label>
-    <label><span class="lbl">Układ brajla</span><select name="braille_layout"><option>6-punktowy</option><option>8-punktowy</option><option>Nie wiem</option></select></label>
-  </div>
-  <label><span class="lbl">Język migowy na ekranie</span><select name="sign_lang"><option>Nie dotyczy</option><option>Polski język migowy (PJM)</option><option>Czeski język migowy (ČZJ)</option><option>International Sign</option></select></label>
-  <label><span class="lbl">Osoby głuchoniewidome: jak technik ma się z tobą komunikować?</span><select name="tactile"><option>Nie dotyczy</option><option>Dotykowy język migowy</option><option>Alfabet Lorma</option><option>Pisanie na dłoni</option><option>Brajl</option><option>Przez mojego tłumacza-przewodnika lub asystenta</option></select></label>
-  <label><span class="lbl">Asystent, tłumacz lub zaufana osoba (opcjonalnie)</span><input type="text" name="trusted"></label>
-  <h3 id="build">Zbuduję sam: tylko jeśli budujesz</h3>
-  <fieldset><legend>Co zbudujesz?</legend>
-    <label class="check"><input type="checkbox" name="build_node" checked> Węzeł mesh (ESP32-S3 + E-Ink + solar)</label>
-    <label class="check"><input type="checkbox" name="build_braille"> Klawiatura brajlowska</label>
-    <label class="check"><input type="checkbox" name="build_haptic"> Opaska haptyczna Pro</label>
-    <label class="check"><input type="checkbox" name="build_hub"> Hub nasłuchowy (mowa na tekst)</label>
-    <label class="check"><input type="checkbox" name="build_sign"> Ekran z językiem migowym (wiadomości w języku migowym)</label>
-  </fieldset>
-  <div class="row2">
-    <label><span class="lbl">Dołączasz do wspólnego zakupu?</span><select name="groupbuy"><option value="yes">Tak, zarezerwujcie mi zestawy części</option><option value="no">Nie, kupię części sam</option></select></label>
-    <label><span class="lbl">Liczba zestawów</span><input type="number" name="qty" min="1" max="50" value="1"></label>
-  </div>
-  <label><span class="lbl">Doświadczenie</span><select name="experience"><option>Pierwszy projekt elektroniczny</option><option>Umiem lutować i wgrywać płytki</option><option>Doświadczony maker</option></select></label>
-  <label><span class="lbl">Coś jeszcze, o czym powinniśmy wiedzieć?</span><textarea name="notes" rows="3"></textarea></label>
-  <label class="check"><input type="checkbox" name="consent" required> Zgadzam się, aby sztab kryzysowy przetwarzał te dane w celu dostarczenia mi węzła i dodatków, zmiany lub anulowania mojej dostawy i organizacji wspólnego zakupu.</label>
-  <button class="btn primary" type="submit">Wyślij rejestrację</button>
-  <div class="form-msg" aria-live="polite"></div>
-</form>
-</div>`,
+<h1>Rejestracja</h1>
+<p class="lede">Tutaj swój formularz rejestracyjny miałby ten, kto prowadzi sieć, na przykład gmina, województwo lub sztab kryzysowy. Holdline to prototyp: nikt nie zbiera rejestracji i żadne węzły nie są dostarczane.</p>
+<div class="placeholder">
+<h2 id="operator">Miejsce na formularz operatora</h2>
+<p>Każdy operator ma własny hosting, bazę danych i zasady, dlatego nie ma tu gotowego formularza. W proponowanym modelu pytałby o:</p>
+<ul>
+<li id="adapted"><b>Wersję dostosowaną:</b> jakich dodatków potrzebuje osoba z niepełnosprawnością oraz jakiego języka migowego lub układu brajla używa.</li>
+<li id="technician"><b>Dostawę:</b> adres, kuriera lub technika i sposób kontaktu z domownikami.</li>
+<li id="build"><b>Własną budowę:</b> kto zbuduje węzeł sam i nie potrzebuje dostawy.</li>
+</ul>
+<p class="small"><b>Dla operatora:</b> pytania o niepełnosprawność oznaczają zbieranie danych o zdrowiu (RODO, artykuł 9). Zanim uruchomisz formularz, ustal podstawę prawną, kto może czytać dane i jak są chronione.</p>
+</div>
+<p>Co możesz przeczytać już teraz: <a href="#/access">dodatki dostępności</a> oraz <a href="#/hardware#pins">połączenia i części do własnej budowy</a>.</p>`,
 
     faq: `
 <p class="eyebrow">pytania i odpowiedzi</p>
@@ -545,7 +484,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
   <li>Zamontuj go jak najwyżej, panelem na południe.</li>
   <li>Naciśnij przycisk. Ekran pokaże <code>MESH · n nodes</code>.</li>
 </ol></div></details>
-<details class="qa"><summary>Czy muszę lutować?</summary><div><p><b>Nie.</b> Każdy węzeł przychodzi całkowicie złożony. Lutowanie jest tylko dla tych, którzy zdecydują się zbudować własny; dlatego schematy i pinout są publiczne. Jeśli chcesz, daj znać <a href="#/form#build">formularzem samodzielnej budowy</a>, żeby w proponowanym modelu państwo nie wysyłało ci węzła.</p></div></details>
+<details class="qa"><summary>Czy muszę lutować?</summary><div><p><b>Nie.</b> Każdy węzeł przychodzi całkowicie złożony. Lutowanie jest tylko dla tych, którzy zdecydują się zbudować własny; dlatego schematy i pinout są publiczne.</p></div></details>
 <details class="qa"><summary>Chcę zbudować własny. Jak go złożyć krok po kroku?</summary><div>
 <ol>
   <li><b>Najpierw test na biurku.</b> Podłącz DevKitC przez USB, wgraj firmware (zob. <a href="#/firmware#build">Skompiluj firmware sam</a>) i sprawdź, czy płytka startuje, zanim cokolwiek podłączysz.</li>
@@ -574,7 +513,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
       <li>Każde pytanie <b>najpierw sprawdza administrator</b>. Dopiero potem trafia do <b>kanału tylko do odczytu</b> poniżej, a oficjalna odpowiedź zostanie dodana, gdy będzie gotowa.</li>
       <li>Zatwierdzone pytania są <b>automatycznie tłumaczone</b> na EN, CS i PL.</li>
       <li>Odpowiada wyłącznie sztab kryzysowy. Wątek jest zablokowany, więc <b>użytkownicy nie mogą odpowiadać sobie nawzajem</b>.</li>
-      <li>Pytania są publiczne, na GitHubie od razu po wysłaniu: <b>nie podawaj danych osobowych</b>. Przy pytaniu będzie widoczna wybrana gmina. W sprawach osobistych użyj <a href="#/access">formularza rejestracyjnego</a>.</li>
+      <li>Pytania są publiczne, na GitHubie od razu po wysłaniu: <b>nie podawaj danych osobowych</b>. Przy pytaniu będzie widoczna wybrana gmina.</li>
     </ul>
   </div>
   <div class="card">
@@ -586,7 +525,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
         <label><span class="lbl"></span><select name="municipality"></select></label>
       </div>
       <label><span class="lbl">Krótki tytuł</span><input type="text" name="title" maxlength="80" placeholder="np. Ekran pusty po wgraniu"></label>
-      <label><span class="lbl">Temat</span><select name="topic"><option>Montaż / połączenia</option><option>Firmware / wgrywanie</option><option>Solar / zasilanie</option><option>Sieć / podłączenie</option><option>Dodatki dostępności</option><option>Wspólny zakup</option><option>Inne</option></select></label>
+      <label><span class="lbl">Temat</span><select name="topic"><option>Montaż / połączenia</option><option>Firmware / wgrywanie</option><option>Solar / zasilanie</option><option>Sieć / podłączenie</option><option>Dodatki dostępności</option><option>Inne</option></select></label>
       <label><span class="lbl">Twoje pytanie</span><textarea name="question" required></textarea></label>
       <button class="btn primary" type="submit">Zapytaj sztab kryzysowy →</button>
       <div class="form-msg" id="ask-msg" aria-live="polite"></div>

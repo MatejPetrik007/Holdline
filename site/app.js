@@ -1,13 +1,13 @@
-import { CONFIG } from './config.js?v=25';
-import { esc, makeFill, navHtml } from './render.js?v=25';
-import { META } from './content/meta.js?v=25';
-import { mountDemo } from './demo.js?v=25';
-import { mountLab, labStrings } from './lab.js?v=25';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=25';
-import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=25';
-import en from './content/en.js?v=25';
-import cs from './content/cs.js?v=25';
-import pl from './content/pl.js?v=25';
+import { CONFIG } from './config.js?v=26';
+import { esc, makeFill, navHtml } from './render.js?v=26';
+import { META } from './content/meta.js?v=26';
+import { mountDemo } from './demo.js?v=26';
+import { mountLab, labStrings } from './lab.js?v=26';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=26';
+import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=26';
+import en from './content/en.js?v=26';
+import cs from './content/cs.js?v=26';
+import pl from './content/pl.js?v=26';
 
 const LANGS = { en, cs, pl };
 const $ = (s, el = document) => el.querySelector(s);
@@ -177,7 +177,7 @@ function paint(fromHash) {
   wireBoard();
   if (page === 'demo') unmounts.push(mountDemo($('#sim'), T.ui.demo));
   if (page === 'home') unmounts.push(mountEink(lang), mountMesh());
-  ({ firmware: initFirmware, faq: initFaq, form: initForms }[page] || (() => {}))();
+  ({ firmware: initFirmware, faq: initFaq }[page] || (() => {}))();
   if (!(anchor && showAnchor(anchor)) && fromHash) window.scrollTo(0, 0);
   reveal(main);
 }
@@ -390,34 +390,6 @@ async function initFaq() {
   } catch {
     el.innerHTML = `<p class="empty">${T.ui.channel.empty}</p>`;
   }
-}
-
-// ---------- registration forms (private: e-mail to crisis centre) ----------
-function initForms() {
-  $$('form.reg').forEach((form) => {
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const F = T.ui.form;
-      const msg = $('.form-msg', form);
-      if (form.elements.technician_visit?.checked && !form.elements.contact.value) { msg.textContent = F.techContact; form.elements.contact.focus(); return; }
-      const lines = [];
-      for (const el of $$('input, select, textarea', form)) {
-        if (!el.name || (el.type === 'checkbox' && !el.checked) || (el.type === 'radio' && !el.checked)) continue;
-        const label = el.closest('label')?.querySelector('.lbl')?.textContent || el.closest('fieldset')?.querySelector('legend')?.textContent || el.name;
-        const value = el.type === 'checkbox' ? el.closest('label').textContent.trim() : el.value.trim();
-        if (value) lines.push(`${label.trim()}: ${value}`);
-      }
-      const subject = `[${form.dataset.kind}] ${form.querySelector('[name=name]')?.value || ''}`.trim();
-      const body = `${lines.join('\n')}\n\n-- ${T.ui.brand} · ${lang.toUpperCase()}`;
-      if (CONFIG.authorityEmail) {
-        location.href = `mailto:${CONFIG.authorityEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        msg.innerHTML = F.sent;
-      } else {
-        msg.innerHTML = `${F.noInbox}<pre class="summary">${esc(subject + '\n\n' + body)}</pre>`;
-        try { await navigator.clipboard.writeText(subject + '\n\n' + body); msg.insertAdjacentHTML('beforeend', `<p class="small">${F.copied}</p>`); } catch {}
-      }
-    });
-  });
 }
 
 normalize();

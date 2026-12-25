@@ -79,12 +79,6 @@ export default {
     releases: { testOnly: '<b>Zatím jen testovací a ukázková vydání.</b> Nejsou vyzkoušená na hardwaru a nejsou určená k nasazení.', board: 'Deska', commit: 'Upstream commit', built: 'Sestaveno', algs: 'Podpisové algoritmy', file: 'Soubor', size: 'Velikost', verify: 'Ověřit toto vydání', none: 'Zatím žádná vydání.' },
     ask: { place: { cz: ['Kraj', 'Okres', 'Obec'], pl: ['Vojvodství (województwo)', 'Okres (powiat)', 'Obec (gmina)'], pick: 'Vyber…', failed: 'Seznam obcí se nepodařilo načíst. Obnov stránku, nebo zvol obecný dotaz.' }, tooShort: 'Napiš prosím trochu víc (alespoň 10 znaků).', opened: 'V nové záložce se otevřel formulář na GitHubu. Odešli ho tam; po schválení se otázka přeloží a objeví v kanálu níže.' },
     channel: { answered: 'zodpovězeno', pending: 'čeká na odpověď', authority: 'Krizový štáb', translatedFrom: 'přeloženo z', empty: 'Zatím nejsou zveřejněné žádné otázky. Zeptej se jako první.' },
-    form: {
-      techContact: 'Aby s tebou technik mohl domluvit termín, vyber způsob kontaktu.',
-      sent: 'Otevřela se tvoje e-mailová aplikace s vyplněnou registrací. Stiskni tam Odeslat a registrace dorazí krizovému štábu.',
-      noInbox: '<b>Registrační schránka zatím není nastavená.</b> Tvoje odpovědi jsou níže (a pokud to prohlížeč dovolí, i ve schránce). Uschovej si je; odeslat je můžeš, jakmile bude adresa zveřejněna v kanálu.',
-      copied: 'Zkopírováno do schránky.',
-    },
     footer: DISCLAIMER + '<p><a href="#/crisis">72 hodin a blackout: co dělat při výpadku proudu</a></p>' + `<p class="stamp">žádné cookies · žádné sledování · žádné požadavky třetím stranám · ověření běží lokálně v prohlížeči · <a href="{{REPO}}">zdrojový kód na GitHubu</a> · hardware CERN-OHL-S-2.0 · firmware GPL-3.0</p>`,
   },
 
@@ -150,12 +144,12 @@ export default {
   <div>
     <p class="eyebrow">open hardware · off-grid · ESP32-S3 + E-Ink</p>
     <h1>Solární mesh uzel, který si postavíš doma.</h1>
-    <p class="lede">Open-hardware LoRa uzel s firmwarem <a href="https://meshtastic.org" rel="noopener">Meshtastic</a> a E-Ink displejem. V navrhovaném modelu by ho každá domácnost dostala od státu <b>kompletně složený</b>, takže pájení je jen volitelné: schémata jsou otevřená pro každého, kdo si chce postavit vlastní. Pokud jsi neslyšící, nevidomý nebo hluchoslepý, zaregistruj se pro doplňky jako Braillova klávesnice nebo haptický pásek na kůži. Každé vydání firmwaru si před nahráním ověříš přímo v prohlížeči.</p>
+    <p class="lede">Open-hardware LoRa uzel s firmwarem <a href="https://meshtastic.org" rel="noopener">Meshtastic</a> a E-Ink displejem. V navrhovaném modelu by ho každá domácnost dostala od státu <b>kompletně složený</b>, takže pájení je jen volitelné: schémata jsou otevřená pro každého, kdo si chce postavit vlastní. Pro neslyšící, nevidomé a hluchoslepé jsou navržené doplňky jako Braillova klávesnice nebo haptický pásek na kůži. Každé vydání firmwaru si před nahráním ověříš přímo v prohlížeči.</p>
     <div class="cta">
       <a class="btn primary" href="#/demo">Podívej se, jak funguje při blackoutu →</a>
       <a class="btn" href="#/hardware#pins">Postav si ho sám</a>
       <a class="btn" href="#/faq">Otázky a zapojení pinů</a>
-      <a class="btn" href="#/access">Registrace – přístupnost</a>
+      <a class="btn" href="#/access">Přístupnost</a>
     </div>
   </div>
   {{DEVICE}}
@@ -167,7 +161,7 @@ export default {
   <div class="card"><div class="feature-icon">✓</div><span class="num">03</span><h3>Ověřitelný firmware</h3><p>Každé vydání má manifest s SHA-256 hashi, podepsaný postkvantovým <b>ML-DSA-65 (FIPS 204)</b> a Ed25519. Platný podpis dokazuje pravost od vydavatele; není to schválení žádnou autoritou.</p></div>
   <a class="card" href="#/solar"><div class="feature-icon">☀</div><span class="num">04</span><h3>Běží na slunce</h3><p>Dnešní malé solární panely uzel bez problému napájí mimo síť. Panel 2–6 W a jeden článek 18650 ho udrží v chodu i v noci a za zataženo. →</p></a>
   <a class="card" href="#/hardware#pins"><div class="feature-icon">⚒</div><span class="num">05</span><h3>Dojde složený, otevřený ke stavbě</h3><p>Uzel dorazí připravený: zapojíš solární panel a umístíš ho. Schéma, zapojení pinů a seznam dílů jsou otevřené, pokud si chceš postavit vlastní. →</p></a>
-  <a class="card" href="#/access"><div class="feature-icon">⠿</div><span class="num">06</span><h3>Přístupné pro neslyšící a nevidomé</h3><p>Zaregistruj se pro doplňky jako Braillova klávesnice nebo haptický pásek na kůži. Jsou také open source, takže si je můžeš postavit i sám. →</p></a>
+  <a class="card" href="#/access"><div class="feature-icon">⠿</div><span class="num">06</span><h3>Přístupné pro neslyšící a nevidomé</h3><p>Doplňky jako Braillova klávesnice nebo haptický pásek na kůži. Jsou také open source, takže si je můžeš postavit i sám. →</p></a>
 </div>
 
 <div class="cta"><a class="btn accent" href="#/firmware#verify">Ověřit soubor firmwaru</a><a class="btn" href="#/firmware#build">Sestavit firmware sám</a><a class="btn" href="#/solar#lab">Otevřít laboratoř: kalkulačky vysílání a soláru →</a></div>
@@ -225,7 +219,7 @@ export default {
 <p class="eyebrow">open hardware</p>
 <h1>Dojde složený. Otevřený, takže si ho můžeš postavit sám.</h1>
 <p class="lede">V navrhovaném modelu by každá domácnost dostala uzel od státu <b>kompletně složený, nahraný a otestovaný</b>. Nic nemusíš pájet. Schémata, zapojení pinů a seznam dílů jsou otevřené, aby si ho kdokoli, kdo chce, mohl postavit, opravit nebo vylepšit doma.</p>
-<div class="toc"><a href="#/hardware#box">Co dorazí</a><a href="#/hardware#paths">Tři cesty k uzlu</a><a href="#/hardware#boards">Podporované desky</a><a href="#/hardware#heltec-pins">Pinout desky Heltec</a><a href="#/hardware#pins">Pinout DIY sestavy</a><a href="#/hardware#bom">Díly a kde koupit</a><a href="#/hardware#connect">Připojení vlastního uzlu</a><a href="#/hardware#sign">Znakový jazyk: díly</a><a href="#/form#build">Postavím si sám: dej vědět</a></div>
+<div class="toc"><a href="#/hardware#box">Co dorazí</a><a href="#/hardware#paths">Tři cesty k uzlu</a><a href="#/hardware#boards">Podporované desky</a><a href="#/hardware#heltec-pins">Pinout desky Heltec</a><a href="#/hardware#pins">Pinout DIY sestavy</a><a href="#/hardware#bom">Díly a kde koupit</a><a href="#/hardware#connect">Připojení vlastního uzlu</a><a href="#/hardware#sign">Znakový jazyk: díly</a></div>
 
 <h2 id="box">Co dorazí v krabici</h2>
 <div class="two">
@@ -248,7 +242,7 @@ export default {
 <h2 id="paths">Tři cesty k uzlu</h2>
 <div class="grid">
   <div class="card"><span class="num">A · VÝCHOZÍ</span><h3>Dojde složený</h3><p>Nemusíš nic dělat: každá registrovaná adresa dostane složený uzel automaticky. Pájení není nikdy potřeba. Termíny doručení zveřejňujeme v <a href="#/faq#channel">kanálu jen pro čtení</a>.</p></div>
-  <a class="card" href="#/form#build"><span class="num">B · VOLITELNĚ</span><h3>Postav si ho sám</h3><p>Chceš si ho zapájet sám? Dej nám vědět formulářem níže, aby ti ho v navrhovaném modelu stát neposílal. Sady dílů jsou ve společném nákupu. →</p></a>
+  <a class="card" href="#/hardware#pins"><span class="num">B · VOLITELNĚ</span><h3>Postav si ho sám</h3><p>Chceš si ho zapájet sám? Zapojení pinů, seznam dílů a postup připojení najdeš níže. →</p></a>
   <a class="card" href="#/access"><span class="num">C</span><h3>Neslyšící, nevidomí, hluchoslepí</h3><p>Dojde složený s doplňky, které ti sedí. Když potřebuješ, zaškrtneš si doručení a nastavení technikem. →</p></a>
 </div>
 
@@ -292,7 +286,7 @@ export default {
 <h2 id="sign">Znakový jazyk na displeji: díly a nákup</h2>
 <p>Pro neslyšící, jejichž prvním jazykem je znakový jazyk, umí hub ukázat zprávy z mesh <b>ve znakovém jazyce</b>. Běží na stejném <b>NVIDIA Jetson Orin Nano</b> jako živé titulky, takže pokud poslechový hub už máš, přidáváš jen displej, baterii a tlačítko. Systém je normálně vypnutý; když přijde zpráva, náramek zavibruje a ty víš, že ho máš zapnout. Jak to funguje: <a href="#/access#sign">Přístupnost → zprávy ve znakovém jazyce</a>.</p>
 {{BOM_SIGN}}
-<p class="small">Sady dílů pro znakový displej jsou ve společném nákupu: zaškrtni <b>Znakový displej</b> ve <a href="#/form#build">formuláři pro vlastní stavbu</a>. O složený a nastavený (v navrhovaném modelu od státu) požádáš přes <a href="#/form#adapted">registraci přístupnosti</a>.</p>
+<p class="small">V navrhovaném modelu by znakový displej dostal od státu složený a nastavený každý, kdo ho potřebuje.</p>
 
 <h2 id="connect">Připojení vlastního uzlu</h2>
 <p class="small">Dodané uzly jsou už nastavené. Tyto kroky jsou jen pro uzly, které sis postavil sám.</p>
@@ -300,10 +294,7 @@ export default {
   <li><h3>Nastav region</h3><p>V aplikaci Meshtastic nebo v CLI nastav LoRa region <code>EU_868</code> pro Česko a Polsko (jiné země: {{UP_DOCS}}).</p><pre><code>meshtastic --set lora.region EU_868</code></pre></li>
   <li><h3>Přidej kanál sítě</h3><p>Krizový štáb zveřejňuje URL / QR kód kanálu v <a href="#/faq#channel">kanálu jen pro čtení</a>.</p><pre><code>meshtastic --seturl "&lt;URL kanálu z kanálu jen pro čtení&gt;"</code></pre></li>
   <li><h3>Ověř, že jsi v síti</h3><p>Během pár minut by se v seznamu uzlů měli objevit sousedé. Nikdo? Dej anténu výš, zkontroluj region a přečti si <a href="#/faq">otázky a odpovědi</a>.</p></li>
-</ol>
-
-<h2 id="selfhost">Postavím si sám: dej vědět</h2>
-<p>Chceš si postavit vlastní uzel nebo doplňky? Dej vědět v <a href="#/form#build">registračním formuláři</a>, aby ti ho v navrhovaném modelu stát neposílal a mohl ti rezervovat sady dílů.</p>`,
+</ol>`,
 
     firmware: `
 <p class="eyebrow">firmware</p>
@@ -380,20 +371,20 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
     access: `
 <p class="eyebrow">přístupnost</p>
 <h1>Mesh zprávy pro neslyšící, nevidomé a hluchoslepé</h1>
-<p class="lede">Každý uzel dorazí složený. Pokud jsi neslyšící, nevidomý nebo hluchoslepý, navrhovaný model počítá s tím, že ho stát dodá s doplňky, které ti sedí, nastavené a otestované. Když potřebuješ pomoc, zaškrtni ve formuláři <b>doručení technikem</b>: uzel přiveze a nastaví ho s tebou.</p>
+<p class="lede">Každý uzel dorazí složený. Pokud jsi neslyšící, nevidomý nebo hluchoslepý, navrhovaný model počítá s tím, že ho stát dodá s doplňky, které ti sedí, nastavené a otestované. Když potřebuješ pomoc, uzel by přivezl technik a nastavil ho s tebou.</p>
 <div class="toc"><a href="#/access#who">Kdo dostane co</a><a href="#/access#deafblind">Jak to funguje pro hluchoslepé</a><a href="#/access#build">Haptický náramek Pro: postav si sám</a><a href="#/access#sign">Zprávy ve znakovém jazyce</a><a href="#/access#compute">Jaký počítač nebo GPU</a><a href="#/form#adapted">Registrace</a></div>
 
 <h2 id="who">Kdo dostane co</h2>
 <div class="grid">
   <div class="card"><div class="feature-icon">⠿</div><h3>Nevidomí a slabozrací</h3>
     <ul><li><b>Braillova klávesnice</b> (6- nebo 8bodová, akordová), která píše přímo do uzlu.</li><li>Zprávy čte nahlas odečítač obrazovky v telefonu přes aplikaci Meshtastic ({{UP_DOCS}}).</li><li>Hmatové značky na krabičce a tlačítkách; rychlý návod v Braillově písmu a jako audio.</li></ul>
-    <p class="small">Doručení: kurýr. V případě potřeby technik, <a href="#/form#technician">zaškrtni ve formuláři</a>.</p></div>
+    <p class="small">Doručení: kurýr. V případě potřeby technik.</p></div>
   <div class="card"><div class="feature-icon">≋</div><h3>Neslyšící a nedoslýchaví</h3>
     <ul><li><b>Haptický náramek Pro</b>, v navrhovaném modelu od státu: 8 motorků kolem zápěstí.</li><li>Přímo v náramku rozpozná důležité zvuky (siréna, požární hlásič, zvonek, klepání, tvoje jméno) a každému dá vlastní vibrační vzor.</li><li>Zprávy z mesh zavibrují a objeví se na E-Ink displeji.</li><li>Volitelný <b>poslechový hub</b>: živé titulky řeči v místnosti na E-Ink a v telefonu.</li><li><b>Znakový displej</b> k hubu: zprávy a varování v českém nebo polském znakovém jazyce. <a href="#/access#sign">Jak to funguje →</a></li></ul>
-    <p class="small">Doručení: kurýr, s videem nastavení v českém znakovém jazyce a textem. V případě potřeby technik, <a href="#/form#technician">zaškrtni ve formuláři</a>.</p></div>
+    <p class="small">Doručení: kurýr, s videem nastavení v českém znakovém jazyce a textem. V případě potřeby technik.</p></div>
   <div class="card"><div class="feature-icon">✋</div><h3>Hluchoslepí</h3>
     <ul><li><b>Haptický náramek Pro v Braillově rozložení</b>: 6 motorků na předloktí tvoří jeden Braillův znak, další 2 hlásí mezeru a poplach. Zprávy cítíš písmeno po písmenu.</li><li><b>Braillova klávesnice</b> pro odpověď; každou klávesu potvrdí vibrace.</li><li>Nic nezávisí na zraku ani sluchu.</li></ul>
-    <p class="small">Doručení: kurýr. V případě potřeby technik, <a href="#/form#technician">zaškrtni ve formuláři</a>.</p></div>
+    <p class="small">Doručení: kurýr. V případě potřeby technik.</p></div>
 </div>
 <div class="callout"><p><b>Komunikace s krizovým štábem je dobrovolná.</b> Varování ti uzel ukáže, i když štábu nikdy nenapíšeš a nenecháš na sebe kontakt.</p></div>
 
@@ -402,8 +393,8 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
   <div>
     <h3>Doručení a nastavení</h3>
     <ul>
-      <li>Komunikace s krizovým štábem je dobrovolná. Pokud o ni stojíš, ozveme se jen přes kanál, který uvedeš ve formuláři, třeba přes asistenta, tlumočníka nebo tvou organizaci.</li>
-      <li>V případě potřeby uzel doručí vyškolený technik. Stačí to <a href="#/form#technician">zaškrtnout ve formuláři</a>. Komunikuje tak, jak ti vyhovuje: taktilní znakový jazyk, Lormova abeceda, psaní do dlaně nebo Braillovo písmo.</li>
+      <li>Komunikace s krizovým štábem je dobrovolná. Pokud o ni stojíš, ozveme se jen přes kanál, který si vybereš, třeba přes asistenta, tlumočníka nebo tvou organizaci.</li>
+      <li>V případě potřeby uzel doručí vyškolený technik. Komunikuje tak, jak ti vyhovuje: taktilní znakový jazyk, Lormova abeceda, psaní do dlaně nebo Braillovo písmo.</li>
       <li>S technikem nastavíš sílu vibrací a rychlost čtení, procvičíš vzory a namontujete uzel. Krabička má hmatové značky a solární konektor nejde zapojit obráceně.</li>
       <li>Lze spárovat důvěryhodnou osobu, která dostane tvoje SOS. Když budeš chtít, technik po pár týdnech přijde znovu.</li>
     </ul>
@@ -446,7 +437,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
       <li><b>Varování krizového štábu</b> (povodeň, evakuace, úkryt, pitná voda, výpadek proudu, konec nebezpečí…): předtočená videa, která natáčejí neslyšící rodilí mluvčí s organizacemi neslyšících. Varování nese kód šablony; místo a čas se doplní textem a prstovou abecedou.</li>
       <li><b>Ostatní zprávy</b> uvidíš jako velký čitelný text. Strojový překlad volného textu do znakového jazyka zatím není dost spolehlivý na to, abychom ho používali na varování.</li>
       <li>Knihovnu videí aktualizuje krizový štáb <a href="#/firmware#verify">podepsaným vydáním</a>, stejně jako firmware.</li>
-      <li>Jazyk vybereš v <a href="#/form#adapted">registraci</a>.</li>
+      <li>Jazyk si vybereš při registraci.</li>
     </ul>
   </div>
 </div>
@@ -457,78 +448,26 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 {{COMPUTE}}
 <p class="small">Orientační hodnoty. Převod řeči na text: <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> nebo <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>, obojí open source a běží úplně offline. Hub potřebuje síť nebo velkou baterii; při blackoutu náramek sám dál doručuje zprávy z mesh i zvuková upozornění.</p>
 
-<div class="callout"><p><b>Raději si ho postavíš sám?</b> Použij <a href="#/form#build">formulář pro vlastní stavbu</a>; sady dílů jsou ve společném nákupu.</p></div>
+<div class="callout"><p><b>Raději si ho postavíš sám?</b> Schémata a díly najdeš na stránce <a href="#/hardware">Hardware</a>.</p></div>
 
-<h2 id="register">Registrační formulář</h2>
-<p>O upravený uzel s doplňky požádáš v <a href="#/form#adapted">registračním formuláři</a>. Je jeden pro všechno a údaje jdou soukromě jen krizovému štábu.</p>`,
+<h2 id="register">Registrace</h2>
+<p>Registrace zatím nikdo nesbírá. <a href="#/form#adapted">Na co by se provozovatel sítě ptal</a>.</p>`,
 
     form: `
 <p class="eyebrow">registrace</p>
-<h1>Registrační formulář</h1>
-<p class="lede">Běžný uzel dostane každá domácnost složený, aniž by cokoli vyplňovala. Tento jediný formulář vyplň, jen pokud kvůli zdravotnímu postižení potřebuješ upravenou verzi, nebo pokud si chceš uzel postavit sám. Údaje jdou soukromě krizovému štábu a nikdy se nezveřejňují.</p>
-<div class="callout" id="adapted"><p><b>Máš zdravotní postižení? Požádej o upravenou verzi.</b> V navrhovaném modelu by ti stát dodal uzel složený, s doplňky, které potřebuješ, už připojenými a nastavenými:</p>
-<ul><li>Braillova klávesnice</li><li>Haptický náramek Pro</li><li>Poslechový hub (řeč na text)</li><li>Znakový displej (zprávy ve znakovém jazyce)</li><li>Hmatové značky na krabičce a tlačítkách, stručný návod v Braillově písmu nebo jako audio</li></ul>
-<p class="small">Co který doplněk umí: <a href="#/access">Přístupnost</a>.</p></div>
-<div class="card">
-<form class="f reg" data-kind="registration">
-  <div class="row2">
-    <label><span class="lbl">Celé jméno</span><input type="text" name="name" required autocomplete="name"></label>
-    <label><span class="lbl">Preferovaný jazyk</span><select name="lang"><option>Čeština</option><option>Polski</option><option>English</option></select></label>
-  </div>
-  <div class="row2">
-    <label><span class="lbl">E-mail</span><input type="email" name="email" autocomplete="email"></label>
-    <label><span class="lbl">Telefon (pro SMS)</span><input type="tel" name="phone" autocomplete="tel"></label>
-  </div>
-  <div class="row2">
-    <label><span class="lbl">Země</span><select name="country"><option>Česko</option><option>Polsko</option><option>Slovensko</option><option>Jiná</option></select></label>
-    <label><span class="lbl">Město / region</span><input type="text" name="region"></label>
-  </div>
-  <label><span class="lbl">Doručovací adresa</span><textarea name="address" rows="3" autocomplete="street-address" required></textarea></label>
-  <label><span class="lbl">Jak tě máme kontaktovat? (nepovinné)</span><select name="contact"><option value="">Nekontaktujte mě, stačí doručit</option><option>E-mail</option><option>SMS</option><option>Přes asistenta, tlumočníka nebo pečovatele</option><option>Přes mou organizaci neslyšících, nevidomých nebo hluchoslepých</option><option>Dopis v Braillově písmu</option></select></label>
-  <label><span class="lbl">Co potřebuješ?</span><select name="request"><option>Upravenou verzi: složený uzel s doplňky (zdravotní postižení)</option><option>Neposílejte: postavím si vlastní</option><option>Pošlete i tak: stavím další uzel navíc</option></select></label>
-  <h3 id="adapted-version">Upravená verze: jen při zdravotním postižení</h3>
-  <fieldset><legend>Jsem</legend>
-    <label class="check"><input type="checkbox" name="deaf"> Neslyšící nebo nedoslýchavý</label>
-    <label class="check"><input type="checkbox" name="blind"> Nevidomý nebo slabozraký</label>
-    <label class="check"><input type="checkbox" name="deafblind"> Hluchoslepý</label>
-  </fieldset>
-  <fieldset id="technician"><legend>Doručení a nastavení</legend>
-    <label class="check"><input type="checkbox" name="technician_visit"> Potřebuji, aby uzel doručil a nastavil technik (nepovinné, bez zaškrtnutí přijde kurýrem)</label>
-    <p class="small">Aby šel domluvit termín, vyber k tomu nahoře i způsob kontaktu.</p>
-  </fieldset>
-  <fieldset><legend>Potřebuji doplňky</legend>
-    <label class="check"><input type="checkbox" name="braille"> Braillova klávesnice</label>
-    <label class="check"><input type="checkbox" name="haptic"> Haptický náramek Pro</label>
-    <label class="check"><input type="checkbox" name="hub"> Poslechový hub (řeč na text)</label>
-    <label class="check"><input type="checkbox" name="sign"> Znakový displej (zprávy ve znakovém jazyce)</label>
-    <label class="check"><input type="checkbox" name="tactile_marks"> Hmatové značky a stručný návod v Braillově písmu nebo jako audio</label>
-  </fieldset>
-  <div class="row2">
-    <label><span class="lbl">Rozložení náramku</span><select name="band_layout"><option>Kruh na zápěstí (neslyšící)</option><option>Braillův znak na předloktí (hluchoslepí)</option><option>Nevím, rozhodneme při nastavení</option></select></label>
-    <label><span class="lbl">Braillovo rozložení</span><select name="braille_layout"><option>6bodové</option><option>8bodové</option><option>Nevím</option></select></label>
-  </div>
-  <label><span class="lbl">Znakový jazyk na displeji</span><select name="sign_lang"><option>Netýká se</option><option>Český znakový jazyk (ČZJ)</option><option>Polský znakový jazyk (PJM)</option><option>Mezinárodní znakový systém</option></select></label>
-  <label><span class="lbl">Hluchoslepí: jak s tebou má technik komunikovat?</span><select name="tactile"><option>Netýká se</option><option>Taktilní znakový jazyk</option><option>Lormova abeceda</option><option>Psaní do dlaně</option><option>Braillovo písmo</option><option>Přes mého tlumočníka nebo asistenta</option></select></label>
-  <label><span class="lbl">Asistent, tlumočník nebo důvěryhodná osoba (nepovinné)</span><input type="text" name="trusted"></label>
-  <h3 id="build">Postavím si sám: jen pokud stavíš</h3>
-  <fieldset><legend>Co si postavíš?</legend>
-    <label class="check"><input type="checkbox" name="build_node" checked> Mesh uzel (ESP32-S3 + E-Ink + solár)</label>
-    <label class="check"><input type="checkbox" name="build_braille"> Braillova klávesnice</label>
-    <label class="check"><input type="checkbox" name="build_haptic"> Haptický náramek Pro</label>
-    <label class="check"><input type="checkbox" name="build_hub"> Poslechový hub (řeč na text)</label>
-    <label class="check"><input type="checkbox" name="build_sign"> Znakový displej (zprávy ve znakovém jazyce)</label>
-  </fieldset>
-  <div class="row2">
-    <label><span class="lbl">Přidáš se ke společnému nákupu?</span><select name="groupbuy"><option value="yes">Ano, rezervujte mi sady dílů</option><option value="no">Ne, díly si koupím sám</option></select></label>
-    <label><span class="lbl">Počet sad</span><input type="number" name="qty" min="1" max="50" value="1"></label>
-  </div>
-  <label><span class="lbl">Zkušenosti</span><select name="experience"><option>První projekt s elektronikou</option><option>Umím pájet a nahrávat desky</option><option>Zkušený maker</option></select></label>
-  <label><span class="lbl">Něco dalšího, co bychom měli vědět?</span><textarea name="notes" rows="3"></textarea></label>
-  <label class="check"><input type="checkbox" name="consent" required> Souhlasím, že krizový štáb zpracuje tyto údaje, aby mi dodal uzel a doplňky, upravil nebo zrušil mé doručení a zorganizoval společný nákup.</label>
-  <button class="btn primary" type="submit">Odeslat registraci</button>
-  <div class="form-msg" aria-live="polite"></div>
-</form>
-</div>`,
+<h1>Registrace</h1>
+<p class="lede">Tady by měl svůj registrační formulář ten, kdo síť provozuje, třeba obec, kraj nebo krizový štáb. Holdline je prototyp: registrace nikdo nesbírá a žádné uzly se nerozvážejí.</p>
+<div class="placeholder">
+<h2 id="operator">Místo pro formulář provozovatele</h2>
+<p>Každý provozovatel má vlastní hosting, databázi a pravidla, proto tu hotový formulář není. V navrhovaném modelu by se ptal na:</p>
+<ul>
+<li id="adapted"><b>Upravenou verzi:</b> které doplňky člověk s postižením potřebuje a jaký znakový jazyk nebo rozložení Braillova písma používá.</li>
+<li id="technician"><b>Doručení:</b> adresu, kurýra nebo technika a způsob, jak domácnost kontaktovat.</li>
+<li id="build"><b>Vlastní stavbu:</b> kdo si uzel postaví sám a nepotřebuje ho doručit.</li>
+</ul>
+<p class="small"><b>Pro provozovatele:</b> otázky na postižení znamenají sběr údajů o zdraví (GDPR, článek 9). Než formulář spustíš, vyřeš právní základ, kdo smí údaje číst a jak jsou chráněné.</p>
+</div>
+<p>Co si můžeš přečíst už teď: <a href="#/access">doplňky pro přístupnost</a> a <a href="#/hardware#pins">zapojení a díly pro vlastní stavbu</a>.</p>`,
 
     faq: `
 <p class="eyebrow">otázky a odpovědi</p>
@@ -545,7 +484,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
   <li>Umísti ho co nejvýš, panelem na jih.</li>
   <li>Stiskni tlačítko. Displej ukáže <code>MESH · n nodes</code>.</li>
 </ol></div></details>
-<details class="qa"><summary>Musím pájet?</summary><div><p><b>Ne.</b> Každý uzel dorazí kompletně složený. Pájení je jen pro ty, kdo se rozhodnou postavit si vlastní; proto jsou schémata a zapojení pinů zveřejněné. Pokud chceš, dej vědět <a href="#/form#build">formulářem pro vlastní stavbu</a>, aby ti ho v navrhovaném modelu stát neposílal.</p></div></details>
+<details class="qa"><summary>Musím pájet?</summary><div><p><b>Ne.</b> Každý uzel dorazí kompletně složený. Pájení je jen pro ty, kdo se rozhodnou postavit si vlastní; proto jsou schémata a zapojení pinů zveřejněné.</p></div></details>
 <details class="qa"><summary>Chci si postavit vlastní. Jak ho sestavit krok za krokem?</summary><div>
 <ol>
   <li><b>Nejdřív test na stole.</b> Připoj DevKitC přes USB, nahraj firmware (viz <a href="#/firmware#build">Sestav si firmware sám</a>) a ověř, že deska nabootuje, než cokoli zapojíš.</li>
@@ -574,7 +513,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
       <li>Otázku nejdřív <b>zkontroluje správce</b>. Teprve potom se zveřejní v <b>kanálu jen pro čtení</b> níže a oficiální odpověď se doplní, jakmile bude hotová.</li>
       <li>Schválené otázky se <b>automaticky překládají</b> do EN, CS a PL.</li>
       <li>Odpovídá jen krizový štáb. Vlákno je zamčené, takže si <b>uživatelé nemohou odpovídat mezi sebou</b>.</li>
-      <li>Otázky jsou veřejné, na GitHubu hned po odeslání: <b>nepiš osobní údaje</b>. U otázky se zobrazí i vybraná obec. Na osobní záležitosti použij <a href="#/access">registrační formulář</a>.</li>
+      <li>Otázky jsou veřejné, na GitHubu hned po odeslání: <b>nepiš osobní údaje</b>. U otázky se zobrazí i vybraná obec.</li>
     </ul>
   </div>
   <div class="card">
@@ -586,7 +525,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
         <label><span class="lbl"></span><select name="municipality"></select></label>
       </div>
       <label><span class="lbl">Krátký název</span><input type="text" name="title" maxlength="80" placeholder="např. Po nahrání zůstává displej prázdný"></label>
-      <label><span class="lbl">Téma</span><select name="topic"><option>Sestavení / zapojení</option><option>Firmware / nahrávání</option><option>Solár / napájení</option><option>Síť / připojení</option><option>Doplňky pro přístupnost</option><option>Společný nákup</option><option>Jiné</option></select></label>
+      <label><span class="lbl">Téma</span><select name="topic"><option>Sestavení / zapojení</option><option>Firmware / nahrávání</option><option>Solár / napájení</option><option>Síť / připojení</option><option>Doplňky pro přístupnost</option><option>Jiné</option></select></label>
       <label><span class="lbl">Tvoje otázka</span><textarea name="question" required></textarea></label>
       <button class="btn primary" type="submit">Zeptat se krizového štábu →</button>
       <div class="form-msg" id="ask-msg" aria-live="polite"></div>

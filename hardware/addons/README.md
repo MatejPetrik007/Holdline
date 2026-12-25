@@ -56,5 +56,5 @@ Status: reference design. Band firmware and enclosure files will be published he
 
 ## Get one
 
-- **Supplied (default)**: register on the website (Form tab → adapted version). Delivered assembled and set up, by courier or, on request, by a technician.
-- **Self-build / group purchase**: Form tab → build it yourself.
+- **Supplied (default, in the proposed model)**: people register with whoever runs the network. Delivered assembled and set up, by courier or, on request, by a technician.
+- **Self-build**: with the files in this directory.

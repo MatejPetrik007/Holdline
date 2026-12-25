@@ -16,7 +16,7 @@ Holdline is a civil-protection alert network for households, built on [Meshtasti
 - The pilot region is the twin town of **Cieszyn (PL) / Český Těšín (CZ)** on the Olza river, so everything is trilingual: **CS / PL / EN**.
 - Accessibility is a first-class requirement: Braille keyboard, haptic band Pro, listening hub (speech-to-text) and a sign-language screen connect to the unit (section 5.8).
 
-The public website (`site/`, deployed to GitHub Pages) explains the system, runs a blackout simulation, verifies firmware signatures in the browser and hosts the registration form. Its blackout demo (`site/demo.js`) is the behavioural reference for sections 5.3 to 5.5.
+The public website (`site/`, deployed to GitHub Pages) explains the system, runs a blackout simulation, verifies firmware signatures in the browser and has a placeholder for the operator's registration form. Its blackout demo (`site/demo.js`) is the behavioural reference for sections 5.3 to 5.5.
 
 ## 2. Two firmwares, two distribution channels
 

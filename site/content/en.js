@@ -79,12 +79,6 @@ export default {
     releases: { testOnly: '<b>Only test and demo releases so far.</b> They have not been tried on hardware and are not for deployment.', board: 'Board', commit: 'Upstream commit', built: 'Built at', algs: 'Signature algs', file: 'File', size: 'Size', verify: 'Verify this release', none: 'No releases yet.' },
     ask: { place: { cz: ['Region (kraj)', 'District (okres)', 'Municipality (obec)'], pl: ['Voivodeship (województwo)', 'County (powiat)', 'Municipality (gmina)'], pick: 'Choose…', failed: 'The list of municipalities could not be loaded. Reload the page or choose a general question.' }, tooShort: 'Please write a bit more (at least 10 characters).', opened: 'A GitHub form opened in a new tab. Submit it there; once approved, your question will be translated and appear in the channel below.' },
     channel: { answered: 'answered', pending: 'waiting for answer', authority: 'Crisis centre', translatedFrom: 'translated from', empty: 'No questions published yet. Be the first to ask.' },
-    form: {
-      techContact: 'Choose how to contact you, so that the technician can arrange a date.',
-      sent: 'Your e-mail app opened with the registration filled in. Press send there to deliver it to the crisis centre.',
-      noInbox: '<b>The registration inbox is not configured yet.</b> Your answers are below (and copied to your clipboard if allowed). Keep them; you can send them as soon as the address is published in the channel.',
-      copied: 'Copied to clipboard.',
-    },
     footer: DISCLAIMER + '<p><a href="#/crisis">72 hours without power: what to do in a blackout</a></p>' + `<p class="stamp">no cookies · no tracking · no third-party requests · verification runs locally in your browser · <a href="{{REPO}}">source on GitHub</a> · hardware CERN-OHL-S-2.0 · firmware GPL-3.0</p>`,
   },
 
@@ -150,12 +144,12 @@ export default {
   <div>
     <p class="eyebrow">open hardware · off-grid · ESP32-S3 + E-Ink</p>
     <h1>A solar-powered mesh node you can build at home.</h1>
-    <p class="lede">An open-hardware LoRa node running <a href="https://meshtastic.org" rel="noopener">Meshtastic</a> with an E-Ink screen. In the proposed model, every household would receive one <b>fully assembled</b> from the state, so soldering is optional: the schematics are open for anyone who wants to build their own. You can also register for accessibility add-ons such as a Braille keyboard or a haptic skin band. Every firmware release can be verified in your browser before you flash it.</p>
+    <p class="lede">An open-hardware LoRa node running <a href="https://meshtastic.org" rel="noopener">Meshtastic</a> with an E-Ink screen. In the proposed model, every household would receive one <b>fully assembled</b> from the state, so soldering is optional: the schematics are open for anyone who wants to build their own. There are also accessibility add-ons such as a Braille keyboard or a haptic skin band. Every firmware release can be verified in your browser before you flash it.</p>
     <div class="cta">
       <a class="btn primary" href="#/demo">See it work in a blackout →</a>
       <a class="btn" href="#/hardware#pins">Build it yourself</a>
       <a class="btn" href="#/faq">Q&amp;A and pinout</a>
-      <a class="btn" href="#/access">Accessibility registration</a>
+      <a class="btn" href="#/access">Accessibility</a>
     </div>
   </div>
   {{DEVICE}}
@@ -167,7 +161,7 @@ export default {
   <div class="card"><div class="feature-icon">✓</div><span class="num">03</span><h3>Verifiable firmware</h3><p>Every release ships a manifest with SHA-256 hashes, signed with post-quantum <b>ML-DSA-65 (FIPS 204)</b> plus Ed25519. A valid signature proves the release is authentic from its publisher; it is not an endorsement by any authority.</p></div>
   <a class="card" href="#/solar"><div class="feature-icon">☀</div><span class="num">04</span><h3>Runs on sunlight</h3><p>Today's small solar panels easily power a node off-grid. A 2–6 W panel and one 18650 cell keep it running through nights and cloudy days. →</p></a>
   <a class="card" href="#/hardware#pins"><div class="feature-icon">⚒</div><span class="num">05</span><h3>Delivered assembled, open to build</h3><p>Your node arrives ready to use: plug in the solar panel and mount it. Schematics, pinout and parts list are open if you'd rather build your own. →</p></a>
-  <a class="card" href="#/access"><div class="feature-icon">⠿</div><span class="num">06</span><h3>Accessible for deaf and blind people</h3><p>Register for add-ons such as a Braille keyboard or a haptic skin band. They are open source too, so you can also build them yourself. →</p></a>
+  <a class="card" href="#/access"><div class="feature-icon">⠿</div><span class="num">06</span><h3>Accessible for deaf and blind people</h3><p>Add-ons such as a Braille keyboard or a haptic skin band. They are open source too, so you can also build them yourself. →</p></a>
 </div>
 
 <div class="cta"><a class="btn accent" href="#/firmware#verify">Verify a firmware file</a><a class="btn" href="#/firmware#build">Build the firmware yourself</a><a class="btn" href="#/solar#lab">Open the Lab: airtime &amp; solar calculators →</a></div>
@@ -225,7 +219,7 @@ export default {
 <p class="eyebrow">open hardware</p>
 <h1>Delivered assembled. Open, so you can build it yourself.</h1>
 <p class="lede">In the proposed model, every household would receive a node <b>fully assembled, flashed and tested</b> by the state. You don't need to solder anything. The schematics, pinout and parts list are open so that anyone who wants to can build, repair or improve one at home.</p>
-<div class="toc"><a href="#/hardware#box">What arrives</a><a href="#/hardware#paths">Three ways to get a node</a><a href="#/hardware#boards">Supported boards</a><a href="#/hardware#heltec-pins">Heltec pinout</a><a href="#/hardware#pins">DIY build pinout</a><a href="#/hardware#bom">Parts and where to buy</a><a href="#/hardware#connect">Connect a self-built node</a><a href="#/hardware#sign">Sign language: parts</a><a href="#/form#build">Build it yourself: tell us</a></div>
+<div class="toc"><a href="#/hardware#box">What arrives</a><a href="#/hardware#paths">Three ways to get a node</a><a href="#/hardware#boards">Supported boards</a><a href="#/hardware#heltec-pins">Heltec pinout</a><a href="#/hardware#pins">DIY build pinout</a><a href="#/hardware#bom">Parts and where to buy</a><a href="#/hardware#connect">Connect a self-built node</a><a href="#/hardware#sign">Sign language: parts</a></div>
 
 <h2 id="box">What arrives in the box</h2>
 <div class="two">
@@ -248,7 +242,7 @@ export default {
 <h2 id="paths">Three ways to get a node</h2>
 <div class="grid">
   <div class="card"><span class="num">A · DEFAULT</span><h3>Delivered assembled</h3><p>You don't need to do anything: every registered address receives an assembled node automatically. Soldering is never required. Delivery dates are published in the <a href="#/faq#channel">read-only channel</a>.</p></div>
-  <a class="card" href="#/form#build"><span class="num">B · OPTIONAL</span><h3>Build it yourself</h3><p>Want to solder your own? Tell us with the form below, so that under the proposed model you wouldn't be sent one. Parts kits are available through the group purchase. →</p></a>
+  <a class="card" href="#/hardware#pins"><span class="num">B · OPTIONAL</span><h3>Build it yourself</h3><p>Want to solder your own? The pinout, the parts list and the steps to connect it are below. →</p></a>
   <a class="card" href="#/access"><span class="num">C</span><h3>Deaf, blind or deafblind</h3><p>Delivered assembled with the add-ons that fit you. If you need it, tick delivery and set-up by a technician. →</p></a>
 </div>
 
@@ -292,7 +286,7 @@ export default {
 <h2 id="sign">Sign-language screen: parts and where to buy</h2>
 <p>For Deaf people whose first language is a sign language, the hub can show mesh messages <b>in sign language</b>. It runs on the same <b>NVIDIA Jetson Orin Nano</b> as the live captions, so if you already have the listening hub you only add a screen, a battery and a button. The system is normally off; when a message arrives, the band vibrates and you know to switch it on. How it works: <a href="#/access#sign">Accessibility → messages in sign language</a>.</p>
 {{BOM_SIGN}}
-<p class="small">Sign-language screen kits are part of the group purchase: tick <b>Sign-language screen</b> in the <a href="#/form#build">self-build form</a>. To request one assembled and set up (in the proposed model, by the state), use the <a href="#/form#adapted">accessibility registration</a>.</p>
+<p class="small">In the proposed model, people who need a sign-language screen would get it from the state, assembled and set up.</p>
 
 <h2 id="connect">Connect a self-built node</h2>
 <p class="small">Delivered nodes are already configured. These steps are only for nodes you built yourself.</p>
@@ -300,10 +294,7 @@ export default {
   <li><h3>Set the region</h3><p>In the Meshtastic app or CLI set LoRa region <code>EU_868</code> for Czechia and Poland (other countries: {{UP_DOCS}}).</p><pre><code>meshtastic --set lora.region EU_868</code></pre></li>
   <li><h3>Add the network channel</h3><p>The crisis centre publishes the channel URL / QR code in the <a href="#/faq#channel">read-only channel</a>.</p><pre><code>meshtastic --seturl "&lt;channel URL from the read-only channel&gt;"</code></pre></li>
   <li><h3>Check you're in</h3><p>Within minutes your node list should show neighbours. No neighbours? Raise the antenna, check the region, and read the <a href="#/faq">Q&amp;A</a>.</p></li>
-</ol>
-
-<h2 id="selfhost">Build it yourself: tell us</h2>
-<p>Want to build your own node or add-ons? Tell us in the <a href="#/form#build">registration form</a>, so that under the proposed model you aren't sent a node and parts kits can be reserved for you.</p>`,
+</ol>`,
 
     firmware: `
 <p class="eyebrow">firmware</p>
@@ -380,20 +371,20 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
     access: `
 <p class="eyebrow">accessibility</p>
 <h1>Mesh messaging for deaf, blind and deafblind people</h1>
-<p class="lede">Every node arrives assembled. If you are deaf, blind or deafblind, the proposed model has the state supply it with the add-ons that fit you, set up and tested. If you need help, tick <b>delivery by a technician</b> in the form: they bring the node and set it up with you.</p>
+<p class="lede">Every node arrives assembled. If you are deaf, blind or deafblind, the proposed model has the state supply it with the add-ons that fit you, set up and tested. If you need help, a technician would bring the node and set it up with you.</p>
 <div class="toc"><a href="#/access#who">Who gets what</a><a href="#/access#deafblind">How it works for deafblind people</a><a href="#/access#build">Haptic band Pro: build it yourself</a><a href="#/access#sign">Messages in sign language</a><a href="#/access#compute">Which computer or GPU</a><a href="#/form#adapted">Registration</a></div>
 
 <h2 id="who">Who gets what</h2>
 <div class="grid">
   <div class="card"><div class="feature-icon">⠿</div><h3>Blind or partially sighted</h3>
     <ul><li><b>Braille keyboard</b> (6- or 8-dot, chorded) that types straight into the node.</li><li>Messages read aloud by your phone's screen reader through the Meshtastic app ({{UP_DOCS}}).</li><li>Tactile markings on the case and buttons; quick guide in Braille and as audio.</li></ul>
-    <p class="small">Delivery: courier. A technician if you need one, <a href="#/form#technician">tick it in the form</a>.</p></div>
+    <p class="small">Delivery: courier. A technician if you need one.</p></div>
   <div class="card"><div class="feature-icon">≋</div><h3>Deaf or hard of hearing</h3>
     <ul><li><b>Haptic band Pro</b>, to be supplied by the state in the proposed model: 8 motors around the wrist.</li><li>Recognises important sounds on the band itself (siren, smoke alarm, doorbell, knock, your name) and gives each its own vibration pattern.</li><li>Mesh messages vibrate and appear on the E-Ink screen.</li><li>Optional <b>listening hub</b>: live captions of speech in the room on the E-Ink and your phone.</li><li><b>Sign-language screen</b> for the hub: messages and alerts in Czech or Polish Sign Language. <a href="#/access#sign">How it works →</a></li></ul>
-    <p class="small">Delivery: courier, with a set-up video in Czech or Polish sign language and as text. A technician if you need one, <a href="#/form#technician">tick it in the form</a>.</p></div>
+    <p class="small">Delivery: courier, with a set-up video in Czech or Polish sign language and as text. A technician if you need one.</p></div>
   <div class="card"><div class="feature-icon">✋</div><h3>Deafblind</h3>
     <ul><li><b>Haptic band Pro in Braille layout</b>: 6 motors on the forearm form one Braille cell, 2 more signal space and alerts. Messages are felt letter by letter.</li><li><b>Braille keyboard</b> to reply; every key is confirmed by vibration.</li><li>Nothing depends on sight or sound.</li></ul>
-    <p class="small">Delivery: courier. A technician if you need one, <a href="#/form#technician">tick it in the form</a>.</p></div>
+    <p class="small">Delivery: courier. A technician if you need one.</p></div>
 </div>
 <div class="callout"><p><b>Communicating with the crisis centre is voluntary.</b> Your node shows alerts even if you never write to the centre or leave any contact details.</p></div>
 
@@ -402,8 +393,8 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
   <div>
     <h3>Delivery and set-up</h3>
     <ul>
-      <li>Communicating with the crisis centre is voluntary. If you want it, we contact you only through the channel you name in the form, such as a carer, an interpreter or your organisation.</li>
-      <li>If you need it, a trained technician delivers the node. Just <a href="#/form#technician">tick it in the form</a>. They communicate the way you prefer: tactile sign language, Lorm, print-on-palm or Braille.</li>
+      <li>Communicating with the crisis centre is voluntary. If you want it, we contact you only through the channel you choose, such as a carer, an interpreter or your organisation.</li>
+      <li>If you need it, a trained technician delivers the node. They communicate the way you prefer: tactile sign language, Lorm, print-on-palm or Braille.</li>
       <li>With the technician you set vibration strength and reading speed, practise the patterns, and mount the node. The case has tactile markings and a keyed solar plug.</li>
       <li>A trusted contact can be paired to receive your SOS. If you want, the technician visits again after a few weeks.</li>
     </ul>
@@ -446,7 +437,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
       <li><b>Crisis centre alerts</b> (flood, evacuation, shelter, drinking water, power outage, all clear…): pre-recorded videos made by Deaf native signers together with Deaf organisations. Each alert carries a template code; place and time are added as text and fingerspelling.</li>
       <li><b>Other messages</b> are shown as large, readable text. Machine translation of free text into sign language isn't reliable enough yet to use for alerts.</li>
       <li>The crisis centre updates the video library through a <a href="#/firmware#verify">signed release</a>, just like the firmware.</li>
-      <li>You choose the language in the <a href="#/form#adapted">registration</a>.</li>
+      <li>You choose the language when you register.</li>
     </ul>
   </div>
 </div>
@@ -457,78 +448,26 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 {{COMPUTE}}
 <p class="small">Rough planning values. Speech-to-text: <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> or <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>, both open source and running fully offline. The hub needs mains power or a large battery; during a blackout the band alone still delivers mesh messages and sound alerts.</p>
 
-<div class="callout"><p><b>Prefer to build it yourself?</b> Use the <a href="#/form#build">self-build form</a>; parts kits are in the group purchase.</p></div>
+<div class="callout"><p><b>Prefer to build it yourself?</b> The schematics and parts are under <a href="#/hardware">Hardware</a>.</p></div>
 
-<h2 id="register">Registration form</h2>
-<p>Register for an adapted node with add-ons in the <a href="#/form#adapted">registration form</a>. There is one form for everything, and your data goes privately to the crisis centre only.</p>`,
+<h2 id="register">Registration</h2>
+<p>Nobody collects registrations yet. <a href="#/form#adapted">What the operator of the network would ask about</a>.</p>`,
 
     form: `
 <p class="eyebrow">registration</p>
-<h1>Registration form</h1>
-<p class="lede">Every household receives a standard node, assembled, without filling in anything. Use this one form only if you need an adapted version because of a disability, or if you want to build your own node. Your data goes privately to the crisis centre and is never published.</p>
-<div class="callout" id="adapted"><p><b>Have a disability? Ask for an adapted version.</b> In the proposed model, the state would deliver your node assembled, with the add-ons you need already connected and set up:</p>
-<ul><li>Braille keyboard</li><li>Haptic band Pro</li><li>Listening hub (speech-to-text)</li><li>Sign-language screen (messages in sign language)</li><li>Tactile markings on the case and buttons, quick guide in Braille or as audio</li></ul>
-<p class="small">What each add-on does: <a href="#/access">Accessibility</a>.</p></div>
-<div class="card">
-<form class="f reg" data-kind="registration">
-  <div class="row2">
-    <label><span class="lbl">Full name</span><input type="text" name="name" required autocomplete="name"></label>
-    <label><span class="lbl">Preferred language</span><select name="lang"><option>English</option><option>Čeština</option><option>Polski</option></select></label>
-  </div>
-  <div class="row2">
-    <label><span class="lbl">E-mail</span><input type="email" name="email" autocomplete="email"></label>
-    <label><span class="lbl">Phone (for SMS)</span><input type="tel" name="phone" autocomplete="tel"></label>
-  </div>
-  <div class="row2">
-    <label><span class="lbl">Country</span><select name="country"><option>Czechia</option><option>Poland</option><option>Slovakia</option><option>Other</option></select></label>
-    <label><span class="lbl">City / region</span><input type="text" name="region"></label>
-  </div>
-  <label><span class="lbl">Delivery address</span><textarea name="address" rows="3" autocomplete="street-address" required></textarea></label>
-  <label><span class="lbl">How should we contact you? (optional)</span><select name="contact"><option value="">Don't contact me, just deliver it</option><option>E-mail</option><option>SMS / text message</option><option>Through a carer, interpreter or assistant</option><option>Through my organisation for deaf, blind or deafblind people</option><option>Letter in Braille</option></select></label>
-  <label><span class="lbl">What do you need?</span><select name="request"><option>Adapted version: assembled node with add-ons (disability)</option><option>Don't deliver one: I'll build my own</option><option>Deliver it anyway: I'm building an extra node</option></select></label>
-  <h3 id="adapted-version">Adapted version: only if you have a disability</h3>
-  <fieldset><legend>I am</legend>
-    <label class="check"><input type="checkbox" name="deaf"> Deaf or hard of hearing</label>
-    <label class="check"><input type="checkbox" name="blind"> Blind or partially sighted</label>
-    <label class="check"><input type="checkbox" name="deafblind"> Deafblind</label>
-  </fieldset>
-  <fieldset id="technician"><legend>Delivery and set-up</legend>
-    <label class="check"><input type="checkbox" name="technician_visit"> I need a technician to deliver the node and set it up (optional; otherwise it comes by courier)</label>
-    <p class="small">Choose a way to contact you above as well, so that a date can be arranged.</p>
-  </fieldset>
-  <fieldset><legend>Add-ons I need</legend>
-    <label class="check"><input type="checkbox" name="braille"> Braille keyboard</label>
-    <label class="check"><input type="checkbox" name="haptic"> Haptic band Pro</label>
-    <label class="check"><input type="checkbox" name="hub"> Listening hub (speech-to-text)</label>
-    <label class="check"><input type="checkbox" name="sign"> Sign-language screen (messages in sign language)</label>
-    <label class="check"><input type="checkbox" name="tactile_marks"> Tactile markings and a quick guide in Braille or as audio</label>
-  </fieldset>
-  <div class="row2">
-    <label><span class="lbl">Band layout</span><select name="band_layout"><option>Wrist ring (deaf)</option><option>Braille cell on the forearm (deafblind)</option><option>Not sure, decide at set-up</option></select></label>
-    <label><span class="lbl">Braille layout</span><select name="braille_layout"><option>6-dot</option><option>8-dot</option><option>Not sure</option></select></label>
-  </div>
-  <label><span class="lbl">Sign language on the screen</span><select name="sign_lang"><option>Not applicable</option><option>Czech Sign Language (ČZJ)</option><option>Polish Sign Language (PJM)</option><option>International Sign</option></select></label>
-  <label><span class="lbl">Deafblind: how should the technician communicate with you?</span><select name="tactile"><option>Not applicable</option><option>Tactile sign language</option><option>Lorm</option><option>Print-on-palm</option><option>Braille</option><option>Through my interpreter or carer</option></select></label>
-  <label><span class="lbl">Carer, interpreter or trusted contact (optional)</span><input type="text" name="trusted"></label>
-  <h3 id="build">Build it yourself: only if you build</h3>
-  <fieldset><legend>What will you build?</legend>
-    <label class="check"><input type="checkbox" name="build_node" checked> Mesh node (ESP32-S3 + E-Ink + solar)</label>
-    <label class="check"><input type="checkbox" name="build_braille"> Braille keyboard add-on</label>
-    <label class="check"><input type="checkbox" name="build_haptic"> Haptic band Pro</label>
-    <label class="check"><input type="checkbox" name="build_hub"> Listening hub (speech-to-text)</label>
-    <label class="check"><input type="checkbox" name="build_sign"> Sign-language screen (messages in sign language)</label>
-  </fieldset>
-  <div class="row2">
-    <label><span class="lbl">Join the group purchase?</span><select name="groupbuy"><option value="yes">Yes, reserve parts kits for me</option><option value="no">No, I'll buy the parts myself</option></select></label>
-    <label><span class="lbl">Number of kits</span><input type="number" name="qty" min="1" max="50" value="1"></label>
-  </div>
-  <label><span class="lbl">Experience</span><select name="experience"><option>First electronics project</option><option>I can solder and flash boards</option><option>Experienced maker</option></select></label>
-  <label><span class="lbl">Anything else we should know?</span><textarea name="notes" rows="3"></textarea></label>
-  <label class="check"><input type="checkbox" name="consent" required> I agree that the crisis centre processes this data to supply my node and add-ons, adjust or cancel my delivery and organise the group purchase.</label>
-  <button class="btn primary" type="submit">Send registration</button>
-  <div class="form-msg" aria-live="polite"></div>
-</form>
-</div>`,
+<h1>Registration</h1>
+<p class="lede">Whoever runs the network, such as a municipality, a region or a crisis centre, would have its registration form here. Holdline is a prototype: nobody collects registrations and no nodes are being delivered.</p>
+<div class="placeholder">
+<h2 id="operator">The operator's form goes here</h2>
+<p>Every operator has its own hosting, database and rules, so there is no ready-made form. In the proposed model it would ask about:</p>
+<ul>
+<li id="adapted"><b>Adapted version:</b> which add-ons a person with a disability needs, and which sign language or Braille layout they use.</li>
+<li id="technician"><b>Delivery:</b> the address, courier or technician, and how to contact the household.</li>
+<li id="build"><b>Own build:</b> who builds their own node and doesn't need one delivered.</li>
+</ul>
+<p class="small"><b>For the operator:</b> questions about a disability collect health data (GDPR, Article 9). Before you open the form, settle the legal basis, who may read the data and how it is protected.</p>
+</div>
+<p>What is ready to read: <a href="#/access">accessibility add-ons</a> and <a href="#/hardware#pins">wiring and parts for your own build</a>.</p>`,
 
     faq: `
 <p class="eyebrow">questions &amp; answers</p>
@@ -545,7 +484,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
   <li>Mount it as high as you can, panel facing south.</li>
   <li>Press the button. The screen shows <code>MESH · n nodes</code>.</li>
 </ol></div></details>
-<details class="qa"><summary>Do I need to solder?</summary><div><p><b>No.</b> Every node is delivered fully assembled. Soldering is only for people who choose to build their own; that's why the schematics and pinout are published. If you want to, tell us with the <a href="#/form#build">self-build form</a> so that under the proposed model you aren't sent one.</p></div></details>
+<details class="qa"><summary>Do I need to solder?</summary><div><p><b>No.</b> Every node is delivered fully assembled. Soldering is only for people who choose to build their own; that's why the schematics and pinout are published.</p></div></details>
 <details class="qa"><summary>I want to build my own. How do I assemble it, step by step?</summary><div>
 <ol>
   <li><b>Test on the bench first.</b> Plug the DevKitC into USB, flash the firmware (see <a href="#/firmware#build">Build the firmware yourself</a>) and confirm the board boots before wiring anything else.</li>
@@ -574,7 +513,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
       <li>A maintainer <b>checks every question first</b>. Only then is it posted to the <b>read-only channel</b> below, and the official answer is added when it's ready.</li>
       <li>Approved questions are <b>translated automatically</b> into EN, CS and PL.</li>
       <li>Only the crisis centre answers. The thread is locked, so <b>users cannot reply to each other</b>.</li>
-      <li>Questions are public, on GitHub as soon as you send them: <b>don't include personal data</b>. The municipality you choose is shown with the question. For personal matters use the <a href="#/access">registration form</a>.</li>
+      <li>Questions are public, on GitHub as soon as you send them: <b>don't include personal data</b>. The municipality you choose is shown with the question.</li>
     </ul>
   </div>
   <div class="card">
@@ -586,7 +525,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
         <label><span class="lbl"></span><select name="municipality"></select></label>
       </div>
       <label><span class="lbl">Short title</span><input type="text" name="title" maxlength="80" placeholder="e.g. Display stays blank after flashing"></label>
-      <label><span class="lbl">Topic</span><select name="topic"><option>Assembly / wiring</option><option>Firmware / flashing</option><option>Solar / power</option><option>Network / connecting</option><option>Accessibility add-ons</option><option>Group purchase</option><option>Other</option></select></label>
+      <label><span class="lbl">Topic</span><select name="topic"><option>Assembly / wiring</option><option>Firmware / flashing</option><option>Solar / power</option><option>Network / connecting</option><option>Accessibility add-ons</option><option>Other</option></select></label>
       <label><span class="lbl">Your question</span><textarea name="question" required></textarea></label>
       <button class="btn primary" type="submit">Ask the crisis centre →</button>
       <div class="form-msg" id="ask-msg" aria-live="polite"></div>
