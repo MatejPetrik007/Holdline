@@ -1318,6 +1318,37 @@ static void testLocalLink()
     CHECK(aes256GcmOpen(key, nonce, Bytes(out, kHeaderLen), Bytes(out + kHeaderLen, ct), out + n - kGcmTagLen, pt));
     CHECK(std::string((char *)pt, ct) == std::string("pl\x03\xff", 4) + "Kdy?");
 
+    // ALERT hands the phone what the screen shows, in the unit's language, and READ delivers it.
+    r = localCall(link, kOpAlert);
+    CHECK(r.status == Result::Ok);
+    CHECK_EQ(r.total, 0);
+    CHECK(localCall(link, kOpRead).status == Result::Malformed); // nothing to read
+    auto readAlert = [&]() {
+        std::vector<uint8_t> all;
+        LocalReplyT a = localCall(link, kOpAlert);
+        CHECK(a.status == Result::Ok);
+        for (uint16_t i = 0; i < a.total; i++) {
+            LocalReplyT c = localCall(link, kOpRead, i);
+            CHECK(c.status == Result::Ok);
+            all.insert(all.end(), c.data.begin(), c.data.end());
+        }
+        return all;
+    };
+    CHECK(f.feed("alerts.all_langs") == Result::Ok);
+    auto shown = readAlert();
+    CHECK(std::string(shown.begin() + kLocalAlertHeader, shown.end()) == f.shownText());
+    CHECK(shown.size() > kLocalAlertHeader);
+    CHECK_EQ(rd32(shown.data()), V.num("alerts.all_langs.header.msg_id"));
+    CHECK_EQ(shown[4], kDanger);
+    CHECK_EQ(rd32(shown.data() + 6), V.num("alerts.all_langs.fields.issued_at"));
+    CHECK_EQ(rd32(shown.data() + 10), V.num("alerts.all_langs.fields.expires_at"));
+    CHECK(shown[14] == 'p' && shown[15] == 'l');
+    CHECK_EQ(shown[5] & kLocalAlertOriginal, 0);
+    CHECK(localCall(link, kOpSetLang, 0, 0, {'c', 's'}).status == Result::Ok);
+    auto shownCs = readAlert();
+    CHECK(shownCs[14] == 'c' && shownCs[15] == 's');
+    CHECK(shownCs != shown);
+
     // A key bulletin shipped with an update goes in through SEALED; an old one is refused.
     auto next = V.bytes("keys.pl_next.sealed"), old = V.bytes("keys.pl_old.sealed");
     CHECK(localUpload(link, next) == Result::Ok);
