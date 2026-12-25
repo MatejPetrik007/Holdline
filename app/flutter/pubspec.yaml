@@ -1,0 +1,31 @@
+name: holdline
+description: Holdline phone app for Android and iPhone, in Flutter.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  holdline_core:
+    path: core
+  intl: ^0.20.2
+  material_ui: ^1.14.0
+  path_provider: ^2.1.7
+  universal_ble: ^3.5.1
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    # A copy of site/pubkey.json. A test fails when they differ.
+    - assets/pubkey.json

@@ -1,0 +1,61 @@
+# Holdline phone app in Flutter
+
+The same app as the native ones in [`../android`](../android) and [`../ios`](../ios), from one code base for Android and iPhone. It stands beside them and does not replace them: its id is `cz.holdline.app.flutter` and its name on the phone "Holdline Flutter", so both can be installed on one phone.
+
+What the app does, what it is trusted with, how the transfer works and how to prepare an update that a unit accepts is described in [`../README.md`](../README.md). All of it holds here too.
+
+**Status: not yet tried with a real unit.** The protocol is tested against the unit's own code, compiled for a computer, and the app goes through its whole way with the demo unit on an Android emulator and in the iOS simulator. Pairing, speed and the restart over real Bluetooth need a board.
+
+## Folders
+
+| Path | What |
+|---|---|
+| `core` | Protocol, checks of a release, demo unit, and the reading and writing order over Bluetooth. Plain Dart, no Flutter |
+| `lib` | Bluetooth, downloads, state, screens |
+| `lib/strings.g.dart` | Texts, written by `node app/strings/generate.mjs` from `app/strings/strings.json` |
+| `assets/pubkey.json` | Copy of `site/pubkey.json`. A test fails when they differ |
+| `test` | The app with a make-believe Bluetooth behind the plugin, downloads, readability |
+| `integration_test` | The whole way on an emulator or in the simulator, with pictures |
+
+## Build
+
+The app is built with Flutter 3.50.4. `app/flutter/get-flutter.sh <dir>` fetches exactly that version; another one of the 3.50 line should do as well.
+
+```bash
+cd app/flutter
+flutter build apk --debug           # build/app/outputs/flutter-apk/app-debug.apk
+flutter run                         # on a connected phone
+```
+
+Every push also builds the APK: GitHub → Actions → App (Flutter) → the run → Artifacts → `holdline-flutter-android-debug`.
+
+**iPhone:** run `flutter build ios --config-only` once, open `ios/Runner.xcworkspace` in Xcode on a Mac, choose your team under Signing & Capabilities, and run. A release for Google Play or the App Store needs signing keys of your own; there are none here.
+
+## Tests
+
+```bash
+app/build-simulator.sh                                       # the unit's code -> build/core/hl_unit_sim
+export HL_UNIT_SIM="$PWD/build/core/hl_unit_sim"
+(cd app/flutter/core && dart test)
+(cd app/flutter && flutter test)
+app/flutter/emulator-test.sh                                 # Android emulator; pictures in app/flutter/build/pictures
+app/flutter/simulator-test.sh                                # the same in the iOS simulator, on a Mac
+```
+
+## Signatures
+
+The app checks both signatures of a release before it sends anything: ML-DSA-65 with [`pqcrypto`](https://pub.dev/packages/pqcrypto), Ed25519 with [`cryptography`](https://pub.dev/packages/cryptography), and SHA-256 with [`crypto`](https://pub.dev/packages/crypto). All three are plain Dart. The tests let them accept every release in `site/releases` and refuse changed manifests, images, signatures and keys.
+
+`pqcrypto` is a young library without an independent security review. Nothing depends on it: the check in the app only shows a damaged or false download early. The unit checks both signatures again with its own code and decides alone.
+
+## Bluetooth
+
+The plugin is [`universal_ble`](https://pub.dev/packages/universal_ble) (BSD-3-Clause). It was chosen because it can pair on Android, ask for a fast connection there, and its licence goes with the GPL; `flutter_blue_plus` asks companies to buy a licence, and `flutter_reactive_ble` cannot pair.
+
+With the first board, look at these:
+
+- **Pairing.** Android is asked to pair before anything is read. An iPhone asks on the first protected read (`fromNum`). Try a wrong code too, and a unit that was flashed again and has forgotten the phone.
+- **Handshake.** The unit holds a read back until it has something to say. On Android a write waits behind that read.
+- **An empty read.** It means "nothing more". The plugin reports it as an error on an iPhone if iOS leaves the value out; `lib/bluetooth.dart` takes that for empty.
+- **Speed.** A 1.46 MB image is about 6,400 pieces, three on the way at a time. An iPhone cannot be asked for a fast connection.
+- **The restart.** The app looks for the unit again for two minutes and compares the version.

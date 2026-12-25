@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper">#F3F1EA</color>
+    <color name="ink">#16171A</color>
+    <!-- Behind the app until Flutter draws, and behind the keyboard. -->
+    <style name="Theme.Holdline" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@color/paper</item>
+    </style>
+</resources>

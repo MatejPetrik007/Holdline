@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:holdline/model.dart';
+import 'package:holdline_core/holdline_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:universal_ble/universal_ble.dart';
+
+import 'support.dart';
+
+/// Goes through the app with a unit on the other end of a make-believe Bluetooth.
+void main() {
+  Future<(FakeRadio, HoldlineModel)> connected(WidgetTester tester) async {
+    final radio = FakeRadio();
+    final model = await tester.start();
+    await tester.choose(cs.connectSearch);
+    await tester.until(find.text('Meshtastic_a1b2'));
+    expect(find.text('11:22:33:44:55:66'), findsOneWidget);
+    expect(radio.scanning, isTrue);
+    await tester.choose('Meshtastic_a1b2');
+    await tester.until(find.textContaining('Ukázka: Voda'));
+    expect(radio.scanning, isFalse);
+    return (radio, model);
+  }
+
+  testWidgets('search, connect, language, question', (tester) async {
+    final (radio, _) = await connected(tester);
+    expect(find.text(cs.bannerDemo), findsNothing); // the unit is real as far as the app knows
+    expect(find.text('51a7de30'), findsNothing);
+    expect(find.text('de300001'), findsOneWidget);
+
+    await tester.choose('English');
+    await tester.until(find.textContaining('Example: Tap water'));
+    expect(radio.flash.language, 'en');
+
+    await tester.choose(cs.topic2);
+    expect(find.text(cs.topic2Text), findsOneWidget);
+    await tester.choose(cs.askSend);
+    await tester.until(find.text(cs.askAccepted));
+    await tester.choose(cs.askAgain);
+    expect(find.text(cs.topic2Text), findsNothing);
+    await tester.choose(cs.topic1);
+    await tester.choose(cs.askSend);
+    await tester.until(find.text(cs.askWait(10)));
+
+    await tester.choose(cs.disconnect);
+    await tester.until(find.text(cs.connectSearch));
+    expect(radio.unit, isNull);
+  });
+
+  testWidgets('an update: progress on top, restart, version confirmed', (tester) async {
+    final asked = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('cz.holdline.app/phone'), (call) async {
+      asked.add((call.method, call.arguments));
+      return null;
+    });
+    final (radio, model) = await connected(tester);
+    await tester.until(find.text(cs.updateStart('1.1.0')));
+    // It waits below the alert and the question, and comes up when it starts.
+    expect(tester.getTopLeft(find.text(cs.updateTitle)).dy, greaterThan(tester.getTopLeft(find.text(cs.askTitle)).dy));
+    await tester.choose(cs.updateStart('1.1.0'));
+    await tester.until(find.textContaining('Posílám do jednotky').hitTestable());
+    expect(tester.getRect(find.text(cs.updateTitle)).bottom, lessThan(tester.getTopLeft(find.textContaining('Ukázka: Voda')).dy));
+    expect(tester.widget<TextButton>(find.widgetWithText(TextButton, cs.disconnect)).onPressed, isNull);
+    // Back does not end it either.
+    await tester.binding.handlePopRoute();
+    expect(model.value.update.busy, isTrue);
+
+    await tester.until(find.text(cs.updateRestarting), within: const Duration(minutes: 2));
+    await tester.until(find.text(cs.updateDone('1.1.0')).hitTestable(), within: const Duration(minutes: 1));
+    expect(radio.connections, 2);
+    // The phone's screen stayed on the whole time, and no longer.
+    expect(asked, [('keepScreenOn', true), ('keepScreenOn', false)]);
+    expect(radio.flash.version, const Version(1, 1, 0));
+    expect(find.text('1.1.0'), findsOneWidget); // in the details
+    // The new connection works: the alert is asked for again.
+    await tester.choose('Polski');
+    await tester.until(find.textContaining('Przykład: Woda'));
+  });
+
+  testWidgets('an update starts over once after a lost answer, and then lets the person decide', (tester) async {
+    final (radio, _) = await connected(tester);
+    await tester.until(find.text(cs.updateStart('1.1.0')));
+    await tester.choose(cs.updateStart('1.1.0'));
+    final halfWay = find.textContaining(RegExp(r'jednotky, [45]\d'));
+    await tester.until(halfWay);
+    radio.losesAfter = 5;
+    await tester.until(find.textContaining(RegExp(r'jednotky, 1?\d ')), within: const Duration(seconds: 30));
+    await tester.until(halfWay);
+    radio.losesAfter = 5;
+    await tester.until(find.text(cs.errorNoAnswer), within: const Duration(seconds: 30));
+    expect(radio.flash.version, const Version(1, 0, 0));
+    await tester.choose(cs.retry);
+    await tester.until(find.text(cs.updateDone('1.1.0')), within: const Duration(minutes: 1));
+  });
+
+  testWidgets('a unit that does not come back after its update', (tester) async {
+    final (radio, _) = await connected(tester);
+    await tester.until(find.text(cs.updateStart('1.1.0')));
+    await tester.choose(cs.updateStart('1.1.0'));
+    await tester.until(find.text(cs.updateRestarting), within: const Duration(minutes: 1));
+    radio.gone = true;
+    await tester.until(find.text(cs.updateUnconfirmed), within: const Duration(minutes: 3));
+  });
+
+  testWidgets('a connection that breaks', (tester) async {
+    final (radio, _) = await connected(tester);
+    radio.unit!.close();
+    await tester.until(find.text(cs.errorLost));
+    expect(find.text(cs.connectSearch), findsOneWidget);
+  });
+
+  testWidgets('a wrong code from the unit\'s screen', (tester) async {
+    final radio = FakeRadio()..wrongCode = true;
+    await tester.start();
+    await tester.choose(cs.connectSearch);
+    await tester.until(find.text('Meshtastic_a1b2'));
+    await tester.choose('Meshtastic_a1b2');
+    await tester.until(find.text(cs.errorPairing));
+    expect(radio.unit, isNull);
+  });
+
+  testWidgets('a unit that does not answer, and giving up', (tester) async {
+    FakeRadio().gone = true;
+    await tester.start();
+    await tester.choose(cs.connectSearch);
+    await tester.until(find.text('Meshtastic_a1b2'));
+    await tester.choose('Meshtastic_a1b2');
+    await tester.until(find.text(cs.connectConnecting('Meshtastic_a1b2')));
+    await tester.choose(cs.cancel);
+    await tester.until(find.text(cs.connectSearch));
+    // What was given up does not come back as an error.
+    await tester.pump(const Duration(minutes: 1));
+    expect(find.text(cs.errorConnect), findsNothing);
+
+    await tester.choose(cs.connectSearch);
+    await tester.until(find.text('Meshtastic_a1b2'));
+    await tester.choose('Meshtastic_a1b2');
+    await tester.until(find.text(cs.errorConnect), within: const Duration(minutes: 1));
+  });
+
+  testWidgets('no permission, no Bluetooth, Bluetooth off', (tester) async {
+    final radio = FakeRadio()..allowed = false;
+    await tester.start();
+    await tester.choose(cs.connectSearch);
+    await tester.until(find.text(cs.bluetoothDenied));
+    await tester.choose(cs.openSettings);
+    radio
+      ..allowed = true
+      ..state = AvailabilityState.unsupported;
+    await tester.choose(cs.connectSearch);
+    await tester.until(find.text(cs.bluetoothMissing));
+    expect(find.text(cs.openSettings), findsNothing);
+    radio.state = AvailabilityState.poweredOff;
+    await tester.choose(cs.connectSearch);
+    await tester.until(find.text(cs.bluetoothOff));
+  });
+
+  testWidgets('the demo says that it is one', (tester) async {
+    await tester.start();
+    await tester.choose(cs.connectDemo);
+    await tester.until(find.textContaining('Ukázka: Voda'));
+    expect(find.text(cs.bannerDemo), findsOneWidget);
+  });
+}

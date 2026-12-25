@@ -25,6 +25,7 @@ The unit is the alarm, not the phone: the apps show an alert only while they are
 | `android/app` | Bluetooth, downloads, screens |
 | `ios/HoldlineCore` | The same as `android/core`, as a Swift package |
 | `ios/Holdline` | Bluetooth, downloads, screens |
+| `flutter` | The same app once more in Flutter, for both systems, beside the native ones. [Its own README](flutter/README.md) |
 | `strings/strings.json` | All texts. After a change run `node app/strings/generate.mjs` |
 | `testdata/meshtastic-wire.json` | Reference messages made with the official Meshtastic definitions |
 
