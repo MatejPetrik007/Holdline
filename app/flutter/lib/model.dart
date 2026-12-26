@@ -176,6 +176,7 @@ class HoldlineModel extends ValueNotifier<UiState> {
   _Source? _source;
   _Live? _live;
   StreamSubscription<void>? _search;
+  bool _hidden = false;
 
   /// Changes with every [disconnect]: whoever has waited for something meanwhile sees that nobody wants it any more.
   Object _run = Object();
@@ -187,7 +188,21 @@ class HoldlineModel extends ValueNotifier<UiState> {
     value = const UiState(link: Searching());
     await searchOver;
     if (run != _run) return;
-    _search = _bluetooth.search().listen((found) => value = UiState(link: Searching(found)), onError: _connectionFailed);
+    final search = _search = _bluetooth.search().listen((found) => value = UiState(link: Searching(found)), onError: _connectionFailed);
+    if (_hidden) search.pause();
+  }
+
+  /// Whether the app is off the screen. It then saves battery, the phone's and the unit's: no search and no regular
+  /// question about the alert. An update goes on.
+  set hidden(bool hidden) {
+    if (hidden == _hidden) return;
+    _hidden = hidden;
+    if (hidden) {
+      _search?.pause();
+    } else {
+      _search?.resume();
+    }
+    if (_live case final live?) _watch(live);
   }
 
   Future<void> connect(FoundUnit unit) =>
@@ -260,16 +275,24 @@ class HoldlineModel extends ValueNotifier<UiState> {
     value = value.copyWith(link: Connected(live.info, demo: _source?.demo ?? false));
     // After the update the result stays on the screen instead of a new check.
     if (!value.update.busy) unawaited(checkForUpdate());
-    // At once when the unit reports something; every half a minute for what it does not report.
     live.client.news.listen((_) => unawaited(_refreshAlert(live)));
-    live.clock = Timer.periodic(const Duration(seconds: 30), (_) => unawaited(_refreshAlert(live)));
-    unawaited(_refreshAlert(live));
+    _watch(live);
     unawaited(
       live.client.ended.then((_) {
-        // An update ends the connection on purpose and deals with it itself.
-        if (_live == live && !value.update.busy) unawaited(disconnect((t) => t.errorLost));
+        // An update ends the connection on purpose and deals with it itself. It does not need one while it downloads.
+        final update = value.update;
+        if (_live == live && update is! Sending && update is! Restarting) unawaited(disconnect((t) => t.errorLost));
       }),
     );
+  }
+
+  /// Asks for the alert now and every half a minute. The unit reports a new one by itself, but not every change.
+  void _watch(_Live live) {
+    live.clock?.cancel();
+    live.clock = null;
+    if (_hidden) return;
+    live.clock = Timer.periodic(const Duration(seconds: 30), (_) => unawaited(_refreshAlert(live)));
+    unawaited(_refreshAlert(live));
   }
 
   // ---- alert, language, question

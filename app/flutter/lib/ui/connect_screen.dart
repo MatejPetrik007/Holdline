@@ -119,19 +119,7 @@ class _UnitRow extends StatelessWidget {
         child: Row(
           children: [
             Expanded(child: Text(unit.name, style: context.texts.titleLarge)),
-            CustomPaint(
-              size: const Size(26, 20),
-              painter: _Signal(
-                switch (unit.rssi) {
-                  > -60 => 4,
-                  > -72 => 3,
-                  > -84 => 2,
-                  _ => 1,
-                },
-                context.colors.primary,
-                context.colors.outlineVariant,
-              ),
-            ),
+            CustomPaint(size: const Size(26, 20), painter: _Signal(unit.bars, context.colors.primary, context.colors.outlineVariant)),
           ],
         ),
       ),

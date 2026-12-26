@@ -11,9 +11,28 @@ import 'connect_screen.dart';
 import 'theme.dart';
 import 'unit_screen.dart';
 
-class HoldlineApp extends StatelessWidget {
+class HoldlineApp extends StatefulWidget {
   const HoldlineApp(this.model, {super.key});
   final HoldlineModel model;
+
+  @override
+  State<HoldlineApp> createState() => _HoldlineAppState();
+}
+
+class _HoldlineAppState extends State<HoldlineApp> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onHide: () => widget.model.hidden = true, onShow: () => widget.model.hidden = false);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -24,19 +43,19 @@ class HoldlineApp extends StatelessWidget {
     supportedLocales: [for (final language in Strings.languages) Locale(language)],
     localizationsDelegates: const [StringsDelegate(), ...GlobalMaterialLocalizations.delegates],
     home: ValueListenableBuilder(
-      valueListenable: model,
+      valueListenable: widget.model,
       builder: (context, state, _) => PopScope(
         canPop: state.link is Idle,
         // Back would end a running update, so it does nothing then.
         onPopInvokedWithResult: (popped, _) {
-          if (!popped && !state.update.busy) unawaited(model.disconnect());
+          if (!popped && !state.update.busy) unawaited(widget.model.disconnect());
         },
         child: AnnotatedRegion(
           value: _bars(Theme.of(context).brightness),
           child: Scaffold(
             body: switch (state.link) {
-              final Connected link => UnitScreen(model, state, link),
-              final link => ConnectScreen(model, link),
+              final Connected link => UnitScreen(widget.model, state, link),
+              final link => ConnectScreen(widget.model, link),
             },
           ),
         ),

@@ -23,49 +23,66 @@ class ReleaseStore {
 
   Future<List<Release>> list() async {
     final saved = File('${(await _folder()).path}/releases.json');
-    Uint8List json;
     try {
-      json = await fetch('releases.json', 4 << 20);
-      await _replace(saved, json);
+      final json = await fetch('releases.json', 4 << 20);
+      final releases = _parse(json);
+      if (releases == null) throw const HttpException('releases.json: not a list');
+      await _keep(() => _replace(saved, json));
+      return releases;
     } on IOException {
       if (!await saved.exists()) rethrow;
-      json = await saved.readAsBytes();
+      return _parse(await saved.readAsBytes()) ?? const [];
     }
-    return Release.list(utf8.decode(json, allowMalformed: true));
   }
+
+  static List<Release>? _parse(Uint8List json) => Release.tryList(utf8.decode(json, allowMalformed: true));
 
   /// Throws [IOException] without the internet and [BadFirmware] when the files are not what the publisher signed.
   Future<Firmware> download(Release release) async {
     final folder = await _folder();
     final mine = Directory('${folder.path}/${release.sha256}');
     try {
-      return await _verify([for (final name in _files) await File('${mine.path}/$name').readAsBytes()]);
+      return await _verify(release, [for (final name in _files) await File('${mine.path}/$name').readAsBytes()]);
     } on IOException {
       // Not there yet.
     } on BadFirmware {
       // Damaged on the phone: once more from the website.
     }
-    final files = [for (final name in _files) await fetch('${release.path}/$name', name == 'firmware.bin' ? release.size : 64 << 10)];
-    final firmware = await _verify(files);
-    // The list on the website is not signed; the manifest is. They have to speak of the same release.
-    if (firmware.release.board != release.board || firmware.release.version != release.version) {
-      throw const BadFirmware('the manifest is for another release');
-    }
-    if (await folder.exists()) {
-      await for (final old in folder.list()) {
-        if (old is Directory) await old.delete(recursive: true);
+    final files = await Future.wait([
+      for (final name in _files) fetch('${release.path}/$name', name == 'firmware.bin' ? release.size : 64 << 10),
+    ]);
+    final firmware = await _verify(release, files);
+    await _keep(() async {
+      if (await folder.exists()) {
+        await for (final old in folder.list()) {
+          if (old is Directory) await old.delete(recursive: true);
+        }
       }
-    }
-    for (final (i, name) in _files.indexed) {
-      await _replace(File('${mine.path}/$name'), files[i]);
-    }
+      for (final (i, name) in _files.indexed) {
+        await _replace(File('${mine.path}/$name'), files[i]);
+      }
+    });
     return firmware;
   }
 
   /// Beside the screen, which would stand still meanwhile.
-  Future<Firmware> _verify(List<Uint8List> files) async {
+  Future<Firmware> _verify(Release release, List<Uint8List> files) async {
     final pinned = await keys();
-    return Isolate.run(() => Firmware.verify(manifest: files[0], signature: files[1], image: files[2], keys: pinned));
+    final firmware = await Isolate.run(() => Firmware.verify(manifest: files[0], signature: files[1], image: files[2], keys: pinned));
+    // The list on the website is not signed; the manifest is. They have to speak of the same release.
+    if (firmware.release.board != release.board || firmware.release.version != release.version) {
+      throw const BadFirmware('the manifest is for another release');
+    }
+    return firmware;
+  }
+
+  /// A phone without free space has no copy for later, but it can use what it has just loaded.
+  static Future<void> _keep(Future<void> Function() save) async {
+    try {
+      await save();
+    } on IOException {
+      // The next time it is loaded again.
+    }
   }
 
   static Future<void> _replace(File file, Uint8List bytes) async {

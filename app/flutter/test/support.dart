@@ -52,8 +52,17 @@ class DemoStore extends ReleaseStore {
   Future<Firmware> download(Release release) async => DemoUnit.firmware();
 }
 
+/// The website over a slow connection: a download ends when the test says so.
+class SlowStore extends DemoStore {
+  final loaded = Completer<Firmware>();
+
+  @override
+  Future<Firmware> download(Release release) => loaded.future;
+}
+
 /// A phone's Bluetooth with one unit nearby: the demo unit behind Meshtastic's three characteristics. The app's own
-/// Bluetooth code and the plugin's queue run as they do on a phone.
+/// Bluetooth code and the plugin's queue run as they do on a phone. It is called while a test lets time pass, where only
+/// expectSync() is allowed.
 class FakeRadio extends UniversalBlePlatform {
   FakeRadio() {
     UniversalBle.setInstance(this);
@@ -67,6 +76,7 @@ class FakeRadio extends UniversalBlePlatform {
   UnitPort? unit;
   bool scanning = false;
   int connections = 0;
+  int written = 0;
   int reading = 0;
 
   AvailabilityState state = AvailabilityState.poweredOn;
@@ -87,7 +97,7 @@ class FakeRadio extends UniversalBlePlatform {
 
   @override
   Future<void> startScan({ScanFilter? scanFilter, PlatformConfig? platformConfig}) async {
-    expect(scanFilter!.withServices, [Gatt.service]);
+    expectSync(scanFilter!.withServices, [Gatt.service]);
     scanning = true;
     updateScanResult(BleDevice(deviceId: id, name: 'Meshtastic_a1b2', rssi: -52));
     updateScanResult(BleDevice(deviceId: '11:22:33:44:55:66', name: null, rssi: 127));
@@ -147,7 +157,7 @@ class FakeRadio extends UniversalBlePlatform {
       if (wrongCode) throw UniversalBleException(code: UniversalBleErrorCode.insufficientAuthentication, message: 'no');
       return Uint8List(4);
     }
-    expect(++reading, 1, reason: 'one read at a time');
+    expectSync(++reading, 1, reason: 'one read at a time');
     await Future<void>.delayed(const Duration(milliseconds: 1));
     reading--;
     return _out.isEmpty ? Uint8List(0) : _out.removeFirst();
@@ -161,13 +171,14 @@ class FakeRadio extends UniversalBlePlatform {
     Uint8List value,
     BleOutputProperty bleOutputProperty,
   ) async {
-    expect((characteristic, bleOutputProperty), (Gatt.toRadio, BleOutputProperty.withResponse));
+    expectSync((characteristic, bleOutputProperty), (Gatt.toRadio, BleOutputProperty.withResponse));
+    written++;
     await unit!.send(value);
   }
 
   @override
   Future<void> setNotifiable(String deviceId, String service, String characteristic, BleInputProperty bleInputProperty) async =>
-      expect((characteristic, bleInputProperty), (Gatt.fromNum, BleInputProperty.notification));
+      expectSync((characteristic, bleInputProperty), (Gatt.fromNum, BleInputProperty.notification));
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
@@ -182,6 +193,11 @@ extension Going on WidgetTester {
     await pumpWidget(_Owner(model));
     return model;
   }
+
+  /// The person goes to another app, or comes back.
+  void leave() => [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused].forEach(_pass);
+  void comeBack() => [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed].forEach(_pass);
+  void _pass(AppLifecycleState state) => binding.handleAppLifecycleStateChanged(state);
 
   /// Lets time pass until [finder] finds something.
   Future<void> until(Finder finder, {Duration within = const Duration(seconds: 10)}) async {

@@ -22,7 +22,7 @@ abstract interface class Gatt {
 
   /// An event for every notification of [fromNum]; done when the connection has ended.
   Stream<void> get signals;
-  Future<void> hurry();
+  Future<void> hurry(bool on);
   Future<void> disconnect();
 }
 
@@ -78,9 +78,9 @@ final class BluetoothPort implements UnitPort {
   }
 
   @override
-  Future<void> hurry() async {
+  Future<void> hurry(bool on) async {
     try {
-      await _gatt.hurry();
+      await _gatt.hurry(on);
     } on Exception {
       // Slower, but it works.
     }

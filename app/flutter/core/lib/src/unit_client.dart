@@ -20,8 +20,8 @@ abstract interface class UnitPort {
   /// Look for waiting messages now, without a notification from the unit.
   void poll();
 
-  /// Faster, at the cost of battery. For an update.
-  Future<void> hurry();
+  /// Faster while [on], at the cost of battery. For an update.
+  Future<void> hurry(bool on);
 
   void close();
 }
@@ -195,7 +195,17 @@ final class UnitClient {
   /// UPDATE_DATA carries no offset, so after a lost answer nobody knows whether the piece was written: this fails
   /// and the caller starts from the beginning.
   Future<void> update(Firmware firmware, void Function(int sent, int total) onProgress) => _exclusive(() async {
-    await _port.hurry();
+    await _port.hurry(true);
+    try {
+      await _update(firmware, onProgress);
+    } on UnitException {
+      // The connection may well go on, but not at this price.
+      unawaited(_port.hurry(false));
+      rethrow;
+    }
+  });
+
+  Future<void> _update(Firmware firmware, void Function(int sent, int total) onProgress) async {
     final head = Uint8List.fromList([...firmware.manifest, ...firmware.signature]);
     final parts = _pieces(head);
     for (var i = 0; i < parts; i++) {
@@ -218,7 +228,7 @@ final class UnitClient {
       onProgress(min(done * LocalLink.maxData, image.length), image.length);
     }
     _ok(await _exchange(Op.updateEnd, timeout: const Duration(seconds: 60)));
-  });
+  }
 
   Future<T> _exclusive<T>(Future<T> Function() work) async {
     final before = _turn;

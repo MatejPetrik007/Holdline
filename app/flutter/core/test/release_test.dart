@@ -119,6 +119,9 @@ void main() {
     );
     expect(Release.list('<html>'), isEmpty);
     expect(Release.list('{}'), isEmpty);
+    // No list at all is something else than an empty one.
+    expect((Release.tryList('<html>'), Release.tryList('{}')), (null, null));
+    expect(Release.tryList('[]'), isEmpty);
     expect(Release.list(listing.replaceAll('"releases/ci-', '"../releases/ci-')).where((r) => r.path.contains('..')), isEmpty);
     expect(Release.list(listing.replaceAll('"releases/ci-', '"releases/../ci-')).where((r) => r.path.contains('..')), isEmpty);
   });

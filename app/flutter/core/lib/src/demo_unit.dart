@@ -57,7 +57,7 @@ final class DemoUnit implements UnitPort {
   void poll() {}
 
   @override
-  Future<void> hurry() async {}
+  Future<void> hurry(bool on) async {}
 
   @override
   void close() => unawaited(_incoming.close());

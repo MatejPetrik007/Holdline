@@ -41,14 +41,17 @@ final class Release {
   bool installableOn(UnitInfo unit) => board == unit.board && version > unit.versionFloor && (!version.preRelease || unit.testKeys);
 
   /// Entries that make no sense are left out: one bad entry must not hide the others.
-  static List<Release> list(String json) {
+  static List<Release> list(String json) => tryList(json) ?? const [];
+
+  /// The same, but null when [json] is no list at all: an error page does not mean that there are no releases.
+  static List<Release>? tryList(String json) {
     final Object? all;
     try {
       all = jsonDecode(json);
     } on FormatException {
-      return const [];
+      return null;
     }
-    if (all is! List<Object?>) return const [];
+    if (all is! List<Object?>) return null;
     return [
       for (final o in all)
         if (_of(o) case final release? when _path.hasMatch(release.path) && !release.path.split('/').contains('..')) release,
