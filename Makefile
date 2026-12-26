@@ -4,7 +4,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 BOARD  ?= heltec-wireless-paper
-BOARDS := heltec-wireless-paper heltec-vision-master-e213 heltec-vision-master-e290 lilygo-t5-s3-epaper diy-s3-eink
+BOARDS := heltec-wireless-paper heltec-vision-master-e213 heltec-vision-master-e290 diy-s3-eink
 PORT   ?=
 PYTHON ?= $(shell command -v python3.12 || command -v python3.13 || command -v python3.14 || command -v python3)
 

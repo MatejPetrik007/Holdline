@@ -2,7 +2,7 @@
 
 The firmware for Holdline **household units** and the authority's **relay routers**. It is open source (GPL-3.0, like upstream [Meshtastic](https://github.com/meshtastic/firmware)) so that anyone can read it, rebuild it and check that the binary on their unit is the one that was published.
 
-**Status: implemented, not yet run on hardware.** The unit engine is tested on a host against published test vectors. The Meshtastic module is built in CI for five boards. No board has been flashed with it, no root key ceremony has taken place, and builds pin a throwaway development root. Read [`DECISIONS.md`](DECISIONS.md) for what is still open.
+**Status: implemented, not yet run on hardware.** The unit engine is tested on a host against published test vectors. The Meshtastic module is built in CI for four boards. No board has been flashed with it, no root key ceremony has taken place, and builds pin a throwaway development root. Read [`DECISIONS.md`](DECISIONS.md) for what is still open.
 
 ## What a household unit does
 
@@ -69,7 +69,7 @@ PIP_CONSTRAINT=firmware/household/constraints-build.txt pip install -r firmware/
 firmware/household/build.sh heltec-wireless-paper
 ```
 
-Boards: `heltec-wireless-paper` (reference), `heltec-vision-master-e213`, `heltec-vision-master-e290`, `lilygo-t5-s3-epaper`, `diy-s3-eink`. The script checks out upstream Meshtastic at the commit pinned in [`household/UPSTREAM`](household/UPSTREAM), applies the overlay, builds, and prints the SHA-256 of `build/out/<board>/firmware.bin` (the image a release signs). CI does the same for every push and shows the hashes in the run summary.
+Boards: `heltec-wireless-paper` (reference), `heltec-vision-master-e213`, `heltec-vision-master-e290`, `diy-s3-eink`. The script checks out upstream Meshtastic at the commit pinned in [`household/UPSTREAM`](household/UPSTREAM), applies the overlay, builds, and prints the SHA-256 of `build/out/<board>/firmware.bin` (the image a release signs). CI does the same for every push and shows the hashes in the run summary.
 
 Without `household/keys/roots.json` the build pins the **throwaway development root** from the test vectors. Such a unit logs `DEVELOPMENT KEYS - NOT FOR DEPLOYMENT` at boot and must not be handed out: anyone can sign alerts for it. See [`household/keys/README.md`](household/keys/README.md).
 

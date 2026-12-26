@@ -62,7 +62,6 @@ jobs:
           - heltec-wireless-paper
           - heltec-vision-master-e213
           - heltec-vision-master-e290
-          - lilygo-t5-s3-epaper
           - diy-s3-eink
     env:
       HOLDLINE_VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '0.0.0-dev' }}
