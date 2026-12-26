@@ -19,7 +19,7 @@ export const EXTRA = {
     search: 'Hledat', searchPh: 'Hledat stránky, sekce a otázky…', none: 'Nic nenalezeno.', keys: '↑ ↓ pohyb · Enter otevřít · Esc zavřít',
     screens: [
       ['! VÝSTRAHA · OLZA', '☀ 86%', ['Voda + nabíjení:', 'radnice, 10–18.', 'Vezměte nádobu.'], 'hop 2/3 · SNR 6.0 dB', true],
-      ['SLYŠENÉ UZLY', '☀ 86%', ['Rynek      1.2 km  9dB', 'Góra Zam.  2.8 km  4dB', 'Bulwary    0.6 km 11dB'], '12 slyšeno · 4 přímo'],
+      ['ZACHYCENÉ UZLY', '☀ 86%', ['Rynek      1.2 km  9dB', 'Góra Zam.  2.8 km  4dB', 'Bulwary    0.6 km 11dB'], '12 zachyceno · 4 přímo'],
       ['NAPÁJENÍ', '☀ 91%', ['Solár   +312 mA', 'Odběr    -28 mA', 'Článek 4.05 V ▮▮▮▮▯'], '≈ 6 dní bez slunce'],
     ],
   },
