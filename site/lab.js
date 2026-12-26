@@ -228,7 +228,7 @@ export function mountLab(root, lang) {
 
   // ----- chirp visualiser -----
   const SLOW = 40;
-  let raf = 0;
+  let raf = 0, play, head, onScreen = true;
   function drawChirp(text, bw, sf, a) {
     const svg = $('#l-chirp');
     const W = 1000, top = 34, bot = 214, L = 20, R = 990;
@@ -270,20 +270,25 @@ export function mountLab(root, lang) {
       <path id="ch-head" d="M0 ${top - 4}V${bot + 4}" class="ch-head"/>${marks}`;
     $('#l-chirpnote').textContent = f(S.chirpNote, { sf, x: SLOW });
     chirpState = { L, R, dur: shownS * SLOW * 1000, t0: performance.now() };
-    const play = $('#ch-play'), head = $('#ch-head');
+    play = $('#ch-play'); head = $('#ch-head');
+    if (reduce) { play.setAttribute('width', W); head.style.display = 'none'; } else animate();
+  }
+  function animate() {
     cancelAnimationFrame(raf);
-    if (reduce) { play.setAttribute('width', W); head.style.display = 'none'; return; }
-    const tick = (now) => {
-      const { L, R, dur, t0 } = chirpState;
-      const p = ((now - t0) % (dur + 600)) / dur;
-      const xx = L + Math.min(1, p) * (R - L);
-      play.setAttribute('width', xx);
-      head.setAttribute('transform', `translate(${xx} 0)`);
-      head.style.opacity = p > 1 ? 0 : 1;
-      raf = requestAnimationFrame(tick);
-    };
+    if (onScreen) raf = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    const { L, R, dur, t0 } = chirpState;
+    const p = Math.max(0, (now - t0) % (dur + 600)) / dur;
+    const xx = L + Math.min(1, p) * (R - L);
+    play.setAttribute('width', xx);
+    head.setAttribute('transform', `translate(${xx} 0)`);
+    head.style.opacity = p > 1 ? 0 : 1;
     raf = requestAnimationFrame(tick);
   }
+  // Nobody sees the sweep while the picture is scrolled away.
+  const watch = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (!reduce) animate(); });
+  watch.observe($('#l-chirp'));
 
   // ----- solar -----
   let seed = 7;
@@ -374,5 +379,5 @@ export function mountLab(root, lang) {
   ['#s-panel', '#s-cells', '#s-ma', '#s-load', '#s-month'].forEach((s) => $(s).addEventListener('input', updateSolar));
   updatePacket();
   updateSolar();
-  return () => cancelAnimationFrame(raf);
+  return () => { cancelAnimationFrame(raf); watch.disconnect(); };
 }

@@ -288,6 +288,9 @@ export function mountDemo(root, S) {
 
   // ---------- engine ----------
   let events = [], visuals = [], last = null, speed = 1, mode = 'story', raf = 0;
+  const clockEl = K('clock'), timeEl = K('s4');
+  // Sixty times a second: touch the page only when the text is another one.
+  const write = (el, text) => { if (el.textContent !== text) el.textContent = text; };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const at = (t, fn) => { events.push({ t, fn }); events.sort((a, b) => a.t - b.t); };
   function clearSim() { events = []; visuals.forEach((v) => v.el.remove()); visuals = []; }
@@ -304,8 +307,8 @@ export function mountDemo(root, S) {
       else { v.el.setAttribute('cx', (v.x1 + (v.x2 - v.x1) * p).toFixed(1)); v.el.setAttribute('cy', (v.y1 + (v.y2 - v.y1) * p).toFixed(1)); v.el.setAttribute('opacity', 1); }
       return true;
     });
-    K('clock').textContent = fmtClock(clockBase, Math.max(0, simT - clockT0)).slice(0, mode === 'mesh' ? 10 : 5);
-    if (mode === 'mesh' && meshT0 != null && !meshDone) K('s4').textContent = ((simT - meshT0) / 1000).toFixed(1) + ' s';
+    write(clockEl, fmtClock(clockBase, Math.max(0, simT - clockT0)).slice(0, mode === 'mesh' ? 10 : 5));
+    if (mode === 'mesh' && meshT0 != null && !meshDone) write(timeEl, ((simT - meshT0) / 1000).toFixed(1) + ' s');
     raf = requestAnimationFrame(frame);
   }
   function ring(x, y, R, t0, dur) { visuals.push({ kind: 'ring', el: mk('circle', { cx: x, cy: y, r: 0, class: 'ring', opacity: 0 }, G('rings')), R, t0, dur }); }
@@ -506,6 +509,8 @@ export function mountDemo(root, S) {
   others.forEach((n) => setState(n, 'idle')); setState(HQ, 'idle');
   renderOutgoing();
   story();
-  raf = requestAnimationFrame(frame);
-  return () => cancelAnimationFrame(raf);
+  // The simulation waits while it is scrolled away, as it already does in a hidden tab.
+  const watch = new IntersectionObserver(([e]) => { cancelAnimationFrame(raf); if (e.isIntersecting) raf = requestAnimationFrame(frame); });
+  watch.observe(root);
+  return () => { cancelAnimationFrame(raf); watch.disconnect(); };
 }
