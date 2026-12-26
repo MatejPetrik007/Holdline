@@ -215,7 +215,7 @@ export function buildIndex(T, routes, fill, extraPages = {}) {
   return out.map((e) => ({ ...e, hay: norm(`${e.title} ${e.sub} ${e.body || ''}`), ht: norm(e.title) }));
 }
 
-export function mountPalette({ getIndex, getStrings, go }) {
+export function mountPalette({ getIndex, more, getStrings, go }) {
   const dlg = document.createElement('dialog');
   dlg.className = 'palette';
   dlg.innerHTML = `<form method="dialog"><div class="pal-in"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" autocomplete="off" spellcheck="false" role="combobox" aria-controls="pal-list" aria-expanded="true"><kbd>Esc</kbd></div><ul id="pal-list" role="listbox"></ul><p class="pal-keys"></p></form>`;
@@ -278,6 +278,7 @@ export function mountPalette({ getIndex, getStrings, go }) {
     search();
     dlg.showModal();
     input.focus();
+    more()?.then(search, () => {}); // what is still on its way joins the list
   };
   document.addEventListener('keydown', (e) => {
     if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !e.target.closest('input, textarea, select, [contenteditable]'))) {

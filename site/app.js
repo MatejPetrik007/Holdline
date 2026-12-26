@@ -1,15 +1,26 @@
-import { CONFIG } from './config.js?v=28';
-import { esc, makeFill, navHtml } from './render.js?v=28';
-import { META } from './content/meta.js?v=28';
-import { mountDemo } from './demo.js?v=28';
-import { mountLab, labStrings } from './lab.js?v=28';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=28';
-import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=28';
-import en from './content/en.js?v=28';
-import cs from './content/cs.js?v=28';
-import pl from './content/pl.js?v=28';
+import { CONFIG } from './config.js?v=29';
+import { esc, makeFill, navHtml } from './render.js?v=29';
+import { META } from './content/meta.js?v=29';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=29';
+import { ROUTES, LANG_CODES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=29';
 
-const LANGS = { en, cs, pl };
+// Loaded when they are needed: the texts of a language, the blackout demo and the lab under Solar.
+const PARTS = {
+  en: () => import('./content/en.js?v=29'),
+  cs: () => import('./content/cs.js?v=29'),
+  pl: () => import('./content/pl.js?v=29'),
+  demo: () => import('./demo.js?v=29'),
+  lab: () => import('./lab.js?v=29'),
+};
+const PART_OF = { demo: 'demo', solar: 'lab' }; // page -> part
+const parts = {}; // the ones that are here
+const load = async (name) => { parts[name] ||= await PARTS[name](); };
+// Null when nothing is missing, so that a page whose parts are here opens at once.
+function missing(page, l) {
+  const names = [l, PART_OF[page]].filter((name) => name && !parts[name]);
+  return names.length ? Promise.all(names.map(load)) : null;
+}
+
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const fill = (html) => makeFill(T, lang)(html);
@@ -22,8 +33,8 @@ const store = {
 // Language: the address decides, then the visitor's earlier choice, then the browser.
 const fromEu = new URLSearchParams(location.search).get('from') === 'eu';
 let lang = parseLocation(location).lang || store.get('lang');
-if (!LANGS[lang]) lang = detectLang(navigator.languages?.length ? navigator.languages : [navigator.language], fromEu);
-let T = LANGS[lang];
+if (!LANG_CODES.includes(lang)) lang = detectLang(navigator.languages?.length ? navigator.languages : [navigator.language], fromEu);
+let T; // the texts of `lang`
 
 // ---------- theme ----------
 function applyTheme(t) {
@@ -49,19 +60,53 @@ $$('#langs button').forEach((b) =>
   }),
 );
 
-$('#menu').addEventListener('click', () => document.body.classList.toggle('nav-open'));
+function showMenu(open) {
+  document.body.classList.toggle('nav-open', open);
+  $('#menu').setAttribute('aria-expanded', open);
+}
+$('#menu').addEventListener('click', () => showMenu(!document.body.classList.contains('nav-open')));
 
 // ---------- routing ----------
 let shown = null; // "lang/page" currently painted
-function setLang(l) { lang = l; T = LANGS[l]; }
+function setLang(l) { lang = l; T = parts[l].default; }
 
-function go(page, anchor, l = lang) {
+// Where the reader was on each page of this visit, for Back and Forward. The number of an entry is in history.state.
+const places = new Map();
+let entry = 0;
+// A new entry gets the next number: also one that the browser has made, for a plain "#anchor" link.
+function readEntry() {
+  if (history.state?.entry === undefined) history.replaceState({ entry: Math.max(entry, ...places.keys()) + 1 }, '');
+  entry = history.state.entry;
+}
+readEntry();
+window.addEventListener('scroll', () => places.set(entry, scrollY), { passive: true });
+
+let wanted = 0; // grows with every click: what an earlier one has waited for is not opened any more
+async function ready(page, l, url) {
+  const me = ++wanted;
+  const wait = missing(page, l);
+  if (!wait) return true;
+  try {
+    await wait;
+  } catch {
+    // Without a connection the page that is open is worth more than an error message.
+    if (me === wanted && navigator.onLine) location.href = url;
+    return false;
+  }
+  return me === wanted;
+}
+
+async function go(page, anchor, l = lang) {
   const url = href(page, l, anchor);
-  if (url !== location.pathname + location.hash) history.pushState(null, '', url);
+  if (!await ready(page, l, url)) return;
+  if (url !== location.pathname + location.hash) {
+    history.pushState(null, '', url);
+    readEntry();
+  }
   const langChanged = l !== lang;
   setLang(l);
   if (shown === `${lang}/${page}` && anchor) showAnchor(anchor);
-  else render(!langChanged);
+  else render(langChanged ? null : { top: 0 });
 }
 
 // Old "#/demo" links, "/", and addresses with a slug from another language all end up on the proper address.
@@ -69,21 +114,32 @@ function normalize() {
   const { lang: l, page, anchor } = parseLocation(location);
   if (l) setLang(l);
   const url = href(page, lang, anchor);
-  if (url !== location.pathname + location.hash || fromEu) history.replaceState(null, '', url);
+  if (url !== location.pathname + location.hash || fromEu) history.replaceState(history.state, '', url);
   return page;
 }
-window.addEventListener('popstate', () => { const page = normalize(); if (shown !== `${lang}/${page}`) render(true); });
+window.addEventListener('popstate', async () => {
+  readEntry();
+  const top = places.get(entry);
+  const to = parseLocation(location);
+  if (!await ready(to.page, to.lang || lang, location.href)) return;
+  const page = normalize();
+  if (shown !== `${lang}/${page}`) render({ top: top ?? 0, kept: top !== undefined });
+});
 
+// The address inside this site that a link leads to, or null.
+function target(a) {
+  const raw = a.getAttribute('href');
+  const old = parseOldHash(raw);
+  if (old) return { lang, ...old };
+  return /^\/(en|cs|pl)(\/|$)/.test(raw) ? parseLocation(new URL(raw, location.origin)) : null;
+}
 document.addEventListener('click', (e) => {
   const a = e.target.closest?.('a[href]');
   if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download')) return;
-  const raw = a.getAttribute('href');
-  const old = parseOldHash(raw);
-  if (!old && !/^\/(en|cs|pl)(\/|$)/.test(raw)) return;
+  const to = target(a);
+  if (!to) return;
   e.preventDefault();
-  if (old) return go(old.page, old.anchor);
-  const t = parseLocation(new URL(raw, location.origin));
-  go(t.page, t.anchor, t.lang);
+  go(to.page, to.anchor, to.lang);
 });
 
 // ---------- pin diagram ----------
@@ -115,11 +171,12 @@ function wireBoard() {
 
 // ---------- render ----------
 let unmounts = [];
-const labPage = () => { const L = labStrings(lang); return `<h2 id="lab">${L.title}</h2><h2 id="packet">${L.pkt}</h2><h2 id="chirps">${L.chirp}</h2><h2 id="solar-lab">${L.sol}</h2>`; };
+const labPage = () => { const L = parts.lab.labStrings(lang); return `<h2 id="lab">${L.title}</h2><h2 id="packet">${L.pkt}</h2><h2 id="chirps">${L.chirp}</h2><h2 id="solar-lab">${L.sol}</h2>`; };
 const indexCache = {};
-const getIndex = () => (indexCache[lang] ||= buildIndex(T, ROUTES, fill, { solar: fill(T.pages.solar) + labPage() }));
+const getIndex = () => (indexCache[parts.lab ? lang : `${lang} without lab`] ||= buildIndex(T, ROUTES, fill, { solar: fill(T.pages.solar) + (parts.lab ? labPage() : '') }));
 const openPalette = mountPalette({
   getIndex,
+  more: () => (parts.lab ? null : load('lab')), // it has headings of its own
   getStrings: () => EXTRA[lang] || EXTRA.en,
   go: (page, id) => go(page, id),
 });
@@ -134,9 +191,10 @@ function showAnchor(id) {
   target.classList.remove('flash-target'); void target.offsetWidth; target.classList.add('flash-target');
   return true;
 }
-function render(fromHash) {
-  const swap = () => paint(fromHash);
-  if (fromHash && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(swap);
+// `to`: where another page opens; null when the same page changes its language or starts again.
+function render(to = null) {
+  const swap = () => paint(to);
+  if (to && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(swap);
   else swap();
 }
 function setHead(page) {
@@ -151,7 +209,7 @@ function setHead(page) {
   // These describe the page that was loaded, not the one just opened.
   $$('link[hreflang], script[type="application/ld+json"], meta[name=robots]').forEach((el) => el.remove());
 }
-function paint(fromHash) {
+function paint(to) {
   const { page, anchor } = parseLocation(location);
   shown = `${lang}/${page}`;
   unmounts.forEach((u) => u()); unmounts = [];
@@ -170,15 +228,18 @@ function paint(fromHash) {
     main.innerHTML = fill(T.pages[page]);
   }
   delete main.dataset.prerendered;
-  if (page === 'solar') { main.insertAdjacentHTML('beforeend', '<section class="lab-root"></section>'); unmounts.push(mountLab($('.lab-root', main), lang)); }
+  if (page === 'solar') { main.insertAdjacentHTML('beforeend', '<section class="lab-root"></section>'); unmounts.push(parts.lab.mountLab($('.lab-root', main), lang)); }
   anchorize(main, href(page, lang));
-  document.body.classList.remove('nav-open');
+  showMenu(false);
   wireCopy();
   wireBoard();
-  if (page === 'demo') unmounts.push(mountDemo($('#sim'), T.ui.demo));
+  if (page === 'demo') unmounts.push(parts.demo.mountDemo($('#sim'), T.ui.demo));
   if (page === 'home') unmounts.push(mountEink(lang), mountMesh());
   ({ firmware: initFirmware, faq: initFaq }[page] || (() => {}))();
-  if (!(anchor && showAnchor(anchor)) && fromHash) window.scrollTo(0, 0);
+  // The link that was used is gone. Without this, the keyboard and a screen reader would start from the top of the site.
+  if (to) main.focus({ preventScroll: true });
+  if (to?.kept) window.scrollTo(0, to.top);
+  else if (!(anchor && showAnchor(anchor)) && to) window.scrollTo(0, to.top);
   reveal(main);
 }
 
@@ -204,20 +265,23 @@ const sha256 = async (bytes) => hexOf(await crypto.subtle.digest('SHA-256', byte
 function initFirmware() { initVerify(); initReleases(); }
 
 function initVerify() {
-  const files = {};
+  let files = {};
   const out = $('#v-result');
   const status = $('#v-status');
   const slots = $$('.drop');
   const update = () => {
     const n = Object.keys(files).length;
     status.textContent = T.ui.verify.waiting.replace('{n}', n);
-    if (n === 3) runVerify(files, out);
+    // An old verdict must not stand beside new files, also when it comes late.
+    out.textContent = '';
+    if (n === 3) { const these = files; runVerify(these, (html) => { if (these === files) out.innerHTML = html; }); }
   };
   slots.forEach((slot) => {
     const input = $('input', slot);
     const take = async (f) => {
       if (!f) return;
-      files[slot.dataset.kind] = new Uint8Array(await f.arrayBuffer());
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      files = { ...files, [slot.dataset.kind]: bytes };
       slot.classList.add('has');
       $('.fname', slot).textContent = `${f.name} · ${f.size.toLocaleString()} B`;
       update();
@@ -229,19 +293,27 @@ function initVerify() {
   });
   $('#v-reset').addEventListener('click', () => render());
   $('#v-demo').addEventListener('click', async () => {
-    const base = '/releases/demo-0.0.1/';
-    for (const [kind, name] of [['bin', 'firmware.bin'], ['manifest', 'manifest.json'], ['sig', 'manifest.sig']]) {
-      const r = await fetch(base + name);
-      files[kind] = new Uint8Array(await r.arrayBuffer());
-      const slot = $(`.drop[data-kind="${kind}"]`);
-      slot.classList.add('has');
-      $('.fname', slot).textContent = `${name} (demo)`;
+    const names = { bin: 'firmware.bin', manifest: 'manifest.json', sig: 'manifest.sig' };
+    try {
+      const got = await Promise.all(Object.entries(names).map(async ([kind, name]) => {
+        const r = await fetch('/releases/demo-0.0.1/' + name);
+        if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
+        return [kind, new Uint8Array(await r.arrayBuffer())];
+      }));
+      files = Object.fromEntries(got);
+    } catch (e) {
+      status.textContent = `${T.ui.verify.error}: ${e.message}`;
+      return;
     }
+    slots.forEach((slot) => {
+      slot.classList.add('has');
+      $('.fname', slot).textContent = `${names[slot.dataset.kind]} (demo)`;
+    });
     update();
   });
 }
 
-async function runVerify(files, out) {
+async function runVerify(files, show) {
   const V = T.ui.verify;
   const rows = [];
   let pass = true;
@@ -275,10 +347,10 @@ async function runVerify(files, out) {
     rows.push({ ok: false, label: V.error, detail: String(e.message || e) });
   }
   const verdict = !pass ? 'fail' : test ? 'test' : 'pass';
-  out.innerHTML = `<div class="verdict ${verdict}">${V[verdict]}</div>
+  show(`<div class="verdict ${verdict}">${V[verdict]}</div>
   ${verdict === 'test' ? `<div class="callout warn"><p>${V.testNote}</p></div>` : ''}
   <ul class="checks">${rows.map((r) => `<li class="${r.ok === null ? 'info' : r.ok ? 'ok' : 'bad'}"><span>${r.ok === null ? 'ⓘ' : r.ok ? '✓' : '✗'}</span><div><b>${esc(r.label)}</b><code>${esc(r.detail)}</code></div></li>`).join('')}</ul>
-  <p class="small">${V.compare}</p>`;
+  <p class="small">${V.compare}</p>`);
 }
 
 // ---------- releases ----------
@@ -392,8 +464,23 @@ async function initFaq() {
   }
 }
 
+// The parts that this page does not need, once it is quiet: later clicks are then quick, and work without a connection.
+function loadRest() {
+  const { saveData, effectiveType = '' } = navigator.connection || {};
+  if (saveData || effectiveType.includes('2g')) return;
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+  idle(() => Object.keys(PARTS).forEach((name) => load(name).catch(() => {})));
+}
+
 // When start.js is already opening another address, painting here would only flash.
 if (!('leaving' in document.documentElement.dataset)) {
-  normalize();
-  render();
+  const at = parseLocation(location);
+  if (at.lang) lang = at.lang;
+  (missing(at.page, lang) || Promise.resolve()).then(() => {
+    setLang(lang);
+    normalize();
+    render();
+    if (document.readyState === 'complete') loadRest();
+    else window.addEventListener('load', loadRest, { once: true });
+  });
 }
