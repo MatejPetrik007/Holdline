@@ -1,6 +1,6 @@
-# Holdline phone app in Flutter
+# Holdline phone app, Flutter version
 
-The same app as the native ones in [`../android`](../android) and [`../ios`](../ios), from one code base for Android and iPhone. It stands beside them and does not replace them: its id is `cz.holdline.app.flutter` and its name on the phone "Holdline Flutter", so both can be installed on one phone.
+Written in Dart. The same app as the native ones in [`../android`](../android) and [`../ios`](../ios), from one code base for Android and iPhone. It stands beside them and does not replace them: its id is `cz.holdline.app.flutter` and its name on the phone "Holdline Flutter", so both can be installed on one phone.
 
 What the app does, what it is trusted with, how the transfer works and how to prepare an update that a unit accepts is described in [`../README.md`](../README.md). All of it holds here too.
 
@@ -27,7 +27,7 @@ flutter build apk --debug           # build/app/outputs/flutter-apk/app-debug.ap
 flutter run                         # on a connected phone
 ```
 
-Every push also builds the APK: GitHub → Actions → App (Flutter) → the run → Artifacts → `holdline-flutter-android-debug`.
+A ready APK is on the [Releases page](https://github.com/MatejPetrik007/Holdline/releases), together with the firmware. Every push also builds one: GitHub → Actions → App (Flutter) → the run → Artifacts → `holdline-flutter-android-debug`.
 
 **iPhone:** run `flutter build ios --config-only` once, open `ios/Runner.xcworkspace` in Xcode on a Mac, choose your team under Signing & Capabilities, and run. A release for Google Play or the App Store needs signing keys of your own; there are none here.
 

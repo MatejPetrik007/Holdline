@@ -1,15 +1,31 @@
 # Holdline phone apps
 
-Native apps for Android (Kotlin, Compose) and iPhone (Swift, SwiftUI). They connect to a household unit over Bluetooth and can:
+Apps for Android and iPhone that connect to a household unit over Bluetooth and can:
 
 - **update its firmware**: download the newest signed release for its board from holdline.cz, check it, send it, and confirm the version after the restart;
 - show the alert that is on the unit's screen;
 - hand a question for the crisis centre to the unit;
 - change the unit's language.
 
+## Two versions
+
+There are two separate versions with the same functions. They share the texts and the test data, nothing else, and both can be installed on one phone.
+
+| | Flutter version | Native version |
+|---|---|---|
+| Folder | [`flutter`](flutter/README.md) | `android` and `ios` |
+| Written in | Dart, one code for both systems | Android: Kotlin and Compose. iPhone: Swift and SwiftUI |
+| Name on the phone | Holdline Flutter | Holdline |
+| Id | `cz.holdline.app.flutter` | `cz.holdline.app` |
+| Version | `0.0.0-dev` | `0.1.0` |
+| Workflow | App (Flutter) | App |
+| On the [Releases page](https://github.com/MatejPetrik007/Holdline/releases) | yes, together with the firmware | no |
+
+The Flutter version does not use the code of the native one. The few lines of Kotlin in `flutter/android` and Swift in `flutter/ios` are the frame that every Flutter app has: they start it, keep the screen on and open the phone's settings.
+
 Texts are in Czech, Polish and English, like the unit's.
 
-**Status: not yet tried with a real unit.** The protocol part of both apps is tested against the unit's own code, compiled for a computer. Bluetooth itself (pairing, speed, the restart) needs a board. Until then use "Try it without a unit" on the first screen.
+**Status: neither version has been tried with a real unit.** The protocol part of each is tested against the unit's own code, compiled for a computer. Bluetooth itself (pairing, speed, the restart) needs a board. Until then use "Try it without a unit" on the first screen.
 
 ## What the apps are trusted with
 
@@ -21,17 +37,19 @@ The unit is the alarm, not the phone: the apps show an alert only while they are
 
 | Path | What |
 |---|---|
-| `android/core` | Protocol, checks, demo unit. Plain Kotlin, no Android |
-| `android/app` | Bluetooth, downloads, screens |
-| `ios/HoldlineCore` | The same as `android/core`, as a Swift package |
-| `ios/Holdline` | Bluetooth, downloads, screens |
-| `flutter` | The same app once more in Flutter, for both systems, beside the native ones. [Its own README](flutter/README.md) |
-| `strings/strings.json` | All texts. After a change run `node app/strings/generate.mjs` |
+| `flutter` | Flutter version. [Its own README](flutter/README.md) has its folders, build and tests |
+| `android/core` | Native Android: protocol, checks, demo unit. Plain Kotlin, no Android |
+| `android/app` | Native Android: Bluetooth, downloads, screens |
+| `ios/HoldlineCore` | Native iPhone: the same as `android/core`, as a Swift package |
+| `ios/Holdline` | Native iPhone: Bluetooth, downloads, screens |
+| `strings/strings.json` | All texts of both versions. After a change run `node app/strings/generate.mjs` |
 | `testdata/meshtastic-wire.json` | Reference messages made with the official Meshtastic definitions |
 
-`android/app/src/main/assets/pubkey.json` and `ios/Holdline/pubkey.json` are copies of `site/pubkey.json`. A test fails when they differ.
+`flutter/assets/pubkey.json`, `android/app/src/main/assets/pubkey.json` and `ios/Holdline/pubkey.json` are copies of `site/pubkey.json`. A test fails when they differ.
 
-## Build
+## Build the native version
+
+For the Flutter version see [its README](flutter/README.md).
 
 **Android:** open `app/android` in Android Studio, or:
 
@@ -44,7 +62,7 @@ Every push also builds the APK: GitHub → Actions → App → the run → Artif
 
 **iPhone:** open `app/ios/Holdline.xcodeproj` in Xcode 16 or newer on a Mac, choose your team under Signing & Capabilities, and run. A free Apple account is enough for your own iPhone (the app then works for 7 days). TestFlight and the App Store need the paid Apple Developer Program.
 
-## Tests
+## Tests of the native version
 
 ```bash
 app/build-simulator.sh                                   # the unit's code -> build/core/hl_unit_sim
