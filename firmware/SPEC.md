@@ -91,15 +91,15 @@ An ALERT carries the same text in up to three languages (section 6.2). The unit:
 
 1. reassembles all parts, verifies the signature (section 7.2) and checks expiry and the epoch,
 2. shows the text in the **unit's display language**; if that language was not sent, it shows the original with the note "original {LANG}, no translation was sent" in the display language (as in the website demo),
-3. triggers the alert notification: E-Ink full refresh, LED, External Notification vibra pattern "long", Serial output to the haptic band,
-4. keeps the alert on screen until a newer alert or a CANCEL replaces it; E-Ink keeps the image with no power,
+3. triggers the alert notification: E-Ink full refresh, LED (blinks for five minutes, for an information one minute, or until somebody presses the button), External Notification vibra pattern "long", Serial output to the haptic band,
+4. shows every alert that is valid. A new one comes first; then all of them, and the pages of a long one, take turns every minute. One that expires or is cancelled leaves the screen at once. A unit that switches off for lack of power leaves the most severe valid alert on the E-Ink screen, with the time until which it is valid and a note that nothing new will come,
 5. shows when the alert was issued: a unit without a clock cannot tell that a replayed alert is old, its reader can.
 
 The **crisis centre** chooses the translation mode, never the unit: original only, the languages its recipients use, or all languages. Units never translate: they have no internet in a blackout.
 
 ### 5.5 Asking the authority (QUESTION) and the FAQ
 
-- The user writes a question with the Braille keyboard, the buttons (predefined categories plus short text) or the paired phone.
+- The user writes a question with the Braille keyboard, the button (predefined categories) or the paired phone. No category asks for medical help: a question can wait for hours, and the answer goes to everybody.
 - Limits: at most 200 UTF-8 bytes of text; at most 1 question per unit per 10 minutes and 10 per day (proposed; configurable by the authority).
 - The unit encrypts the question to the authority (section 7.3), sends it addressed to the authority node ID, keeps it in a local queue and shows "sent" or "waiting".
 - The authority answers by publishing an **FAQ** entry to everyone: the question (anonymised and edited by the authority) and the official answer in CS / PL / EN. The unit stores the last 50 FAQ entries in flash and lets the user browse them in the display language.
@@ -114,6 +114,11 @@ The user may change, and only these: display language (`cs`, `pl`, `en`; default
 ### 5.7 Power
 
 Target: at least 6 days without sun on one 18650 cell with a 2–6 W panel (the website's Solar page has the planning model). The radio must stay in receive mode to relay; save power on screen refreshes, the CPU and BLE instead.
+
+- A locked household unit or router sleeps. Every packet wakes it for ten seconds.
+- Bluetooth works while the unit is awake: for two minutes after a press of the button, and for as long as a phone keeps talking to it.
+- A unit with a Braille keyboard or a haptic band does not sleep, because neither of them can wake it.
+- With an empty battery the unit switches off. Once an hour it looks whether the panel has charged the battery, and starts only then. The button starts it at any time.
 
 ### 5.8 Accessibility add-ons (state-supplied adapted units)
 
