@@ -12,6 +12,7 @@ The Holdline overlay for upstream `meshtastic/firmware`.
 | `module/Holdline/` | Copied to `src/modules/optional/Holdline/`; upstream's optional-module mechanism registers it |
 | `patches/0001-holdline-hooks.patch` | The hooks into the router and the modules, all inside `#ifdef HOLDLINE` |
 | `patches/0002-holdline-hostile-radio-and-client.patch` | The hooks against hostile packets and connected clients, likewise |
+| `patches/0003-holdline-sleep-and-screen.patch` | Sleep in a build without Wi-Fi, no upstream tutorials or logos over an alert, likewise |
 | `patch-applets.py` | Replaces each E-Ink board's applet list with the three Holdline screens |
 | `platformio/holdline.ini` | Build environments `holdline-<board>` |
 | `gen-pinned-keys.mjs`, `keys/` | The public keys compiled into the firmware |
@@ -28,7 +29,14 @@ The Holdline overlay for upstream `meshtastic/firmware`.
 | `MeshModule::callModules` | `holdlineDeliverAllowed` | Foreign traffic reaches neither the modules nor the phone; no command that comes by radio erases or re-keys a unit |
 | `PhoneAPI` | `holdlineClientRestricted` | A locked unit gives a connected client neither its keys nor its files |
 
+| `PowerFSM_setup`, `setCPUFast` | (none) | A unit without Wi-Fi sleeps too, wakes for a packet as briefly as a router, and runs at 80 MHz |
+| `InkHUD::Persistence::loadSettings` | (none) | The list of screens is fixed, and no tutorial covers an alert |
+| `LogoApplet::onShutdown`, `onReboot` | (none) | The picture that stays without power is the unit's own |
+| `NimbleBluetooth` | `holdlineFastLink` | A fast connection while a phone sends an update |
+
 One more change lets `bin/platformio-custom.py` take the build time from `SOURCE_DATE_EPOCH`.
+
+Two functions replace weak symbols that need no patch: `earlyInitVariant` of Meshtastic (`HoldlinePower.cpp`: look at the battery before a full start) and `verifyRollbackLater` of the Arduino core (`HoldlineUpdate.cpp`: a new firmware is on trial for a minute).
 
 ## A private build on top of this one
 

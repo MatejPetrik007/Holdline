@@ -3,21 +3,50 @@
 #include "HoldlineModule.h"
 
 #ifndef MESHTASTIC_INCLUDE_INKHUD
-void holdlineUiChanged(uint8_t) {}
+void holdlineUiAlert(uint32_t) {}
+void holdlineUiChanged() {}
+bool holdlineUiTick(uint32_t) { return false; }
 #else
 
 using namespace NicheGraphics;
 
 namespace
 {
+constexpr uint32_t kTurnS = 60;    // how long one page of one alert stays on the screen
+constexpr uint32_t kReturnS = 120; // this long after the last press on another screen, the alerts come back
+constexpr uint8_t kLanguage = hl::kQuestionCategories + 1, kBack = kLanguage + 1; // the items after the questions
+
 InkHUD::HoldlineAlertApplet *alertApplet = nullptr;
 InkHUD::HoldlineFaqApplet *faqApplet = nullptr;
 InkHUD::HoldlineAskApplet *askApplet = nullptr;
 uint8_t messageBuf[hl::kMaxSealedMessage];
+uint32_t lastTurn = 0; // uptime of the last turn, or of the last press on another screen
 
 std::string s(hl::Str v) { return std::string(v.data, v.size); }
 const char *lang() { return holdlineModule->unit().language(); }
 std::string ui(hl::Ui id) { return hl::uiText(id, lang()); }
+std::string timeNote(hl::Ui what, uint32_t t)
+{
+    char b[48];
+    hl::timeNote(what, lang(), t, b, sizeof(b));
+    return b;
+}
+void touched() { lastTurn = holdline::platform().uptimeSeconds(); }
+void pressed() // somebody is there: the light has done its job
+{
+    touched();
+    holdline::light(0);
+}
+
+// The valid alerts as one number: another one when an alert arrives, expires or is cancelled.
+uint32_t validAlerts()
+{
+    uint32_t sum = 0;
+    hl::AlertInfo a;
+    for (size_t i = 0; holdlineModule->unit().alertInfo(i, a); i++)
+        sum = (sum ^ a.msg_id ^ (uint32_t)a.key_id << 16) * 16777619u + 1;
+    return sum;
+}
 } // namespace
 
 void holdlineAddApplets(InkHUD::InkHUD *inkhud)
@@ -30,76 +59,224 @@ void holdlineAddApplets(InkHUD::InkHUD *inkhud)
     inkhud->addApplet("Holdline Ask", askApplet, true, false);
 }
 
-void holdlineUiChanged(uint8_t kind)
+void holdlineUiAlert(uint32_t msg_id)
 {
     if (alertApplet)
-        alertApplet->refresh(kind == 1);
-    if (faqApplet)
-        faqApplet->refresh();
-    if (askApplet)
-        askApplet->refresh();
+        alertApplet->showNew(msg_id);
 }
 
-// ------------------------------------------------------------------ alert
-void InkHUD::HoldlineAlertApplet::onRender(bool)
+void holdlineUiChanged()
 {
-    hl::Unit &unit = holdlineModule->unit();
-    const int16_t top = getHeaderHeight() + 2;
-    if (!unit.provisioned()) {
-        drawHeader("Holdline");
-        setFont(fontMedium);
-        printWrapped(0, top, width(), parse(ui(hl::Ui::NotProvisioned)));
+    if (!alertApplet)
         return;
-    }
-    hl::AlertInfo info;
-    hl::Alert alert;
-    if (!unit.currentAlert(info, alert, messageBuf, sizeof(messageBuf))) {
-        drawHeader("Holdline");
-        setFont(fontMedium);
-        printWrapped(0, top, width(), parse(ui(hl::Ui::NoMessages)));
-        return;
-    }
-    std::string title = ui(info.severity >= hl::kWarning ? hl::Ui::AlertTitle : hl::Ui::InfoTitle);
-    if (info.expired)
-        title += " · " + ui(hl::Ui::Expired);
+    alertApplet->changed();
+    faqApplet->changed();
+    askApplet->changed();
+}
 
-    hl::Chosen chosen = hl::chooseText(alert, lang());
-    std::string text = parse(s(chosen.text));
-    char issued[48], note[96] = {0};
-    hl::issuedNote(lang(), info.issued_at, issued, sizeof(issued)); // an old alert must look old
-    if (chosen.is_fallback) // "original PL · no translation was sent"
-        hl::originalNote(lang(), chosen.lang, note, sizeof(note));
-    // The time goes to the bottom line. When a long text needs that line, it goes to the header instead.
-    std::string foot = note[0] ? std::string(issued) + " · " + note : issued;
-    setFont(fontSmall);
-    int16_t footHeight = (int16_t)getWrappedTextHeight(0, width(), parse(foot)) + 2;
-    if (top + (int32_t)getWrappedTextHeight(0, width(), text) > height() - footHeight) {
-        std::string when = strchr(issued, ' ') ? strchr(issued, ' ') + 1 : issued; // without the word "Issued"
-        if (getTextWidth(parse(title + " · " + when)) > width())
-            when = when.substr(0, when.find(' ')); // the date is what tells an old alert
-        title += " · " + when;
-        foot = note;
-        footHeight = note[0] ? (int16_t)getWrappedTextHeight(0, width(), parse(foot)) + 2 : 0;
+bool holdlineUiTick(uint32_t uptime) { return alertApplet && alertApplet->tick(uptime); }
+
+// ------------------------------------------------------------------ text in pages
+// How much of `text` from `from` on fits into `height`, in whole words.
+size_t InkHUD::HoldlineApplet::fitting(const std::string &text, size_t from, int16_t height)
+{
+    auto fits = [&](size_t n) { return (int32_t)getWrappedTextHeight(0, width(), text.substr(from, n)) <= height; };
+    const size_t rest = text.size() - from;
+    if (fits(rest))
+        return rest;
+    std::vector<size_t> ends; // lengths up to the end of each word
+    for (size_t i = from; i < text.size(); i++)
+        if (text[i] == ' ' || text[i] == '\n')
+            ends.push_back(i + 1 - from);
+    size_t fit = 0, over = ends.size() + 1; // that many words fit, that many do not
+    while (over - fit > 1) {
+        const size_t mid = (fit + over) / 2;
+        (fits(ends[mid - 1]) ? fit : over) = mid;
     }
-    drawHeader(parse(title));
-    // The largest font that fits; the user can force the small one (accessibility: more text at once).
-    setFont(fontMedium);
-    if (holdlineModule->textSizeSmall || top + (int32_t)getWrappedTextHeight(0, width(), text) > height() - footHeight)
-        setFont(fontSmall);
-    printWrapped(0, top, width(), text);
-    if (!foot.empty()) {
-        setFont(fontSmall);
-        printWrapped(0, height() - footHeight, width(), parse(foot));
+    for (size_t k = fit; k > fit * 2 / 3; k--) // rather a page that ends with a sentence, unless much of it stays empty
+        if (ends[k - 1] > 1 && strchr(".!?", text[from + ends[k - 1] - 2]))
+            return ends[k - 1];
+    return fit ? ends[fit - 1] : ends.empty() ? rest : ends[0]; // a word larger than the screen: go on all the same
+}
+
+uint8_t InkHUD::HoldlineApplet::printPage(const std::string &text, int16_t first, int16_t top, int16_t bottom, uint8_t &page)
+{
+    std::vector<std::pair<size_t, size_t>> parts; // from, length
+    size_t from = 0;
+    do {
+        const size_t n = from < text.size() ? fitting(text, from, bottom - (parts.empty() ? first : top)) : 0;
+        parts.push_back({from, n});
+        from += n;
+    } while (from < text.size() && parts.size() < 99);
+    if (page >= parts.size())
+        page = 0;
+    printWrapped(0, page ? top : first, width(), text.substr(parts[page].first, parts[page].second));
+    return (uint8_t)parts.size();
+}
+
+std::string InkHUD::HoldlineApplet::pageMark(uint8_t page, uint8_t pages)
+{
+    return pages > 1 ? " · " + ui(hl::Ui::Page) + " " + std::to_string(page + 1) + "/" + std::to_string(pages) : "";
+}
+
+// ------------------------------------------------------------------ alerts
+void InkHUD::HoldlineAlertApplet::showNew(uint32_t msg_id)
+{
+    msgId = msg_id;
+    page = 0;
+    changed();
+    touched();
+    requestAutoshow();
+    // forceUpdate(), because the type asked for with requestUpdate() is lost when the screen comes to the front.
+    inkhud->forceUpdate(Drivers::EInk::UpdateTypes::FULL, true); // SPEC 5.4: a full refresh for an alert
+}
+
+// Stay with the alert on the screen while it is valid; otherwise start from the newest.
+void InkHUD::HoldlineAlertApplet::changed()
+{
+    known = validAlerts();
+    hl::AlertInfo a;
+    for (index = 0; holdlineModule->unit().alertInfo(index, a) && a.msg_id != msgId;)
+        index++;
+    if (!holdlineModule->unit().alertInfo(index, a))
+        index = page = 0;
+    requestUpdate();
+}
+
+void InkHUD::HoldlineAlertApplet::turn()
+{
+    if (++page < pages)
+        return;
+    page = 0;
+    const size_t n = holdlineModule->unit().validAlerts();
+    index = n ? (index + 1) % n : 0;
+}
+
+bool InkHUD::HoldlineAlertApplet::tick(uint32_t uptime)
+{
+    if (validAlerts() != known) { // one has just expired
+        changed();
+        lastTurn = uptime;
+        return isForeground();
     }
+    if (!known || uptime - lastTurn < (isForeground() ? kTurnS : kReturnS))
+        return false;
+    lastTurn = uptime;
+    if (!isForeground())
+        requestAutoshow();
+    else if (pages > 1 || holdlineModule->unit().validAlerts() > 1)
+        turn();
+    else
+        return false; // the only page of the only alert is already there
+    requestUpdate();
+    return true;
 }
 
 void InkHUD::HoldlineAlertApplet::onButtonLongPress()
 {
-    holdlineModule->textSizeSmall = !holdlineModule->textSizeSmall;
+    pressed();
+    if (pages > 1 || holdlineModule->unit().validAlerts() > 1)
+        turn();
+    else
+        holdlineModule->textSizeSmall = !holdlineModule->textSizeSmall;
     requestUpdate();
 }
 
+// E-Ink keeps this picture without power, maybe for days: the most severe alert that is valid, until when it is
+// valid, and that nothing new will come (SPEC 5.4).
+void InkHUD::HoldlineAlertApplet::onShutdown()
+{
+    off = true;
+    index = page = 0;
+    hl::AlertInfo a;
+    uint8_t worst = 0;
+    for (size_t i = 0; holdlineModule->unit().alertInfo(i, a); i++)
+        if (a.severity > worst) {
+            worst = a.severity;
+            index = i;
+        }
+    requestAutoshow();
+}
+
+void InkHUD::HoldlineAlertApplet::onRender(bool)
+{
+    hl::Unit &unit = holdlineModule->unit();
+    const int16_t top = getHeaderHeight() + 2;
+    // Height of a note at the bottom, in the small font.
+    auto noteHeight = [this](const std::string &note) {
+        setFont(fontSmall);
+        return note.empty() ? 0 : (int16_t)getWrappedTextHeight(0, width(), parse(note)) + 2;
+    };
+    std::string foot = off ? ui(holdline::batteryEmpty() ? hl::Ui::BatteryEmpty : hl::Ui::SwitchedOff) : "";
+
+    hl::AlertInfo info;
+    hl::Alert alert;
+    const size_t count = unit.provisioned() ? unit.validAlerts() : 0;
+    if (index >= count)
+        index = page = 0;
+    const bool any = count && (unit.alertAt(index, info, alert, messageBuf, sizeof(messageBuf)) ||
+                               unit.alertAt(index = 0, info, alert, messageBuf, sizeof(messageBuf)));
+    pages = 1;
+    msgId = any ? info.msg_id : 0;
+    if (!any) {
+        const int16_t bottom = height() - noteHeight(foot);
+        drawHeader("Holdline");
+        setFont(fontMedium);
+        printWrapped(0, top, width(), parse(ui(unit.provisioned() ? hl::Ui::NoMessages : hl::Ui::NotProvisioned)));
+        setFont(fontSmall);
+        printWrapped(0, bottom, width(), parse(foot));
+        return;
+    }
+
+    std::string title = ui(info.severity >= hl::kWarning ? hl::Ui::AlertTitle : hl::Ui::InfoTitle);
+    if (count > 1 && !off) // without power nobody can turn to the others
+        title += " " + std::to_string(index + 1) + "/" + std::to_string(count);
+
+    hl::Chosen chosen = hl::chooseText(alert, lang());
+    const std::string text = parse(s(chosen.text));
+    std::string note, when;
+    if (off)
+        foot = timeNote(hl::Ui::ValidUntil, info.expires_at) + " · " + foot;
+    else {
+        if (chosen.is_fallback) { // "original PL · no translation was sent"
+            char b[96];
+            hl::originalNote(lang(), chosen.lang, b, sizeof(b));
+            note = b;
+        }
+        foot = timeNote(hl::Ui::Issued, info.issued_at) + (note.empty() ? "" : " · " + note); // an old alert must look old
+    }
+
+    // The larger font if the text fits. The user can force the small one (accessibility: more text at once).
+    int16_t bottom = height() - noteHeight(foot);
+    auto fits = [&](AppletFont font) {
+        setFont(font);
+        return top + (int32_t)getWrappedTextHeight(0, width(), text) <= bottom;
+    };
+    if (holdlineModule->textSizeSmall || !fits(fontMedium)) {
+        if (!fits(fontSmall) && !off) { // the text needs the bottom line: the time goes to the header, without the word "Issued"
+            when = timeNote(hl::Ui::Issued, info.issued_at);
+            when = when.substr(when.find(' ') + 1);
+            foot = note;
+            bottom = height() - noteHeight(foot);
+        }
+        setFont(fontSmall);
+    } else
+        setFont(fontMedium);
+    pages = printPage(text, top, top, bottom, page);
+    title += pageMark(page, pages);
+
+    setFont(fontSmall);
+    if (!when.empty() && getTextWidth(parse(title + " · " + when)) > width())
+        when = when.substr(0, when.find(' ')); // the date is what tells an old alert
+    if (!when.empty())
+        title += " · " + when;
+    drawHeader(parse(title));
+    printWrapped(0, bottom, width(), parse(foot));
+}
+
 // ------------------------------------------------------------------ FAQ
+void InkHUD::HoldlineFaqApplet::onForeground() { pressed(); }
+
 void InkHUD::HoldlineFaqApplet::onRender(bool)
 {
     hl::Unit &unit = holdlineModule->unit();
@@ -107,30 +284,40 @@ void InkHUD::HoldlineFaqApplet::onRender(bool)
     const int16_t top = getHeaderHeight() + 2;
     hl::Faq faq;
     if (index >= count)
-        index = 0;
+        index = page = 0;
+    pages = 1;
+    setFont(fontSmall);
     if (count == 0 || !unit.faqAt(index, faq, messageBuf, sizeof(messageBuf))) {
         drawHeader(parse(ui(hl::Ui::FaqTitle)));
-        setFont(fontSmall);
         printWrapped(0, top, width(), parse(ui(hl::Ui::FaqEmpty)));
         return;
     }
-    drawHeader(parse(ui(hl::Ui::FaqTitle)) + " " + std::to_string(index + 1) + "/" + std::to_string(count));
     hl::ChosenFaq chosen = hl::chooseFaq(faq, lang());
-    setFont(fontSmall);
-    std::string q = parse(s(chosen.question));
-    printWrapped(0, top, width(), q);
-    int16_t y = top + (int16_t)getWrappedTextHeight(0, width(), q) + 3;
-    drawLine(0, y - 2, width() / 3, y - 2, BLACK);
-    printWrapped(0, y, width(), parse(s(chosen.answer)));
+    const std::string q = parse(s(chosen.question));
+    const int16_t first = top + (int16_t)getWrappedTextHeight(0, width(), q) + 3; // the answer starts below the question
+    pages = printPage(parse(s(chosen.answer)), first, top, height(), page);
+    if (page == 0) {
+        printWrapped(0, top, width(), q);
+        drawLine(0, first - 2, width() / 3, first - 2, BLACK);
+    }
+    drawHeader(parse(ui(hl::Ui::FaqTitle) + " " + std::to_string(index + 1) + "/" + std::to_string(count) + pageMark(page, pages)));
 }
 
 void InkHUD::HoldlineFaqApplet::onButtonLongPress()
 {
-    index++;
+    pressed();
+    if (++page >= pages) {
+        page = 0;
+        index++;
+    }
     requestUpdate();
 }
 
 // ------------------------------------------------------------------ ask / status / language
+void InkHUD::HoldlineAskApplet::onForeground() { pressed(); }
+
+uint8_t InkHUD::HoldlineAskApplet::firstItem() { return holdlineModule->unit().isRouter() ? kLanguage : hl::kFirstQuestionCategory; } // a router asks nothing
+
 void InkHUD::HoldlineAskApplet::setSelecting(bool on)
 {
     selecting = on;
@@ -160,34 +347,40 @@ void InkHUD::HoldlineAskApplet::onRender(bool)
         }
         if (!lastResult.empty())
             printAt(0, height() - 2 * line, parse(lastResult));
-        printAt(0, height() - line, parse(ui(hl::Ui::Language)));
+        printAt(0, height() - line, parse(ui(unit.isRouter() ? hl::Ui::Language : hl::Ui::AskOpen)));
         return;
     }
-    const uint8_t first = unit.isRouter() ? hl::kQuestionCategories : 0; // a router asks nothing
-    for (uint8_t i = first; i < hl::kQuestionCategories + 2 && y + line <= height(); i++) {
-        std::string label = i < hl::kQuestionCategories ? hl::categoryLabel(i + 1, lang()) : i == hl::kQuestionCategories ? ui(hl::Ui::Language) : ui(hl::Ui::Back);
+    for (uint8_t i = firstItem(); i <= kBack && y + line <= height(); i++) {
+        std::string label = i == kLanguage ? ui(hl::Ui::Language) : i == kBack ? ui(hl::Ui::Back) : hl::categoryLabel(i, lang());
         printAt(0, y, parse((i == item ? "> " : "  ") + label));
         y += line;
     }
+    if (y + line <= height())
+        printAt(0, height() - line, parse(ui(hl::Ui::AskHint)));
 }
 
 void InkHUD::HoldlineAskApplet::onButtonShortPress()
 {
-    item = (uint8_t)((item + 1) % (hl::kQuestionCategories + 2));
-    if (holdlineModule->unit().isRouter() && item < hl::kQuestionCategories)
-        item = hl::kQuestionCategories;
+    pressed();
+    if (++item > kBack)
+        item = firstItem();
     requestUpdate();
 }
 
 void InkHUD::HoldlineAskApplet::onButtonLongPress()
 {
+    pressed();
     if (!selecting) {
-        item = holdlineModule->unit().isRouter() ? hl::kQuestionCategories : 0;
+        item = firstItem();
         lastResult.clear();
         setSelecting(true);
-    } else if (item < hl::kQuestionCategories) {
+    } else if (item == kLanguage) {
+        holdlineModule->cycleLanguage(); // SPEC 5.6: the one setting a user may change here
+    } else if (item == kBack) {
+        setSelecting(false);
+    } else {
         uint32_t wait = 0;
-        hl::Result r = holdlineModule->ask(hl::categoryQuestion(item + 1, lang()), item + 1, wait);
+        hl::Result r = holdlineModule->ask(hl::categoryQuestion(item, lang()), item, wait);
         char buf[80];
         if (r == hl::Result::Ok)
             snprintf(buf, sizeof(buf), "%s", hl::uiText(hl::Ui::QuestionWaiting, lang()));
@@ -199,10 +392,7 @@ void InkHUD::HoldlineAskApplet::onButtonLongPress()
             snprintf(buf, sizeof(buf), "%s", hl::resultName(r));
         lastResult = buf;
         setSelecting(false);
-    } else if (item == hl::kQuestionCategories) {
-        holdlineModule->cycleLanguage(); // SPEC 5.6: the one setting a user may change here
-    } else
-        setSelecting(false);
+    }
     requestUpdate();
 }
 #endif

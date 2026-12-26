@@ -8,6 +8,11 @@
 #include "core/hl_crypto.h"
 #include "main.h"
 #include "mesh/HardwareRNG.h"
+#ifdef ARCH_ESP32
+#include <esp_attr.h>
+#include <esp_rtc_time.h>
+#include <nvs.h>
+#endif
 
 namespace
 {
@@ -65,6 +70,17 @@ class FsStorage : public hl::Storage // boards without a filesystem keep nothing
 };
 #endif
 
+#ifdef ARCH_ESP32
+// When the unit's clock was last written to flash, by the RTC timer. The timer and this memory both go on through
+// a restart and through deep sleep. After a power cut they start anew, and the check does not fit.
+struct ClockMark {
+    uint64_t rtcUs;
+    uint32_t check;
+};
+RTC_NOINIT_ATTR ClockMark clockMark;
+uint32_t checkOf(uint64_t us) { return ((uint32_t)us ^ (uint32_t)(us >> 32)) * 2654435761u ^ 0x484c434bu; }
+#endif
+
 class DevicePlatform : public hl::Platform
 {
   public:
@@ -80,6 +96,18 @@ class DevicePlatform : public hl::Platform
     // Only a clock set by GPS, NTP or the phone counts; the bare RTC of a unit that lost
     // power does not.
     uint32_t rtcSeconds() override { return getValidTime(RTCQualityFromNet); }
+#ifdef ARCH_ESP32
+    void clockSaved() override
+    {
+        clockMark.rtcUs = esp_rtc_get_time_us();
+        clockMark.check = checkOf(clockMark.rtcUs);
+    }
+    uint32_t secondsSinceClockSaved() override
+    {
+        const uint64_t t = esp_rtc_get_time_us();
+        return clockMark.check == checkOf(clockMark.rtcUs) && t > clockMark.rtcUs ? (uint32_t)((t - clockMark.rtcUs) / 1000000) : 0;
+    }
+#endif
 
   private:
     uint32_t lastMs_ = 0, wraps_ = 0;
@@ -104,6 +132,19 @@ uint8_t batteryPercent()
         return hl::kBatteryUnknown;
     uint8_t pct = powerStatus->getBatteryChargePercent();
     return pct > 100 ? 100 : pct;
+}
+bool batteryEmpty() { return powerStatus && powerStatus->getHasBattery() && powerStatus->getBatteryVoltageMv() < 3300; }
+void forgetPairedPhones()
+{
+#ifdef ARCH_ESP32
+    // Where NimBLE keeps its bonds. Erased here, because the Bluetooth stack may not be running.
+    nvs_handle_t h;
+    if (nvs_open("nimble_bond", NVS_READWRITE, &h) == ESP_OK) {
+        nvs_erase_all(h);
+        nvs_commit(h);
+        nvs_close(h);
+    }
+#endif
 }
 } // namespace holdline
 

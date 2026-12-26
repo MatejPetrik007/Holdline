@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 #include "Holdline.h"
+#include "Observer.h"
 #include "concurrency/OSThread.h"
 #include "core/hl_local.h"
 #include "mesh/SinglePortModule.h"
@@ -56,17 +57,23 @@ class HoldlineModule : public SinglePortModule, private concurrency::OSThread, p
     hl::Result updateWrite(hl::Bytes chunk) override;
     hl::Result updateFinish() override;
 
+    void startClean();
     void applyLockedConfig();
     void sendPendingQuestion();
     void handleLocal(const meshtastic_MeshPacket &mp);
-    void announceAlert();
+    void announceAlert(uint32_t msg_id);
+    int mayNotSleep(void *deepSleep);
+    CallbackObserver<HoldlineModule, void *> sleepObserver_ = CallbackObserver<HoldlineModule, void *>(this, &HoldlineModule::mayNotSleep);
 
     hl::Unit *unit_ = nullptr;
     RxSource currentSrc_ = RX_SRC_RADIO;
     bool sendingQuestion_ = false;
     uint32_t uiGeneration_ = 1;
     Event lastEvent_ = Event::None;
-    uint32_t lastTick_ = 0;
+    // Uptime of the last run of each regular job. Elapsed time, not a certain second: a sleeping unit or a slow
+    // screen refresh would miss that second.
+    uint32_t lastSend_ = 0, lastUi_ = 0, lastTick_ = 0;
+    uint32_t awakeUntil_ = 0;
     bool rebootPending_ = false;
     uint32_t rebootAt_ = 0;
 
@@ -84,12 +91,20 @@ void addonsBegin();
 void addonsPoll(); // called about every 100 ms
 // kind: 0 = message (short-short), 1 = alert (long), 2 = character echo (one short pulse)
 void haptic(uint8_t kind);
+void light(uint32_t seconds); // blink the board's light, if it has one
+bool addonsNeedLoop();        // something here needs addonsPoll() in time: no light sleep now
 void bandSend(const char *line);
 uint8_t batteryPercent();
+bool batteryEmpty(); // about to switch off for lack of power
+void forgetPairedPhones();
+constexpr uint32_t kEmptySleepS = 3600; // with an empty battery the unit looks once an hour whether the panel has charged it
 
 // Signed update (SPEC 7.1). begin(): manifest || signature JSON, as uploaded.
 hl::Result updateBegin(hl::Bytes manifest, hl::Bytes signature);
 hl::Result updateWrite(hl::Bytes chunk);
 hl::Result updateFinish(); // verifies size and SHA-256, switches the boot partition
 hl::Version firmwareFloor();
+// The running firmware has shown whether it works. If it was just installed, this keeps it or goes back to the
+// previous one. Only a version that works raises the floor.
+void confirmFirmware(bool works);
 } // namespace holdline
