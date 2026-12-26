@@ -58,6 +58,7 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 | `tools/channel.mjs` | Translates questions and answers with Claude and updates the channel |
 | `hardware/` | Open-hardware docs: parts list, wiring, accessibility add-ons |
 | `firmware/` | Public household-unit firmware: [specification](firmware/SPEC.md), [protocol and test vectors](firmware/protocol/), unit engine with host tests, Meshtastic overlay. Builds in CI; [not yet run on hardware](firmware/README.md) |
+| `app/` | Phone app for Android and iPhone: signed firmware updates over Bluetooth, the current alert, questions, the unit's language. In two versions, Flutter and native. [Not yet tried with a real unit](app/README.md) |
 | `variants/diy_s3_eink/` | Firmware variant for the DIY board (copy into `meshtastic/firmware/variants/`) |
 
 ## How the Q&A channel works
@@ -82,6 +83,8 @@ Listed in [`site/releases.json`](site/releases.json) and on the website's Firmwa
 |---|---|
 | [`site/releases/ci-253bc34/<board>/`](site/releases/ci-253bc34/) | **Test builds**, version `0.0.0-dev`, from the [Firmware workflow](.github/workflows/firmware.yml) run on commit `253bc34`, one per board: `diy-s3-eink`, `heltec-vision-master-e213`, `heltec-vision-master-e290`, `heltec-wireless-paper`, `lilygo-t5-s3-epaper`. `build-info.txt` is the CI's own record (SHA-256 included). They pin the publisher key above and the **development root keys**, and have not run on hardware: not for deployment. `firmware.bin` is the application image a signed update carries; a first flash needs the factory image from the CI artifact. |
 | [`site/releases/demo-0.0.1/`](site/releases/demo-0.0.1/) | **Demo**: 4096 random bytes, not firmware. Only for trying the verifier. |
+
+The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is something else: it holds the phone app (the [Flutter version](app/README.md#two-versions)) together with the firmware images for a first flash by cable, straight from CI and not signed by the publisher. A tag `v<version>` fills it, see [`release.yml`](.github/workflows/release.yml). Test builds are `v0.0.0-dev` there as well.
 
 ## Signing a release
 

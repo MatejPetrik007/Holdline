@@ -54,7 +54,7 @@
 
 **Predefined questions.** Five categories with a fixed sentence each (medical help, water and food, power and heating, evacuation and shelter, other). Free text comes from the Braille keyboard, the haptic band or the phone.
 
-**Phone.** A text the paired phone sends to a crisis-centre node becomes a question; any other text is dropped. The phone receives alerts as client notifications.
+**Phone.** A text the paired phone sends to a crisis-centre node becomes a question; any other text is dropped. The phone receives alerts as client notifications. An app asks with ALERT for the one on the screen: a notification has no level, no expiry and no sign that it is an alert at all, and an alert that came while the phone was away would never reach it. The unit verifies the alert again and hands over the text it shows, so that the phone needs no keys.
 
 **Updates.** Versions are `major.minor.patch`; a suffix (`-rc1`) marks a pre-release, which only development builds install. Reinstalling the same version is refused. The version floor is kept in NVS.
 

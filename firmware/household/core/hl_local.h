@@ -33,10 +33,16 @@ enum LocalOp : uint8_t {
     kOpLock = 0x08,        // latch the provisioned state, then restart
     kOpAsk = 0x09,         // data = category(1) || UTF-8 text -> wait seconds(4)
     kOpSealed = 0x0a,      // upload = sealed KEYS (or other) message, e.g. shipped with an update
+    kOpAlert = 0x0b,       // the alert on the screen; reply `total` = chunks to READ, 0 = there is none
     kOpUpdateBegin = 0x10, // data = manifest length(4); upload = manifest.json || manifest.sig
     kOpUpdateData = 0x11,  // data = next bytes of the firmware image
     kOpUpdateEnd = 0x12,   // verify size and SHA-256, switch boot partition, restart
 };
+
+// What READ returns after ALERT: msg_id(4) || severity(1) || flags(1) || issued_at(4) || expires_at(4) ||
+// language of the text(2) || text (UTF-8). The unit has verified the alert again and chosen the text.
+constexpr size_t kLocalAlertHeader = 16;
+constexpr uint8_t kLocalAlertExpired = 1, kLocalAlertOriginal = 2; // Original: no translation was sent
 
 // HELLO flags
 constexpr uint8_t kHelloProvisioned = 1, kHelloHasKey = 2, kHelloHasBundle = 4, kHelloRouter = 8, kHelloDevKeys = 0x80;

@@ -4,7 +4,10 @@ name: Firmware
 # board. The SHA-256 of each image is published in the job summary, so that anyone can
 # rebuild a commit and compare (SPEC 7.1).
 on:
+  workflow_call: # from release.yml
   push:
+    branches: ["**"]
+    tags: ["firmware-v*"]
     paths:
       - "firmware/**"
       - "tools/hl/**"
@@ -62,7 +65,7 @@ jobs:
           - lilygo-t5-s3-epaper
           - diy-s3-eink
     env:
-      HOLDLINE_VERSION: ${{ startsWith(github.ref, 'refs/tags/firmware-v') && github.ref_name || '0.0.0-dev' }}
+      HOLDLINE_VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '0.0.0-dev' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -80,7 +83,9 @@ jobs:
       - name: Install the pinned build tools
         run: PIP_CONSTRAINT=firmware/household/constraints-build.txt pip install -r firmware/household/requirements-build.txt
       - name: Version string
-        run: echo "HOLDLINE_VERSION=${HOLDLINE_VERSION#firmware-v}" >> "$GITHUB_ENV"
+        run: |
+          version="${HOLDLINE_VERSION#firmware-}"
+          echo "HOLDLINE_VERSION=${version#v}" >> "$GITHUB_ENV"
       - name: Build
         run: firmware/household/build.sh "${{ matrix.board }}"
       - name: Publish hash

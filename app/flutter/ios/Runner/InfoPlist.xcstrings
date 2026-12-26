@@ -1,0 +1,29 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSBluetoothAlwaysUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikace se přes Bluetooth spojuje s vaší jednotkou Holdline."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikacja łączy się przez Bluetooth z Twoim urządzeniem Holdline."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app connects to your Holdline unit over Bluetooth."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

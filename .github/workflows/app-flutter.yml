@@ -1,0 +1,89 @@
+name: App (Flutter)
+
+# Builds and tests the Flutter app (app/flutter). Its core is tested against the unit's real code, compiled for this
+# computer (firmware/household/core/test/hl_unit_sim.cpp), like the cores of the native apps in app.yml.
+on:
+  workflow_call: # from release.yml
+  push:
+    branches: ["**"]
+    paths: &paths
+      - "app/flutter/**"
+      - "app/strings/**"
+      - "app/testdata/**"
+      - "app/build-simulator.sh"
+      - "firmware/household/core/**"
+      - "firmware/protocol/test-vectors/**"
+      - "site/pubkey.json"
+      - "site/releases.json"
+      - "site/releases/**"
+      - ".github/workflows/app-flutter.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-flutter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Tests and Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Texts are up to date
+        run: node app/strings/generate.mjs --check
+      - name: Get Flutter
+        run: |
+          app/flutter/get-flutter.sh "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+      - name: Build the unit simulator
+        run: app/build-simulator.sh
+      - name: Test the core against the simulator
+        working-directory: app/flutter/core
+        env:
+          HL_UNIT_SIM: ${{ github.workspace }}/build/core/hl_unit_sim
+        run: |
+          dart pub get --enforce-lockfile
+          dart format --output=none --set-exit-if-changed .
+          dart analyze --fatal-infos
+          dart test
+      - name: Test the app
+        working-directory: app/flutter
+        run: |
+          flutter pub get --enforce-lockfile
+          dart format --output=none --set-exit-if-changed lib test integration_test test_driver
+          flutter analyze
+          flutter test
+      - name: Build the APK
+        working-directory: app/flutter
+        run: flutter build apk --debug
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: holdline-flutter-android-debug
+          path: app/flutter/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+      - name: Go through the app on an emulator
+        run: app/flutter/emulator-test.sh
+
+  ios:
+    name: iOS
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Get Flutter
+        run: |
+          app/flutter/get-flutter.sh "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Go through the app in the iOS simulator
+        timeout-minutes: 30
+        run: app/flutter/simulator-test.sh
+      - name: Build for a real iPhone, unsigned
+        working-directory: app/flutter
+        run: flutter build ios --release --no-codesign
