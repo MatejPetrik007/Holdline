@@ -120,7 +120,7 @@ Sitemap: ${ORIGIN}/sitemap.xml
 
 // Where to report a vulnerability (RFC 9116). The date must stay less than a year ahead, so every deploy renews it.
 await mkdir(join(out, '.well-known'), { recursive: true });
-await writeFile(join(out, '.well-known', 'security.txt'), `Contact: mailto:founder@holdline.cz
+await writeFile(join(out, '.well-known', 'security.txt'), `Contact: mailto:bezpecnost@holdline.cz
 Expires: ${new Date(Date.now() + 364 * 86400e3).toISOString()}
 Preferred-Languages: cs, sk, en
 Canonical: ${ORIGIN}/.well-known/security.txt

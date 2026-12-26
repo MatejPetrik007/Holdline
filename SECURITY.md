@@ -2,7 +2,7 @@
 
 Holdline is meant to carry civil-protection alerts, so please report a vulnerability **privately** and give us time to fix it before you publish it.
 
-**How:** write to [founder@holdline.cz](mailto:bezpecnost@holdline.cz) in Czech, Slovak, German or English. Please do not open a public issue.
+**How:** write to [bezpecnost@holdline.cz](mailto:bezpecnost@holdline.cz) in Czech, Slovak, German or English. Please do not open a public issue.
 
 **What helps:** the affected part (website, signing tools, protocol, firmware), the commit or version, the steps to reproduce it, and what an attacker gains.
 
