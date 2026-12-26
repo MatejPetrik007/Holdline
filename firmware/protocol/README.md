@@ -78,7 +78,7 @@ This makes the attack more expensive, not impossible: whoever sends more altered
 
 ### Time without a clock
 
-Most units have no battery-backed clock. A unit's time is the maximum of its RTC (if set by GPS or the phone) and the newest authentic timestamp it has seen plus the uptime since. A timestamp counts if a root signed it, or an operational key whose `scope` covers the unit. The time is stored in flash, separately for each signer. It goes back in one case only: when a bulletin no longer lists an operational key, the time that key has set is forgotten, and the newest one of the other signers counts. Without any clock a unit may accept an alert that expired after the newest message it knows; the time of issue on the screen tells the reader.
+Most units have no battery-backed clock. A unit's time is the maximum of its RTC (if set by GPS or the phone) and the newest authentic timestamp it has seen plus the uptime since. A timestamp counts if a root signed it, or an operational key whose `scope` covers the unit. The time is stored in flash, separately for each signer, with every new timestamp and otherwise every six hours. Through a restart and through deep sleep the unit goes on counting; after a power cut it goes on from the stored time. It goes back in one case only: when a bulletin no longer lists an operational key, the time that key has set is forgotten, and the newest one of the other signers counts. Without any clock a unit may accept an alert that expired after the newest message it knows; the time of issue on the screen tells the reader.
 
 ## 4. QUESTION (type 3)
 
@@ -137,12 +137,12 @@ reply:    A1 | op|0x80 | status  | seq u16   | total u16 | data (at most 226 B)
 | 08 | LOCK | | unit restarts |
 | 09 | ASK | `category(1) \|\| text` | seconds to wait, if rate limited |
 | 0a | SEALED | (upload: sealed KEYS) | |
-| 0b | ALERT | | `total` = number of chunks to read; 0 = no alert |
+| 0b | ALERT | nothing, or `index(1)` | `total` = number of chunks to read; 0 = no such alert |
 | 10 | UPDATE_BEGIN | manifest length; upload = `manifest.json \|\| manifest.sig` | |
 | 11 | UPDATE_DATA | image bytes | |
 | 12 | UPDATE_END | | unit restarts |
 
-After KEM_BEGIN, READ returns `mlkem_pub(1184) || x25519_pub(32)`. After ALERT it returns the alert on the unit's screen, verified again and in the unit's language: `msg_id(4) || severity(1) || flags(1) || issued_at(4) || expires_at(4) || language(2) || text`. Flag 1 = no longer valid, flag 2 = original text, no translation was sent.
+After KEM_BEGIN, READ returns `mlkem_pub(1184) || x25519_pub(32)`. After ALERT it returns one of the alerts that are valid now, verified again and in the unit's language: `msg_id(4) || severity(1) || flags(1) || issued_at(4) || expires_at(4) || language(2) || text`. Index 0, or no index, is the newest one. Flag 2 = original text, no translation was sent. Flag 1 (no longer valid) came only from firmware up to 0.0.2, which had no index either and showed an alert after its end.
 
 UPDATE_DATA has no offset: the unit appends what it gets. Whoever sends an update and misses a reply starts again with UPDATE_BEGIN.
 

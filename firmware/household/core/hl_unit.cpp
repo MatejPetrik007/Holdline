@@ -12,6 +12,7 @@ constexpr size_t kMaxBundle = 20 * 1024;
 constexpr uint8_t kFmt = 1;
 constexpr uint32_t kRepeatAfterS[] = {600, 3600}; // 2nd and 3rd transmission of a question
 constexpr uint8_t kMaxTransmissions = 3;
+constexpr uint32_t kSaveClockEveryS = 6 * 3600;
 
 void alertName(size_t i, char out[12]) { snprintf(out, 12, "alert%u", (unsigned)(i % 10)); }
 void faqName(size_t i, char out[12]) { snprintf(out, 12, "faq%02u", (unsigned)(i % 100)); }
@@ -141,6 +142,9 @@ bool Unit::saveState()
         wr32(t + 7 + i * 10, carried(marks_[i]));
     }
     const bool time_saved = storage_.write("time", Bytes(t, sizeof(t)));
+    clock_saved_ = platform_.uptimeSeconds();
+    if (time_saved)
+        platform_.clockSaved();
     uint8_t b[1 + 4 + 4 + 16 * 6 + QuestionLimiter::kHistory * 4];
     b[0] = kFmt;
     wr32(b + 1, signedTime());
@@ -164,10 +168,13 @@ bool Unit::loadState()
     size_t n = 0;
     uint8_t t[1 + kTimeMarks * 10];
     const bool have_time = storage_.read("time", t, sizeof(t), n) && n == sizeof(t) && t[0] == kFmt;
+    const uint32_t since = platform_.secondsSinceClockSaved(); // the same for every signer, so a revoked key still takes only its own time with it
     for (size_t i = 0; have_time && i < kTimeMarks; i++) {
         marks_[i].key_id = rd16(t + 1 + i * 10);
         marks_[i].epoch = rd32(t + 3 + i * 10);
         marks_[i].time = rd32(t + 7 + i * 10);
+        if (marks_[i].time)
+            marks_[i].time += since;
         marks_[i].uptime = platform_.uptimeSeconds();
     }
     uint8_t b[1 + 4 + 4 + 16 * 6 + QuestionLimiter::kHistory * 4];
@@ -230,6 +237,11 @@ void Unit::loadQuestions()
             q.last_tx = 0; // uptime-based; a reboot makes repeats due again
             q.tx_count = p[21];
             q.len = p[22];
+            if (q.len == 0 || q.len > kMaxPayload) { // damaged in flash: sending it would read past the packet
+                q.len = 0;
+                if (q.info.state != QuestionState::Answered)
+                    q.info.state = QuestionState::Empty;
+            }
             memcpy(q.packet, p + 23, kMaxPayload);
             p += kQuestionRec;
         }
@@ -326,7 +338,8 @@ void Unit::begin(const RootKey *pinned, size_t n_pinned)
 void Unit::tick()
 {
     reasm_.expire(platform_.uptimeSeconds());
-    if (state_dirty_)
+    // Also without news, so that a unit that loses power does not wake up in the past and show old alerts again.
+    if (state_dirty_ || (signedTime() && platform_.uptimeSeconds() - clock_saved_ >= kSaveClockEveryS))
         saveState();
 }
 
@@ -473,6 +486,14 @@ Result Unit::handleMessage(const Header &h, Bytes message, bool from_storage)
     }
 }
 
+// Which of two alerts gives up its place in flash first? An expired one, then the less severe, then the older.
+bool Unit::expendable(const AlertInfo &a, const AlertInfo &b)
+{
+    if (expired(a) != expired(b))
+        return expired(a);
+    return a.severity != b.severity ? a.severity < b.severity : a.issued_at < b.issued_at;
+}
+
 Result Unit::handleAlert(const Header &h, Bytes body, const KeyEntry &key, Bytes message, bool from_storage)
 {
     Alert a;
@@ -494,21 +515,31 @@ Result Unit::handleAlert(const Header &h, Bytes body, const KeyEntry &key, Bytes
     if (!from_storage && now() >= a.expires_at)
         return Result::Expired;
 
+    AlertInfo info;
+    info.msg_id = h.msg_id;
+    info.key_id = h.key_id;
+    info.severity = a.severity;
+    info.issued_at = a.issued_at;
+    info.expires_at = a.expires_at;
+
     int slot = load_slot_;
     if (slot < 0) {
-        int oldest = 0;
+        int victim = 0;
+        bool newest = true;
         for (int i = 0; i < (int)kAlertSlots; i++) {
             if (!alerts_[i].used) {
                 slot = i;
                 break;
             }
-            if (alerts_[i].info.issued_at < alerts_[oldest].info.issued_at)
-                oldest = i;
+            if (expendable(alerts_[i].info, alerts_[victim].info))
+                victim = i;
+            newest &= info.issued_at > alerts_[i].info.issued_at;
         }
         if (slot < 0) {
-            if (alerts_[oldest].info.issued_at >= a.issued_at)
-                return Result::Duplicate; // older than everything we keep
-            slot = oldest;
+            // A new alert is always shown. One that arrives late must matter more than what it would replace.
+            if (!newest && expendable(info, alerts_[victim].info))
+                return Result::Duplicate;
+            slot = victim;
         }
         char name[12];
         alertName((size_t)slot, name);
@@ -518,11 +549,7 @@ Result Unit::handleAlert(const Header &h, Bytes body, const KeyEntry &key, Bytes
     AlertSlot &s = alerts_[slot];
     s.used = true;
     s.epoch = h.epoch;
-    s.info.msg_id = h.msg_id;
-    s.info.key_id = h.key_id;
-    s.info.severity = a.severity;
-    s.info.issued_at = a.issued_at;
-    s.info.expires_at = a.expires_at;
+    s.info = info;
     if (!from_storage) {
         saveState();
         listener_.onAlert(h.msg_id);
@@ -632,22 +659,52 @@ size_t Unit::alertCount() const
     return n;
 }
 
-bool Unit::currentAlert(AlertInfo &info, Alert &view, uint8_t *buf, size_t cap)
+bool Unit::expired(const AlertInfo &a)
 {
-    // The newest first. What is about to be shown is verified again, because it comes from flash; an
-    // alert that no longer verifies is passed over.
-    bool tried[kAlertSlots] = {false};
-    for (;;) {
-        int best = -1;
-        for (int i = 0; i < (int)kAlertSlots; i++)
-            if (alerts_[i].used && !tried[i] && (best < 0 || alerts_[i].info.issued_at > alerts_[best].info.issued_at))
-                best = i;
-        if (best < 0)
-            return false;
-        tried[best] = true;
-        const AlertSlot &s = alerts_[best];
+    const uint32_t t = now(); // 0: no idea what time it is
+    return t != 0 && t >= a.expires_at;
+}
+
+int Unit::validSlot(size_t index)
+{
+    for (int i = 0; i < (int)kAlertSlots; i++) {
+        const AlertInfo &a = alerts_[i].info;
+        if (!alerts_[i].used || expired(a))
+            continue;
+        size_t newer = 0;
+        for (int k = 0; k < (int)kAlertSlots; k++) {
+            const AlertInfo &b = alerts_[k].info;
+            if (alerts_[k].used && !expired(b) && (b.issued_at > a.issued_at || (b.issued_at == a.issued_at && k > i)))
+                newer++;
+        }
+        if (newer == index)
+            return i;
+    }
+    return -1;
+}
+
+size_t Unit::validAlerts()
+{
+    size_t n = 0;
+    while (validSlot(n) >= 0)
+        n++;
+    return n;
+}
+
+bool Unit::alertInfo(size_t index, AlertInfo &info)
+{
+    const int i = validSlot(index);
+    if (i >= 0)
+        info = alerts_[i].info;
+    return i >= 0;
+}
+
+bool Unit::alertAt(size_t index, AlertInfo &info, Alert &view, uint8_t *buf, size_t cap)
+{
+    for (int i; (i = validSlot(index)) >= 0; index++) {
+        const AlertSlot &s = alerts_[i];
         char name[12];
-        alertName((size_t)best, name);
+        alertName((size_t)i, name);
         size_t n;
         Header h;
         Bytes m, body;
@@ -657,15 +714,14 @@ bool Unit::currentAlert(AlertInfo &info, Alert &view, uint8_t *buf, size_t cap)
         const KeyEntry *cands[kMaxRoots];
         size_t n_cands = trust_.findKeys(h.key_id, h.epoch, cands, kMaxRoots);
         bool authentic = false;
-        for (size_t i = 0; i < n_cands && !authentic; i++)
-            authentic = verifyOperational(*cands[i], h, m, scratch_, sizeof(scratch_), body);
+        for (size_t k = 0; k < n_cands && !authentic; k++)
+            authentic = verifyOperational(*cands[k], h, m, scratch_, sizeof(scratch_), body);
         if (!authentic || !decodeAlert(body, view))
             continue;
         info = s.info;
-        uint32_t t = now();
-        info.expired = t != 0 && t >= info.expires_at;
         return true;
     }
+    return false;
 }
 
 bool Unit::faqAt(size_t index, Faq &view, uint8_t *buf, size_t cap)

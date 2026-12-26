@@ -278,12 +278,12 @@ struct Fixture {
         }
         return r;
     }
-    std::string shownText(bool *fallback = nullptr, AlertInfo *infoOut = nullptr)
+    std::string shownText(bool *fallback = nullptr, AlertInfo *infoOut = nullptr, size_t index = 0)
     {
         static uint8_t buf[kMaxSealedMessage];
         AlertInfo info;
         Alert a;
-        if (!unit->currentAlert(info, a, buf, sizeof(buf)))
+        if (!unit->alertAt(index, info, a, buf, sizeof(buf)))
             return "";
         Chosen c = chooseText(a, unit->language());
         if (fallback)
@@ -365,7 +365,6 @@ static void testAlerts()
     CHECK(f.feed("alerts.all_langs") == Result::Ok);
     CHECK(f.shownText(&fb, &info) == V.str("alerts.all_langs.fields.texts.1.text"));
     CHECK_EQ(info.severity, kDanger);
-    CHECK(!info.expired);
     CHECK(f.unit->setLanguage("en"));
     CHECK(f.shownText() == V.str("alerts.all_langs.fields.texts.2.text"));
     CHECK(f.unit->setLanguage("cs"));
@@ -389,10 +388,11 @@ static void testAlerts()
     CHECK_EQ(f.unit->alertCount(), 3);
     CHECK(f.shownText() == V.str("alerts.tesin.fields.texts.0.text"));
 
-    // The alert stays on screen after it expires, marked as no longer valid (SPEC 5.4).
+    // An alert that has expired is not shown any more (SPEC 5.4).
     f.platform.rtc = V.num("now") + 2 * 86400;
-    CHECK(f.shownText(nullptr, &info) != "");
-    CHECK(info.expired);
+    CHECK(f.shownText() == "");
+    CHECK_EQ(f.unit->validAlerts(), 0);
+    CHECK_EQ(f.unit->alertCount(), 3); // kept until its place is needed: the clock may yet turn out to be wrong
 }
 
 static void testNegativeVectors()
@@ -599,10 +599,10 @@ static void testRevocationAndTime()
 
 // ------------------------------------------------------------------ attacks found by the security review
 // An alert of our own making, signed with an operational key of the test vectors, as one radio packet.
-static std::vector<uint8_t> signedAlert(const std::string &centre, uint32_t msg_id, uint32_t issued_at, uint32_t expires_at, const std::string &text)
+static std::vector<uint8_t> signedAlert(const std::string &centre, uint32_t msg_id, uint32_t issued_at, uint32_t expires_at, const std::string &text, uint8_t severity = kWarning)
 {
     const std::string k = "operational." + centre;
-    std::vector<uint8_t> body = {0x08, kWarning, 0x15, 0, 0, 0, 0, 0x1d, 0, 0, 0, 0, 0x2a, 2, 'c', 's', 0x32, (uint8_t)(text.size() + 6), 0x0a, 2, 'c', 's', 0x12, (uint8_t)text.size()};
+    std::vector<uint8_t> body = {0x08, severity, 0x15, 0, 0, 0, 0, 0x1d, 0, 0, 0, 0, 0x2a, 2, 'c', 's', 0x32, (uint8_t)(text.size() + 6), 0x0a, 2, 'c', 's', 0x12, (uint8_t)text.size()};
     wr32(body.data() + 3, issued_at);
     wr32(body.data() + 8, expires_at);
     body.insert(body.end(), text.begin(), text.end());
@@ -691,6 +691,150 @@ static void testClockAndStolenKeys()
     h.unit->tick();
     h.boot();
     CHECK(h.unit->now() >= later && h.unit->now() <= later + 60);
+}
+
+// ------------------------------------------------------------------ which alerts are on the screen (SPEC 5.4)
+static void testValidAlerts()
+{
+    const uint32_t now = V.num("now"), hour = 3600;
+    AlertInfo info;
+
+    // Two alerts are valid at the same time: both are shown, the newer one first.
+    Fixture f;
+    f.provision();
+    auto danger = signedAlert("cieszyn", 1, now - 60, now + 6 * hour, "danger", kDanger);
+    CHECK(f.unit->onPacket(B(danger)) == Result::Ok);
+    f.platform.rtc = now + hour;
+    auto water = signedAlert("cieszyn", 2, now + hour - 60, now + 2 * hour, "water", kInfo);
+    CHECK(f.unit->onPacket(B(water)) == Result::Ok);
+    CHECK_EQ(f.unit->validAlerts(), 2);
+    CHECK(f.shownText() == "water");
+    CHECK(f.shownText(nullptr, &info, 1) == "danger");
+    CHECK_EQ(info.msg_id, 1);
+    CHECK(f.shownText(nullptr, nullptr, 2) == "");
+    CHECK(f.unit->alertInfo(1, info) && info.msg_id == 1 && info.severity == kDanger);
+    CHECK(!f.unit->alertInfo(2, info));
+
+    // The newer one expires. It disappears and leaves the danger alert, also after a restart.
+    f.platform.rtc = now + 2 * hour;
+    CHECK_EQ(f.unit->validAlerts(), 1);
+    CHECK(f.shownText() == "danger");
+    f.boot();
+    CHECK(f.shownText() == "danger");
+    // Then the other one, and the screen is empty.
+    f.platform.rtc = now + 6 * hour;
+    CHECK_EQ(f.unit->validAlerts(), 0);
+    CHECK(f.shownText() == "");
+
+    // Issued in the same second: both are there, each once.
+    Fixture g;
+    g.provision();
+    auto a = signedAlert("cieszyn", 1, now - 60, now + hour, "a"), b = signedAlert("cieszyn", 2, now - 60, now + hour, "b");
+    CHECK(g.unit->onPacket(B(a)) == Result::Ok);
+    CHECK(g.unit->onPacket(B(b)) == Result::Ok);
+    CHECK(g.shownText() == "b");
+    CHECK(g.shownText(nullptr, nullptr, 1) == "a");
+
+    // Short notices do not push a danger alert that is still valid out of flash.
+    Fixture h;
+    h.provision();
+    CHECK(h.unit->onPacket(B(danger)) == Result::Ok);
+    for (uint32_t i = 0; i < 6; i++) {
+        auto n = signedAlert("cieszyn", 10 + i, now - 30 + i, now + 600, "notice" + std::to_string(i), kInfo);
+        CHECK(h.unit->onPacket(B(n)) == Result::Ok);
+        CHECK(h.shownText() == "notice" + std::to_string(i)); // a new one is always shown
+    }
+    CHECK_EQ(h.unit->alertCount(), kAlertSlots);
+    h.platform.rtc = now + hour;
+    h.boot();
+    CHECK(h.shownText() == "danger");
+
+    // Every place is taken by a valid danger alert: a new notice is shown, an old one that arrives late is not kept.
+    Fixture k;
+    k.provision();
+    for (uint32_t i = 0; i < kAlertSlots; i++) {
+        auto d = signedAlert("cieszyn", 20 + i, now - 100 + i, now + hour, "danger", kDanger);
+        CHECK(k.unit->onPacket(B(d)) == Result::Ok);
+    }
+    auto late = signedAlert("cieszyn", 30, now - 200, now + hour, "notice", kInfo);
+    CHECK(k.unit->onPacket(B(late)) == Result::Duplicate);
+    auto fresh = signedAlert("cieszyn", 31, now - 10, now + hour, "notice", kInfo);
+    CHECK(k.unit->onPacket(B(fresh)) == Result::Ok);
+    CHECK(k.shownText() == "notice");
+    CHECK_EQ(k.unit->validAlerts(), kAlertSlots);
+}
+
+// A unit without a clock of its own must not wake up in the past and show an alert that is long over.
+static void testClockAcrossRestart()
+{
+    const uint32_t now = V.num("now"), hour = 3600;
+    Fixture f;
+    f.provision(false);
+    f.platform.keepsCounting = true;
+    auto a = signedAlert("cieszyn", 1, now, now + 2 * hour, "water");
+    CHECK(f.unit->onPacket(B(a)) == Result::Ok);
+    f.unit->tick();
+    f.platform.uptime += hour; // on
+    f.boot();                  // restarts
+    CHECK(f.unit->now() >= now + hour && f.unit->now() < now + hour + 60);
+    CHECK(f.shownText() == "water");
+    f.platform.uptime += 2 * hour; // the battery was empty, and the unit slept
+    f.boot();
+    CHECK(f.unit->now() >= now + 3 * hour && f.unit->now() < now + 3 * hour + 60);
+    CHECK(f.shownText() == "");
+    f.boot(); // counted once, not at every start
+    CHECK(f.unit->now() < now + 3 * hour + 60);
+
+    // Without power nothing counts. The clock falls back to what is in flash: at most six hours, however long ago
+    // the last message came.
+    Fixture g;
+    g.provision(false);
+    CHECK(g.unit->onPacket(B(a)) == Result::Ok);
+    for (uint32_t m = 0; m < 3 * 24 * 60; m++) {
+        g.platform.uptime += 60;
+        g.unit->tick();
+    }
+    g.boot();
+    CHECK(g.unit->now() > now + (3 * 24 - 6) * hour - 120);
+    CHECK(g.shownText() == "");
+
+    // Time that has passed while the unit was off does not make a stolen key's time stick.
+    Fixture h;
+    h.provision(false);
+    h.platform.keepsCounting = true;
+    const uint32_t valid_to = V.num("keys.pl.fields.keys.0.valid_to");
+    auto evil = signedAlert("cieszyn", 0x666, valid_to - 10, valid_to + 86400, "x");
+    CHECK(h.unit->onPacket(B(evil)) == Result::Ok);
+    h.unit->tick();
+    h.platform.uptime += hour;
+    h.boot();
+    CHECK(h.unit->now() >= valid_to - 10 + hour);
+    CHECK(h.feed("keys.pl_next") == Result::Ok);
+    CHECK_EQ(h.unit->now(), V.num("keys.pl_next.fields.issued_at"));
+}
+
+// A damaged record in flash claims a question longer than a packet.
+static void testDamagedQuestion()
+{
+    Fixture f;
+    f.provision();
+    uint32_t qid = 0, wait = 0, to = 0;
+    CHECK(f.unit->ask(Str{"voda?", 5}, 2, 80, qid, wait) == Result::Ok);
+    auto &file = f.storage.files["quest"];
+    CHECK(file.size() > 23);
+    file[1 + 22] = 255;
+    f.boot();
+    struct {
+        uint8_t out[kMaxPayload];
+        uint8_t guard[64];
+    } t;
+    memset(&t, 0x5a, sizeof(t));
+    size_t n = 0;
+    CHECK(!f.unit->nextOutgoing(t.out, n, to, qid)); // dropped, not sent
+    size_t overwritten = 0;
+    for (uint8_t g : t.guard)
+        overwritten += g != 0x5a;
+    CHECK_EQ(overwritten, 0);
 }
 
 static void testBulletinUnderAttack()
@@ -959,7 +1103,7 @@ static void testIssuedNote()
 {
     auto note = [](const char *lang, uint32_t t) {
         char b[48];
-        size_t n = issuedNote(lang, t, b, sizeof(b));
+        size_t n = timeNote(Ui::Issued, lang, t, b, sizeof(b));
         CHECK_EQ(n, strlen(b));
         return std::string(b);
     };
@@ -972,7 +1116,19 @@ static void testIssuedNote()
     CHECK_MSG(note("en", 1798759800) == "Issued 1.1.2027 0:30", note("en", 1798759800));   // another year in local time
     CHECK_MSG(note("en", 1835391600) == "Issued 29.2.2028 0:00", note("en", 1835391600));  // leap day
     char small[8];
-    CHECK_EQ(issuedNote("cs", 1798131420, small, sizeof(small)), 7);
+    CHECK_EQ(timeNote(Ui::Issued, "cs", 1798131420, small, sizeof(small)), 7);
+    char until[48];
+    timeNote(Ui::ValidUntil, "pl", 1798131420, until, sizeof(until));
+    CHECK(std::string(until) == "Ważne do 24.12.2026 17:57");
+    // Every predefined question that is offered has a text in every language, and medical help is not offered.
+    for (const char *lang : {"cs", "pl", "en"}) {
+        for (uint8_t c = 0; c <= kQuestionCategories + 1; c++) {
+            const bool offered = c >= 2 && c <= 5;
+            CHECK_EQ(categoryLabel(c, lang)[0] != 0, offered);
+            CHECK_EQ(categoryQuestion(c, lang)[0] != 0, offered);
+        }
+    }
+    CHECK(std::string(categoryQuestion(2, "cs")) == "Kde je pitná voda a jídlo?"); // the numbers have not moved
     CHECK(lineSafe('\n') == ' ' && lineSafe('\r') == ' ' && lineSafe('\0') == ' ' && lineSafe(0x7f) == ' ');
     CHECK(lineSafe('a') == 'a' && lineSafe((char)0xc4) == (char)0xc4); // UTF-8 stays as it is
 }
@@ -1323,9 +1479,9 @@ static void testLocalLink()
     CHECK(r.status == Result::Ok);
     CHECK_EQ(r.total, 0);
     CHECK(localCall(link, kOpRead).status == Result::Malformed); // nothing to read
-    auto readAlert = [&]() {
+    auto readAlert = [&](std::vector<uint8_t> which = {}) {
         std::vector<uint8_t> all;
-        LocalReplyT a = localCall(link, kOpAlert);
+        LocalReplyT a = localCall(link, kOpAlert, 0, 0, which);
         CHECK(a.status == Result::Ok);
         for (uint16_t i = 0; i < a.total; i++) {
             LocalReplyT c = localCall(link, kOpRead, i);
@@ -1348,6 +1504,12 @@ static void testLocalLink()
     auto shownCs = readAlert();
     CHECK(shownCs[14] == 'c' && shownCs[15] == 's');
     CHECK(shownCs != shown);
+    // With two valid alerts the client can ask for each of them; without a number it gets the newest, as before.
+    CHECK(f.feed("alerts.tesin") == Result::Ok);
+    CHECK_EQ(rd32(readAlert().data()), V.num("alerts.tesin.header.msg_id"));
+    CHECK(readAlert({0}) == readAlert());
+    CHECK(readAlert({1}) == shownCs);
+    CHECK(readAlert({2}).empty());
 
     // A key bulletin shipped with an update goes in through SEALED; an old one is refused.
     auto next = V.bytes("keys.pl_next.sealed"), old = V.bytes("keys.pl_old.sealed");
@@ -1460,6 +1622,9 @@ int main(int argc, char **argv)
     RUN(testFaqAndQuestions);
     RUN(testRevocationAndTime);
     RUN(testClockAndStolenKeys);
+    RUN(testValidAlerts);
+    RUN(testClockAcrossRestart);
+    RUN(testDamagedQuestion);
     RUN(testBulletinUnderAttack);
     RUN(testCleanRepeatAfterAttack);
     RUN(testBundleRevokesKey);

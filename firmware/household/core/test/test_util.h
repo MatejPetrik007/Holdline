@@ -143,6 +143,11 @@ struct FakePlatform : hl::Platform {
     uint32_t uptime = 100, rtc = 0;
     uint32_t uptimeSeconds() override { return uptime; }
     uint32_t rtcSeconds() override { return rtc; }
+    // The clock of the ESP32 that goes on counting through a restart and deep sleep, but not without power.
+    bool keepsCounting = false;
+    uint32_t saved = 0;
+    void clockSaved() override { saved = uptime; }
+    uint32_t secondsSinceClockSaved() override { return keepsCounting ? uptime - saved : 0; }
 };
 
 struct RecListener : hl::Listener {
