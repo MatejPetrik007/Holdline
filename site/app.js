@@ -1,16 +1,16 @@
-import { CONFIG } from './config.js?v=29';
-import { esc, makeFill, navHtml } from './render.js?v=29';
-import { META } from './content/meta.js?v=29';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=29';
-import { ROUTES, LANG_CODES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=29';
+import { CONFIG } from './config.js?v=30';
+import { esc, makeFill, navHtml } from './render.js?v=30';
+import { META } from './content/meta.js?v=30';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=30';
+import { ROUTES, LANG_CODES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=30';
 
 // Loaded when they are needed: the texts of a language, the blackout demo and the lab under Solar.
 const PARTS = {
-  en: () => import('./content/en.js?v=29'),
-  cs: () => import('./content/cs.js?v=29'),
-  pl: () => import('./content/pl.js?v=29'),
-  demo: () => import('./demo.js?v=29'),
-  lab: () => import('./lab.js?v=29'),
+  en: () => import('./content/en.js?v=30'),
+  cs: () => import('./content/cs.js?v=30'),
+  pl: () => import('./content/pl.js?v=30'),
+  demo: () => import('./demo.js?v=30'),
+  lab: () => import('./lab.js?v=30'),
 };
 const PART_OF = { demo: 'demo', solar: 'lab' }; // page -> part
 const parts = {}; // the ones that are here
