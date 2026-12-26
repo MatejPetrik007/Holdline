@@ -5,7 +5,7 @@
 #   firmware/household/build.sh <board> [build-dir]
 #
 #   <board>      heltec-wireless-paper | heltec-vision-master-e213 | heltec-vision-master-e290 |
-#                lilygo-t5-s3-epaper | diy-s3-eink
+#                diy-s3-eink
 #   HOLDLINE_VERSION   version string compiled in (default 0.0.0-dev)
 #
 # Real root keys are pinned when firmware/household/keys/roots.json exists; otherwise the

@@ -1,13 +1,13 @@
-import { CONFIG } from './config.js?v=26';
-import { esc, makeFill, navHtml } from './render.js?v=26';
-import { META } from './content/meta.js?v=26';
-import { mountDemo } from './demo.js?v=26';
-import { mountLab, labStrings } from './lab.js?v=26';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=26';
-import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=26';
-import en from './content/en.js?v=26';
-import cs from './content/cs.js?v=26';
-import pl from './content/pl.js?v=26';
+import { CONFIG } from './config.js?v=27';
+import { esc, makeFill, navHtml } from './render.js?v=27';
+import { META } from './content/meta.js?v=27';
+import { mountDemo } from './demo.js?v=27';
+import { mountLab, labStrings } from './lab.js?v=27';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=27';
+import { ROUTES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=27';
+import en from './content/en.js?v=27';
+import cs from './content/cs.js?v=27';
+import pl from './content/pl.js?v=27';
 
 const LANGS = { en, cs, pl };
 const $ = (s, el = document) => el.querySelector(s);

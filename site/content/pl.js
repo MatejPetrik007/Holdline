@@ -255,7 +255,6 @@ export default {
 <tr><td><b>Heltec Wireless Paper</b></td><td><code>heltec-wireless-paper</code></td><td>{{UP}}</td><td>{{UP}}</td><td>kandydat · płytka referencyjna strony</td></tr>
 <tr><td><b>Heltec Vision Master E213</b></td><td><code>heltec-vision-master-e213</code></td><td>{{UP}}</td><td>{{UP}}</td><td>kandydat</td></tr>
 <tr><td><b>Heltec Vision Master E290</b></td><td><code>heltec-vision-master-e290</code></td><td>{{UP}}</td><td>{{UP}}</td><td>kandydat</td></tr>
-<tr><td><b>LilyGO T5 S3 E-Paper</b></td><td><code>lilygo-t5-s3-epaper</code></td><td>{{UP}}</td><td>{{UP}}</td><td>kandydat</td></tr>
 <tr><td><b>DIY: ESP32-S3-DevKitC-1 + SX1262 + e-papier</b></td><td><code>diy-s3-eink</code> (to repo)</td><td>2,13″ / 2,9″ SPI</td><td>moduł SX1262</td><td>open hardware · <a href="#/hardware#pins">instrukcja</a></td></tr>
 </tbody></table></div>
 

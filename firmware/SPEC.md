@@ -43,7 +43,7 @@ Security must **not** depend on keeping the public firmware secret. A unit that 
 | `site/pubkey.json`, `README.md` | Current publisher public keys and fingerprints |
 | `site/demo.js` | Reference behaviour: managed flooding, hop limit, per-node display language, translation modes, packet splitting |
 
-Target boards (the "env hint" names on the website's Hardware page): `heltec-wireless-paper` (reference), `heltec-vision-master-e213`, `heltec-vision-master-e290`, `lilygo-t5-s3-epaper`, `diy-s3-eink`. Confirm each against upstream `platformio.ini` before relying on it.
+Target boards (the "env hint" names on the website's Hardware page): `heltec-wireless-paper` (reference), `heltec-vision-master-e213`, `heltec-vision-master-e290`, `diy-s3-eink`. Confirm each against upstream `platformio.ini` before relying on it.
 
 ## 4. Approach
 
