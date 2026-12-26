@@ -1,6 +1,6 @@
 // Writes one complete HTML file per address (/cs/firmware -> cs/firmware.html) from site/index.html, with the page's
 // text, title, description and structured data already in it, so search engines and AI crawlers can read it without JavaScript.
-// Also writes 404.html, sitemap.xml, robots.txt, llms.txt and .well-known/security.txt.
+// Also writes start.js, 404.html, sitemap.xml, robots.txt, llms.txt and .well-known/security.txt.
 // Usage: node tools/pages.mjs [site directory]. Run by .github/workflows/pages.yml before each deploy.
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -83,6 +83,7 @@ for (const lang of LANG_CODES) {
     const body = fill(T.pages[page]);
     const links = alternates(page).map(([l, u]) => `\n  <link rel="alternate" hreflang="${l}" href="${u}">`).join('');
     let h = swap(html, '<html lang="en">', `<html lang="${lang}">`);
+    h = swap(h, /  <script src="\/start\.js[^"]*"><\/script>\n/, ''); // these addresses are already final
     h = swap(h, /<title>.*?<\/title>/, `<title>${title}</title>`);
     h = swap(h, /<meta name="description" content="[^"]*">/, `<meta name="description" content="${description}">`);
     h = swap(h, /<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${title}">`);
@@ -103,6 +104,31 @@ for (const lang of LANG_CODES) {
   }
 }
 await writeFile(join(out, '404.html'), swap(html, '<link rel="canonical"', '<meta name="robots" content="noindex">\n  <link rel="canonical"'));
+
+// "/" and 404.html hold only the list of languages, for search engines and readers without JavaScript. start.js runs in
+// their <head>, before anything is painted, and opens the finished page in the visitor's language. It is routes.js plus
+// the lines below, because a script that runs that early cannot be a module.
+const routes = (await readFile(join(src, 'routes.js'), 'utf8')).replace(/^export /gm, '');
+if (/^\s*(?:import|export)\b/m.test(routes)) throw new Error('site/routes.js must stay free of imports: start.js is built from it');
+await writeFile(join(out, 'start.js'), `// Written by tools/pages.mjs from site/routes.js. Do not edit.
+(() => {
+${routes}
+let saved = null;
+try { saved = localStorage.getItem('lang'); } catch {}
+const fromEu = new URLSearchParams(location.search).get('from') === 'eu';
+const at = parseLocation(location);
+const lang = at.lang || (LANG_CODES.includes(saved) ? saved
+  : detectLang(navigator.languages?.length ? navigator.languages : [navigator.language], fromEu));
+const url = href(at.page, lang, at.anchor);
+// The same address again means that its page is missing: stay, or this would reload forever.
+if (url.split('#')[0] !== location.pathname) {
+  const root = document.documentElement;
+  root.dataset.leaving = '';
+  setTimeout(() => { delete root.dataset.leaving; }, 4000); // on a very slow connection, show the list after all
+  location.replace(url);
+}
+})();
+`);
 
 const entries = ROUTES.flatMap((page) => LANG_CODES.map((l) => `  <url>\n    <loc>${ORIGIN + href(page, l)}</loc>${
   alternates(page).map(([a, u]) => `\n    <xhtml:link rel="alternate" hreflang="${a}" href="${u}"/>`).join('')}\n  </url>`));
@@ -150,4 +176,4 @@ ${list('cs')}
 
 ${list('pl')}
 `);
-console.log(`${LANG_CODES.length * ROUTES.length} pages, 404.html, sitemap.xml, robots.txt, llms.txt and security.txt written to ${out}`);
+console.log(`${LANG_CODES.length * ROUTES.length} pages, start.js, 404.html, sitemap.xml, robots.txt, llms.txt and security.txt written to ${out}`);

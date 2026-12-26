@@ -46,7 +46,7 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 
 | Path | What |
 |---|---|
-| `site/` | Static website, deployed to GitHub Pages. Addresses are `/<lang>/<slug>`, set in `site/routes.js`; `tools/pages.mjs` writes one complete HTML file per address at deploy, plus `sitemap.xml`, `robots.txt` and `llms.txt`. Titles and descriptions are in `site/content/meta.js`. Content in `site/content/{en,cs,pl}.js`, pin maps in `site/pins.js`, settings in `site/config.js` |
+| `site/` | Static website, deployed to GitHub Pages. Addresses are `/<lang>/<slug>`, set in `site/routes.js`; `tools/pages.mjs` writes one complete HTML file per address at deploy, plus `start.js` (sends `/` to the visitor's language before anything is painted), `sitemap.xml`, `robots.txt` and `llms.txt`. Titles and descriptions are in `site/content/meta.js`. Content in `site/content/{en,cs,pl}.js`, pin maps in `site/pins.js`, settings in `site/config.js` |
 | `site/channel.json` | Read-only Q&A channel data (written by the workflow) |
 | `site/data/` | Municipalities for the question form: `cz.json` (6254 obcí, district and region as of 1 January 2021, counts checked against the Czech Statistical Office list of 1 January 2026) and `pl.json` (2479 gminy, TERYT TERC as of 1 January 2026) |
 | `site/releases.json`, `site/releases/` | Signed releases: a **demo** of random bytes and **test** builds from CI (see [Signed releases](#signed-releases)) |
