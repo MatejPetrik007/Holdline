@@ -41,6 +41,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { path: source, persist-credentials: false }
       - name: Collect the files
         run: |
           version="${GITHUB_REF_NAME#v}"
@@ -56,10 +58,11 @@ jobs:
           (cd files && sha256sum -- * | tee SHA256SUMS)
       - name: Publish
         run: |
+          # Without the real root keys the firmware trusts a published test key, whatever its version says.
           test=""
-          case "$GITHUB_REF_NAME" in
-            *-*) test="**Test build. Not tried on real hardware yet and not for deployment.** The firmware pins the development root keys." ;;
-          esac
+          if [ ! -f source/firmware/household/keys/roots.json ]; then
+            test="**Test build. Not tried on real hardware yet and not for deployment.** The firmware pins the development root keys."
+          fi
           cat > notes.md <<NOTES
           $test
 

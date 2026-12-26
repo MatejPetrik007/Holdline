@@ -84,7 +84,7 @@ Listed in [`site/releases.json`](site/releases.json) and on the website's Firmwa
 | [`site/releases/ci-253bc34/<board>/`](site/releases/ci-253bc34/) | **Test builds**, version `0.0.0-dev`, from the [Firmware workflow](.github/workflows/firmware.yml) run on commit `253bc34`, one per board: `diy-s3-eink`, `heltec-vision-master-e213`, `heltec-vision-master-e290`, `heltec-wireless-paper`. `build-info.txt` is the CI's own record (SHA-256 included). They pin the publisher key above and the **development root keys**, and have not run on hardware: not for deployment. `firmware.bin` is the application image a signed update carries; a first flash needs the factory image from the CI artifact. |
 | [`site/releases/demo-0.0.1/`](site/releases/demo-0.0.1/) | **Demo**: 4096 random bytes, not firmware. Only for trying the verifier. |
 
-The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is something else: it holds the phone app (the [Flutter version](app/README.md#two-versions)) together with the firmware images for a first flash by cable, straight from CI and not signed by the publisher. A tag `v<version>` fills it, see [`release.yml`](.github/workflows/release.yml). Test builds are `v0.0.0-dev` there as well.
+The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is something else: it holds the phone app (the [Flutter version](app/README.md#two-versions)) together with the firmware images for a first flash by cable, straight from CI and not signed by the publisher. A tag `v<version>` fills it, see [`release.yml`](.github/workflows/release.yml). Until the real root keys exist, every release there is marked as a test build, whatever its version.
 
 ## Signing a release
 
