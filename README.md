@@ -96,7 +96,7 @@ Signed releases are listed in [`site/releases.json`](site/releases.json) and on 
 | [`site/releases/ci-6a93dcc/<board>/`](site/releases/ci-6a93dcc/) | The previous test builds, version `0.0.2-dev`, from commit `6a93dcc` (tag `firmware-v0.0.2-dev`), for the same boards and with the same limits. |
 | [`site/releases/demo-0.0.1/`](site/releases/demo-0.0.1/) | **Demo**: 4096 random bytes, not firmware. Only for trying the verifier. |
 
-The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is separate. It holds the [Flutter version](app/README.md#two-versions) of the phone app and the firmware images for a first flash by cable. Those come straight from CI and are not signed by the publisher. Pushing a tag `v<version>` fills the page, see [`release.yml`](.github/workflows/release.yml). Until the real root keys exist, every release there is marked as a test build, whatever its version.
+The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is separate. It holds the [Flutter version](app/README.md#two-versions) of the phone app and the firmware images for a first flash by cable. Those come straight from CI and are not signed by the publisher. Pushing a tag `v<version>` fills the page, see [`release.yml`](.github/workflows/release.yml). An entry `firmware-v<version>` there holds only the changelog of a signed test build, its files are on the Firmware page. Until the real root keys exist, every release there is marked as a test build, whatever its version.
 
 ## Signing a release
 
