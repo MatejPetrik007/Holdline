@@ -4,9 +4,12 @@
 //   vibration motor   GPIO, patterns: short-short = message, long = alert, one short = key echo
 //   Braille keyboard  I2C, CardKB-compatible, address 0x5F: free-text questions
 //   haptic band Pro   UART, one text line per event; lines from the band are questions
+//   light             the board's own LED, blinks for a new alert (SPEC 5.4)
 //
-// Pins come from the variant (HOLDLINE_VIBRA_PIN, HOLDLINE_BAND_RX/TX); a board without
+// Pins come from the variant (HOLDLINE_VIBRA_PIN, HOLDLINE_BAND_RX/TX, LED_POWER); a board without
 // them simply has no such add-on. NOT YET TESTED ON HARDWARE.
+//
+// Neither a key press nor a line from the band wakes the processor. A unit with one of these two stays awake.
 #include "HoldlineModule.h"
 #include "configuration.h"
 #include <Wire.h>
@@ -18,7 +21,8 @@ char typed[hl::kQuestionTextMax + 1];
 size_t typedLen = 0;
 char bandLine[hl::kQuestionTextMax + 8];
 size_t bandLen = 0;
-bool keyboardPresent = false;
+bool keyboardPresent = false, bandPresent = false;
+uint32_t lightLeft = 0; // in units of 100 ms
 
 // Vibration pattern as on/off durations in units of 100 ms; 0 ends it.
 const uint8_t kPatternMessage[] = {2, 2, 2, 0};
@@ -31,6 +35,15 @@ void motor(bool on)
 {
 #ifdef HOLDLINE_VIBRA_PIN
     digitalWrite(HOLDLINE_VIBRA_PIN, on ? HIGH : LOW);
+#else
+    (void)on;
+#endif
+}
+
+void lamp(bool on)
+{
+#ifdef LED_POWER
+    digitalWrite(LED_POWER, on ? LED_STATE_ON : !LED_STATE_ON);
 #else
     (void)on;
 #endif
@@ -63,6 +76,10 @@ void addonsBegin()
     digitalWrite(HOLDLINE_VIBRA_PIN, LOW);
 #endif
 #if defined(HOLDLINE_BAND_RX) && defined(HOLDLINE_BAND_TX)
+    // A band holds its line high while it has nothing to say. Without one the pull-down wins.
+    pinMode(HOLDLINE_BAND_RX, INPUT_PULLDOWN);
+    delay(2);
+    bandPresent = digitalRead(HOLDLINE_BAND_RX) == HIGH;
     Serial1.begin(9600, SERIAL_8N1, HOLDLINE_BAND_RX, HOLDLINE_BAND_TX);
 #endif
 #if defined(I2C_SDA) && !defined(HOLDLINE_NO_BRAILLE_KEYBOARD)
@@ -78,6 +95,16 @@ void haptic(uint8_t kind)
     patternLeft = pattern[0];
     motor(true);
 }
+
+void light(uint32_t seconds)
+{
+#ifdef LED_POWER
+    lightLeft = seconds * 10;
+#endif
+    lamp(false);
+}
+
+bool addonsNeedLoop() { return pattern || lightLeft || keyboardPresent || bandPresent; }
 
 void bandSend(const char *line)
 {
@@ -106,6 +133,8 @@ void addonsPoll() // every 100 ms
             }
         }
     }
+    if (lightLeft)
+        lamp(--lightLeft % 10 >= 7); // 0.3 s of every second; the last step switches it off
     if (keyboardPresent) {
         // CardKB protocol: one byte per key press, 0 when nothing was typed.
         while (Wire.requestFrom((int)kKeyboardAddr, 1) == 1) {
@@ -133,6 +162,7 @@ void addonsPoll() // every 100 ms
             // The band sends "ASK <text>"; anything else is ignored.
             bandLine[bandLen] = 0;
             if (bandLen > 4 && strncmp(bandLine, "ASK ", 4) == 0) {
+                bandPresent = true; // also one that was plugged in later
                 size_t n = bandLen - 4;
                 memmove(bandLine, bandLine + 4, n);
                 submit(bandLine, n);

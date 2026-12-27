@@ -10,10 +10,9 @@ const char *const kUiLangCodes[kUiLangs] = {"cs", "pl", "en"};
 static const char *const kUi[(size_t)Ui::Count][kUiLangs] = {
     {"! VÝSTRAHA", "! ALERT", "! ALERT"},
     {"INFORMACE", "INFORMACJA", "INFORMATION"},
-    {"Zatím žádná zpráva.", "Brak wiadomości.", "No messages yet."},
+    {"Žádná aktuální zpráva.", "Brak aktualnych wiadomości.", "No current messages."},
     {"originál %s · překlad nebyl odeslán", "oryginał %s · tłumaczenie nie zostało wysłane", "original %s · no translation was sent"},
     {"ODVOLÁNO", "ODWOŁANO", "CANCELLED"},
-    {"platnost skončila", "ważność wygasła", "no longer valid"},
     {"Otázky a odpovědi", "Pytania i odpowiedzi", "Questions and answers"},
     {"Zatím žádné odpovědi.", "Brak odpowiedzi.", "No answers yet."},
     {"Otázka", "Pytanie", "Question"},
@@ -25,20 +24,25 @@ static const char *const kUi[(size_t)Ui::Count][kUiLangs] = {
     {"Jednotka není aktivována", "Urządzenie nie jest aktywowane", "Unit is not activated"},
     {"Jazyk: čeština", "Język: polski", "Language: English"},
     {"Dotaz krizovému štábu", "Pytanie do sztabu kryzysowego", "Ask the crisis centre"},
+    {"dlouze: vybrat dotaz", "długo: wybierz pytanie", "long: choose a question"},
     {"krátce: další · dlouze: odeslat", "krótko: dalej · długo: wyślij", "short: next · long: send"},
     {"Zpět", "Wstecz", "Back"},
     {"Vydáno", "Wydano", "Issued"},
+    {"Platí do", "Ważne do", "Valid until"},
+    {"str.", "str.", "p."},
+    {"Baterie je vybitá, nové zprávy nepřijdou. Dejte panel na slunce.", "Bateria jest rozładowana, nowe wiadomości nie dotrą. Wystaw panel na słońce.",
+     "The battery is empty, no new messages will arrive. Put the panel in the sun."},
+    {"Jednotka je vypnutá, nové zprávy nepřijdou.", "Urządzenie jest wyłączone, nowe wiadomości nie dotrą.", "The unit is switched off, no new messages will arrive."},
 };
 
-static const char *const kCatLabel[kQuestionCategories][kUiLangs] = {
-    {"Zdravotní pomoc", "Pomoc medyczna", "Medical help"},
+static constexpr size_t kOffered = kQuestionCategories - kFirstQuestionCategory + 1;
+static const char *const kCatLabel[kOffered][kUiLangs] = {
     {"Voda a jídlo", "Woda i żywność", "Water and food"},
     {"Elektřina a teplo", "Prąd i ogrzewanie", "Power and heating"},
     {"Evakuace a úkryt", "Ewakuacja i schronienie", "Evacuation and shelter"},
     {"Jiný dotaz", "Inne pytanie", "Other question"},
 };
-static const char *const kCatQuestion[kQuestionCategories][kUiLangs] = {
-    {"Potřebuji zdravotní pomoc. Kam se mám obrátit?", "Potrzebuję pomocy medycznej. Gdzie mam się zgłosić?", "I need medical help. Where should I go?"},
+static const char *const kCatQuestion[kOffered][kUiLangs] = {
     {"Kde je pitná voda a jídlo?", "Gdzie jest woda pitna i żywność?", "Where can I get drinking water and food?"},
     {"Kdy bude obnovena elektřina a kde se lze ohřát?", "Kiedy wróci prąd i gdzie można się ogrzać?", "When will power be back and where can I get warm?"},
     {"Mám se evakuovat? Kde je úkryt?", "Czy mam się ewakuować? Gdzie jest schronienie?", "Should I evacuate? Where is the shelter?"},
@@ -55,8 +59,9 @@ static size_t langIndex(const char *lang)
 
 const char *uiText(Ui id, const char *lang) { return kUi[(size_t)id][langIndex(lang)]; }
 
-const char *categoryLabel(uint8_t c, const char *lang) { return (c >= 1 && c <= kQuestionCategories) ? kCatLabel[c - 1][langIndex(lang)] : ""; }
-const char *categoryQuestion(uint8_t c, const char *lang) { return (c >= 1 && c <= kQuestionCategories) ? kCatQuestion[c - 1][langIndex(lang)] : ""; }
+static bool offered(uint8_t c) { return c >= kFirstQuestionCategory && c <= kQuestionCategories; }
+const char *categoryLabel(uint8_t c, const char *lang) { return offered(c) ? kCatLabel[c - kFirstQuestionCategory][langIndex(lang)] : ""; }
+const char *categoryQuestion(uint8_t c, const char *lang) { return offered(c) ? kCatQuestion[c - kFirstQuestionCategory][langIndex(lang)] : ""; }
 
 const char *nextUiLang(const char *lang) { return kUiLangCodes[(langIndex(lang) + 1) % kUiLangs]; }
 
@@ -136,14 +141,14 @@ static uint32_t lastSunday(uint32_t year, uint32_t month)
     return (last - (last + 4) % 7) * 86400 + 3600; // day 0 was a Thursday
 }
 
-size_t issuedNote(const char *display_lang, uint32_t issued_at, char *out, size_t cap)
+size_t timeNote(Ui what, const char *display_lang, uint32_t t, char *out, size_t cap)
 {
     uint32_t y, m, d;
-    civilFromDays(issued_at / 86400, y, m, d);
-    const bool summer = issued_at >= lastSunday(y, 3) && issued_at < lastSunday(y, 10);
-    const uint32_t local = issued_at + (summer ? 7200 : 3600);
+    civilFromDays(t / 86400, y, m, d);
+    const bool summer = t >= lastSunday(y, 3) && t < lastSunday(y, 10);
+    const uint32_t local = t + (summer ? 7200 : 3600);
     civilFromDays(local / 86400, y, m, d);
-    int n = snprintf(out, cap, "%s %u.%u.%u %u:%02u", uiText(Ui::Issued, display_lang), (unsigned)d, (unsigned)m, (unsigned)y,
+    int n = snprintf(out, cap, "%s %u.%u.%u %u:%02u", uiText(what, display_lang), (unsigned)d, (unsigned)m, (unsigned)y,
                      (unsigned)(local % 86400 / 3600), (unsigned)(local % 3600 / 60));
     return n < 0 ? 0 : ((size_t)n >= cap ? cap - 1 : (size_t)n);
 }

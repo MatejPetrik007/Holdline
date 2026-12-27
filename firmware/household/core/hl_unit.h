@@ -32,6 +32,10 @@ class Platform
     virtual uint32_t uptimeSeconds() = 0;
     // Wall-clock time if the unit has a trustworthy one (GPS, phone), else 0.
     virtual uint32_t rtcSeconds() = 0;
+    // The unit has just written its clock to flash. After the next start it asks how many seconds ago that
+    // was: known if the hardware kept counting (restart, deep sleep), 0 if not (no power).
+    virtual void clockSaved() {}
+    virtual uint32_t secondsSinceClockSaved() { return 0; }
 };
 
 class Listener
@@ -54,7 +58,6 @@ struct AlertInfo {
     uint16_t key_id = 0;
     uint8_t severity = 0;
     uint32_t issued_at = 0, expires_at = 0;
-    bool expired = false;
 };
 
 enum class QuestionState : uint8_t { Empty = 0, Waiting = 1, Sent = 2, Answered = 3 };
@@ -104,10 +107,14 @@ class Unit
     Result onSealed(Bytes sealed);
 
     // ---- alerts and FAQ for the display
-    // The alert to show: the newest stored one. False when there is none.
+    // Number `index` of the alerts that are valid now, 0 = newest. False when there are not so many. An
+    // expired alert is not among them (SPEC 5.4). From memory, for deciding what to draw.
+    bool alertInfo(size_t index, AlertInfo &info);
+    // The same with its text, read from flash and verified again. One that no longer verifies is passed over.
     // `buf` (kMaxSealedMessage bytes) receives the message; `view` points into it.
-    bool currentAlert(AlertInfo &info, Alert &view, uint8_t *buf, size_t cap);
-    size_t alertCount() const;
+    bool alertAt(size_t index, AlertInfo &info, Alert &view, uint8_t *buf, size_t cap);
+    size_t validAlerts();
+    size_t alertCount() const; // all stored ones, also expired
     size_t faqCount() const { return n_faq_; }
     // index 0 = newest.
     bool faqAt(size_t index, Faq &view, uint8_t *buf, size_t cap);
@@ -194,6 +201,9 @@ class Unit
     void advanceTime(uint32_t authentic_time, const Header *signer = nullptr);
     void dropTimeOfRevokedKeys();
     void dropAlertsOfRevokedKeys();
+    bool expired(const AlertInfo &a);
+    bool expendable(const AlertInfo &a, const AlertInfo &b);
+    int validSlot(size_t index);
     bool wasSeen(const Header &h) const;
     void markSeen(const Header &h, bool expired);
     bool isCancelled(uint16_t key_id, uint32_t msg_id) const;
@@ -244,6 +254,7 @@ class Unit
     uint32_t signedTime();
     uint32_t next_question_id_ = 1, reserved_question_id_ = 1;
     bool state_dirty_ = false;
+    uint32_t clock_saved_ = 0; // uptime of the last saveState()
     int load_slot_ = -1; // >= 0 while begin() restores alerts into fixed slots
 
     uint8_t msg_[kMaxRootMessage];           // reassembly output

@@ -14,7 +14,6 @@ enum class Ui : uint8_t {
     NoMessages,
     OriginalNote,   // "original %s - no translation was sent"; %s = language code in upper case
     Cancelled,
-    Expired,
     FaqTitle,
     FaqEmpty,
     Question,
@@ -26,16 +25,22 @@ enum class Ui : uint8_t {
     NotProvisioned,
     Language,
     AskTitle,     // "Ask the authority"
-    AskHint,      // how to use the one button
+    AskOpen,      // how to use the one button: open the list of questions
+    AskHint,      // ... and choose from it
     Back,
-    Issued, // "Issued"; followed by the date and time
+    Issued,     // "Issued"; followed by the date and time
+    ValidUntil, // the same
+    Page,       // "p."; followed by "1/2"
+    BatteryEmpty, // on the screen while the unit is off
+    SwitchedOff,
     Count
 };
 
 // Predefined questions a household can send with the unit's one button (SPEC 5.5).
-// The category number travels encrypted with the text; 0 means free text.
-constexpr uint8_t kQuestionCategories = 5;
-const char *categoryLabel(uint8_t category, const char *lang); // short, for the list; category 1..5
+// The category number travels encrypted with the text; 0 means free text. 1 was medical help. It is not offered
+// any more, so that nobody waits for an answer here instead of calling 155 or 112; the number stays reserved.
+constexpr uint8_t kFirstQuestionCategory = 2, kQuestionCategories = 5; // the first and the last number offered
+const char *categoryLabel(uint8_t category, const char *lang); // short, for the list
 const char *categoryQuestion(uint8_t category, const char *lang);
 // `lang` is "cs", "pl" or "en"; anything else falls back to English.
 const char *uiText(Ui id, const char *lang);
@@ -59,10 +64,10 @@ ChosenFaq chooseFaq(const Faq &f, const char *display_lang);
 // "original PL - no translation was sent" in the display language. Returns the length.
 size_t originalNote(const char *display_lang, Str original_lang, char *out, size_t cap);
 
-// "Issued 24.12.2026 17:57": when the crisis centre signed the alert, in Central European time (Czechia
-// and Poland share it). A unit without a clock can be made to show an old alert, and this is how the
-// reader can tell. Returns the length.
-size_t issuedNote(const char *display_lang, uint32_t issued_at, char *out, size_t cap);
+// "Issued 24.12.2026 17:57" (Ui::Issued) or "Valid until ..." (Ui::ValidUntil), in Central European time (Czechia
+// and Poland share it). A unit without a clock can be made to show an old alert, and the time of issue is how
+// the reader can tell. Returns the length.
+size_t timeNote(Ui what, const char *display_lang, uint32_t t, char *out, size_t cap);
 
 // The haptic band and the hub get one event per line, and part of the line is text from a message.
 // No character of that text may end the line, or the rest would look like an event of its own.

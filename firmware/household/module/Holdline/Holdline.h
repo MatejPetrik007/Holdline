@@ -45,6 +45,10 @@ bool holdlineClientRestricted();
 // the console of the crisis centre reaches its own radio as before. Replace it to decide otherwise.
 bool holdlineRestrictsClients();
 
+// Defined by the patch in NimbleBluetooth.cpp: ask a connected phone for a fast connection, or for the usual one.
+// An update is thousands of small packets.
+void holdlineFastLink(bool fast);
+
 // Authority gateway (crisis-centre radio). The public firmware defines this weak and
 // returning false; the authority's private build overrides it. A unit therefore has no
 // code path that lets it originate ALERT, FAQ, CANCEL or KEYS.

@@ -275,7 +275,7 @@ static void testAlertReach()
             AlertInfo info;
             Alert a;
             static uint8_t buf[kMaxSealedMessage];
-            CHECK_MSG(n.unit->currentAlert(info, a, buf, sizeof(buf)) && info.msg_id == V.num("alerts.all_langs.header.msg_id"), n.id);
+            CHECK_MSG(n.unit->alertAt(0, info, a, buf, sizeof(buf)) && info.msg_id == V.num("alerts.all_langs.header.msg_id"), n.id);
         }
 }
 

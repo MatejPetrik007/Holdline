@@ -14,61 +14,64 @@
 
 namespace NicheGraphics::InkHUD
 {
-// The current alert in the unit's language (SPEC 5.4). Long press: text size.
-class HoldlineAlertApplet : public Applet
+// What the screens share: a text longer than the screen is shown page by page, never cut off.
+class HoldlineApplet : public Applet
 {
   public:
-    // Called by the module when something changed. bringToFront: show this screen now, with a full refresh.
-    void refresh(bool bringToFront = false)
-    {
-        if (bringToFront) {
-            requestAutoshow();
-            requestUpdate(Drivers::EInk::UpdateTypes::FULL); // SPEC 5.4: full refresh for an alert
-        } else
-            requestUpdate();
-    }
+    virtual void changed() { requestUpdate(); } // something it may show is different now
     void onActivate() override { setInputsSubscribed(BUTTON_LONG, true); }
-    void onRender(bool full) override;
-    void onButtonLongPress() override;
+
+  protected:
+    // Draws page `page` of `text` in the current font, from `top` (page 0: from `first`) down to `bottom`.
+    // Returns the number of pages. A `page` that does not exist becomes 0.
+    uint8_t printPage(const std::string &text, int16_t first, int16_t top, int16_t bottom, uint8_t &page);
+    std::string pageMark(uint8_t page, uint8_t pages); // " · p. 1/2", or nothing for a single page
+
+  private:
+    size_t fitting(const std::string &text, size_t from, int16_t height);
 };
 
-// The authority's answers (SPEC 5.5). Long press: next entry.
-class HoldlineFaqApplet : public Applet
+// The alerts that are valid now, in the unit's language (SPEC 5.4). Several alerts, and the pages of a long
+// one, take turns every minute. Long press: the next one at once, or the text size if there is only one page.
+class HoldlineAlertApplet : public HoldlineApplet
 {
   public:
-    // Called by the module when something changed. bringToFront: show this screen now, with a full refresh.
-    void refresh(bool bringToFront = false)
-    {
-        if (bringToFront) {
-            requestAutoshow();
-            requestUpdate(Drivers::EInk::UpdateTypes::FULL); // SPEC 5.4: full refresh for an alert
-        } else
-            requestUpdate();
-    }
-    void onActivate() override { setInputsSubscribed(BUTTON_LONG, true); }
+    void showNew(uint32_t msg_id); // a new alert: this screen now, with a full refresh
+    bool tick(uint32_t uptime);    // about once a second. True: the screen is about to change
+    void changed() override;
+    void onRender(bool full) override;
+    void onButtonLongPress() override;
+    void onShutdown() override;
+
+  private:
+    void turn();
+    size_t index = 0;            // which of the valid alerts
+    uint8_t page = 0, pages = 1; // of its text
+    uint32_t msgId = 0;          // the alert on the screen, 0 = none
+    uint32_t known = 0;          // the valid alerts at the last look, as one number
+    bool off = false;            // the picture that stays while the unit has no power
+};
+
+// The authority's answers (SPEC 5.5). Long press: next page, then the next entry.
+class HoldlineFaqApplet : public HoldlineApplet
+{
+  public:
+    void onForeground() override;
     void onRender(bool full) override;
     void onButtonLongPress() override;
 
   private:
     size_t index = 0;
+    uint8_t page = 0, pages = 1;
 };
 
 // Ask the authority with predefined questions, see the state of own questions, and
 // change the display language (SPEC 5.5, 5.6). Long press opens the list; then short
 // press = next item, long press = choose.
-class HoldlineAskApplet : public Applet
+class HoldlineAskApplet : public HoldlineApplet
 {
   public:
-    // Called by the module when something changed. bringToFront: show this screen now, with a full refresh.
-    void refresh(bool bringToFront = false)
-    {
-        if (bringToFront) {
-            requestAutoshow();
-            requestUpdate(Drivers::EInk::UpdateTypes::FULL); // SPEC 5.4: full refresh for an alert
-        } else
-            requestUpdate();
-    }
-    void onActivate() override { setInputsSubscribed(BUTTON_LONG, true); }
+    void onForeground() override;
     void onBackground() override { setSelecting(false); }
     void onRender(bool full) override;
     void onButtonLongPress() override;
@@ -76,9 +79,10 @@ class HoldlineAskApplet : public Applet
 
   private:
     void setSelecting(bool on);
+    uint8_t firstItem();
     bool selecting = false;
-    uint8_t item = 0;         // 0..4 = question category 1..5, 5 = language, 6 = back
-    std::string lastResult;   // feedback line after sending
+    uint8_t item = 0;       // number of a question category, then kLanguage, then kBack
+    std::string lastResult; // feedback line after sending
 };
 } // namespace NicheGraphics::InkHUD
 
@@ -87,6 +91,7 @@ class HoldlineAskApplet : public Applet
 void holdlineAddApplets(NicheGraphics::InkHUD::InkHUD *inkhud);
 #endif
 
-// The module tells the screens that something changed. kind: 1 = new alert (bring it to
-// the front with a full refresh), 0 = anything else. A no-op on builds without InkHUD.
-void holdlineUiChanged(uint8_t kind);
+// The module tells the screens what happened. No-ops on builds without InkHUD.
+void holdlineUiAlert(uint32_t msg_id); // a new alert
+void holdlineUiChanged();              // anything else
+bool holdlineUiTick(uint32_t uptime);  // about once a second. True: the screen is about to change

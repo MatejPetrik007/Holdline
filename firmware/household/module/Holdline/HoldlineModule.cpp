@@ -19,6 +19,7 @@
 #include "mesh/Channels.h"
 #include "mesh/generated/meshtastic/admin.pb.h"
 #include "mesh/mesh-pb-constants.h"
+#include "sleep.h"
 #include <new>
 
 HoldlineModule *holdlineModule = nullptr;
@@ -302,9 +303,30 @@ HoldlineModule::HoldlineModule() : SinglePortModule("holdline", kPort), concurre
     LOG_INFO("Holdline %s on %s: %s, unit %08x, %u root(s), %u operational key(s)%s", HOLDLINE_VERSION, HOLDLINE_BOARD,
              unit_->provisioned() ? "provisioned" : "NOT PROVISIONED", (unsigned)unit_->unitId(), (unsigned)unit_->trust().rootCount(),
              (unsigned)unit_->trust().keyCount(), holdline_pinned::kDevKeys ? " [DEVELOPMENT KEYS - NOT FOR DEPLOYMENT]" : "");
+    startClean(); // a unit that an earlier firmware has locked
     applyLockedConfig();
     holdline::addonsBegin();
+    sleepObserver_.observe(&preflightSleep);
     setIntervalFromNow(2000);
+}
+
+// Locking a unit stops everybody from changing its settings, so what was set before would stay for good: a radio
+// frequency, a list of ignored senders, pairing without a code, phones that are already paired. A unit starts from
+// the defaults instead, once. The node's own key and everything under /hl stay.
+void HoldlineModule::startClean()
+{
+    static const char *const kDone = "clean";
+    uint8_t b[1];
+    size_t n = 0;
+    if (!unit_->provisioned() || !holdlineRestrictsClients() || holdline::storage().read(kDone, b, sizeof(b), n))
+        return;
+    LOG_INFO("Holdline: first start of a locked unit, back to the default settings");
+    nodeDB->factoryReset(false);
+    config.lora.region = meshtastic_Config_LoRaConfig_RegionCode_EU_868; // upstream makes no key for a node without a region
+    nodeDB->generateCryptoKeyPair();                                     // from the kept key: the node's number stays the same
+    holdline::forgetPairedPhones();
+    b[0] = 1;
+    holdline::storage().write(kDone, hl::Bytes(b, sizeof(b)));
 }
 
 // SPEC 5.1: region, channel and modem preset come from provisioning; the device is managed;
@@ -335,6 +357,20 @@ void HoldlineModule::applyLockedConfig()
     HL_SET(config.device.node_info_broadcast_secs, (uint32_t)INT32_MAX);
     HL_SET(config.security.debug_log_api_enabled, false);
     HL_SET(config.security.admin_channel_enabled, false);
+    if (holdlineRestrictsClients()) { // the crisis centre looks after its own radios
+        // A phone pairs with the code on the unit's screen, never without a code or with a fixed one.
+        HL_SET(config.bluetooth.enabled, true);
+        HL_SET(config.bluetooth.mode, meshtastic_Config_BluetoothConfig_PairingMode_RANDOM_PIN);
+        // SPEC 5.7: a unit sleeps, and the radio or the button wakes it. After a press it stays awake for the first
+        // two of these together, and a phone can connect; then for the second one after the phone's last word.
+        // A unit that is still being set up over the cable does not sleep.
+        HL_SET(config.power.is_power_saving, unit_->provisioned());
+        HL_SET(config.display.screen_on_secs, 60u);
+        HL_SET(config.power.wait_bluetooth_secs, 60u);
+        HL_SET(config.power.min_wake_secs, 10u); // after a packet
+        HL_SET(config.power.ls_secs, 3600u);
+        HL_SET(config.power.sds_secs, holdline::kEmptySleepS);
+    }
     HL_SET(moduleConfig.telemetry.device_telemetry_enabled, false);
     HL_SET(moduleConfig.telemetry.environment_measurement_enabled, false);
     HL_SET(moduleConfig.telemetry.air_quality_enabled, false);
@@ -428,17 +464,32 @@ int32_t HoldlineModule::runOnce()
         rebootPending_ = false;
         rebootAtMsec = millis() + 500; // upstream's deferred reboot
     }
-    if (up != lastTick_ && up % 5 == 0) {
-        lastTick_ = up;
+    if (up - lastSend_ >= 5) {
+        lastSend_ = up;
         sendPendingQuestion();
-        if (up % 60 == 0) {
-            unit_->tick();
-            for (HeldBack &slot : heldBack)
-                if (slot.p && up - slot.since > kHeldBackS)
-                    dropHeldBack(slot);
-        }
+    }
+    if (up != lastUi_) {
+        lastUi_ = up;
+        if (holdlineUiTick(up))
+            awakeUntil_ = up + 3; // let the screen start its refresh; light sleep then waits for the end of it
+    }
+    if (up - lastTick_ >= 60) {
+        lastTick_ = up;
+        unit_->tick();
+        for (HeldBack &slot : heldBack)
+            if (slot.p && up - slot.since > kHeldBackS)
+                dropHeldBack(slot);
+        // The first time a minute after the start: the loop and the screen have worked that long. And the radio?
+        holdline::confirmFirmware(error_code != meshtastic_CriticalErrorCode_NO_RADIO);
     }
     return 100;
+}
+
+// Asked before every light sleep, and before the unit switches off: that is decided elsewhere. Upstream itself stays
+// awake while a phone or a computer talks to the unit, so also during an update.
+int HoldlineModule::mayNotSleep(void *deepSleep)
+{
+    return !deepSleep && (rebootPending_ || holdline::addonsNeedLoop() || holdline::platform().uptimeSeconds() < awakeUntil_);
 }
 
 void HoldlineModule::sendPendingQuestion()
@@ -465,7 +516,7 @@ void HoldlineModule::sendPendingQuestion()
     if (e == ERRNO_OK) {
         unit_->markSent(qid);
         uiGeneration_++;
-        holdlineUiChanged(0);
+        holdlineUiChanged();
     } else
         LOG_WARN("Holdline: question %u not sent yet (error %d)", (unsigned)qid, (int)e);
 }
@@ -475,7 +526,7 @@ hl::Result HoldlineModule::ask(const char *text, uint8_t category, uint32_t &wai
     uint32_t qid = 0;
     hl::Result r = unit_->ask(hl::Str{text, strlen(text)}, category, holdline::batteryPercent(), qid, waitSeconds);
     uiGeneration_++;
-    holdlineUiChanged(0);
+    holdlineUiChanged();
     return r;
 }
 
@@ -487,13 +538,17 @@ bool HoldlineModule::cycleLanguage()
 }
 
 // ------------------------------------------------------------------ events from the engine
-void HoldlineModule::announceAlert()
+void HoldlineModule::announceAlert(uint32_t msg_id)
 {
     static uint8_t buf[hl::kMaxSealedMessage];
     hl::AlertInfo info;
     hl::Alert a;
-    if (!unit_->currentAlert(info, a, buf, sizeof(buf)))
+    size_t i = 0;
+    while (unit_->alertInfo(i, info) && info.msg_id != msg_id) // not always the newest: one can arrive late
+        i++;
+    if (!unit_->alertAt(i, info, a, buf, sizeof(buf)))
         return;
+    holdline::light(info.severity >= hl::kWarning ? 300 : 60); // SPEC 5.4: noticed in the dark, until somebody comes
     hl::Chosen c = hl::chooseText(a, unit_->language());
     // One line for the haptic band, the listening hub and the sign-language screen
     // (hardware/addons/README.md). `tpl` selects the pre-recorded sign-language clip.
@@ -509,13 +564,13 @@ void HoldlineModule::announceAlert()
     }
 }
 
-void HoldlineModule::onAlert(uint32_t)
+void HoldlineModule::onAlert(uint32_t msg_id)
 {
     lastEvent_ = Event::Alert;
     uiGeneration_++;
     holdline::haptic(1);
-    announceAlert();
-    holdlineUiChanged(1);
+    announceAlert(msg_id);
+    holdlineUiAlert(msg_id);
 }
 
 void HoldlineModule::onAlertCancelled(uint32_t msg_id)
@@ -525,7 +580,7 @@ void HoldlineModule::onAlertCancelled(uint32_t msg_id)
     char line[48];
     snprintf(line, sizeof(line), "HL CANCEL id=%08x", (unsigned)msg_id);
     holdline::bandSend(line);
-    holdlineUiChanged(0);
+    holdlineUiChanged();
 }
 
 void HoldlineModule::onFaq(uint32_t faq_id, uint32_t question_id)
@@ -547,7 +602,7 @@ void HoldlineModule::onFaq(uint32_t faq_id, uint32_t question_id)
             holdline::bandSend(line);
             break;
         }
-    holdlineUiChanged(0);
+    holdlineUiChanged();
 }
 
 void HoldlineModule::onKeysUpdated(uint32_t root_id, uint32_t serial)
@@ -579,16 +634,21 @@ const char *HoldlineModule::version() { return HOLDLINE_VERSION; }
 const char *HoldlineModule::board() { return HOLDLINE_BOARD; }
 bool HoldlineModule::devKeys() { return holdline_pinned::kDevKeys; }
 hl::Version HoldlineModule::firmwareFloor() { return holdline::firmwareFloor(); }
-void HoldlineModule::configChanged() { applyLockedConfig(); }
+void HoldlineModule::configChanged()
+{
+    startClean();
+    applyLockedConfig();
+}
 void HoldlineModule::restartSoon()
 {
+    holdline::confirmFirmware(true); // asked for over the link, so this firmware works: do not go back to the previous one
     rebootPending_ = true;
     rebootAt_ = holdline::platform().uptimeSeconds() + 3;
 }
 void HoldlineModule::languageChanged()
 {
     uiGeneration_++;
-    holdlineUiChanged(0);
+    holdlineUiChanged();
 }
 hl::Result HoldlineModule::updateBegin(hl::Bytes manifest, hl::Bytes signature) { return holdline::updateBegin(manifest, signature); }
 hl::Result HoldlineModule::updateWrite(hl::Bytes chunk) { return holdline::updateWrite(chunk); }

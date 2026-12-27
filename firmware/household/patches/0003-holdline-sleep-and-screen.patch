@@ -1,0 +1,111 @@
+diff --git a/src/PowerFSM.cpp b/src/PowerFSM.cpp
+index 3079f31..310b4e7 100644
+--- a/src/PowerFSM.cpp
++++ b/src/PowerFSM.cpp
+@@ -356,6 +356,10 @@ void PowerFSM_setup()
+                       config.device.role == meshtastic_Config_DeviceConfig_Role_ROUTER_LATE)
+                          ? 1
+                          : 0);
++#ifdef HOLDLINE
++    // Holdline: a unit that saves power wakes for a packet the way a router does, for seconds instead of a minute.
++    isRouter |= config.power.is_power_saving;
++#endif
+     bool hasPower = isPowered();
+ 
+     LOG_INFO("PowerFSM init, USB power=%d", hasPower ? 1 : 0);
+@@ -466,7 +470,8 @@ void PowerFSM_setup()
+     // Don't add power saving transitions if we are a power saving tracker or sensor or have Wifi enabled. Sleep will be initiated
+     // through the modules
+ 
+-#if HAS_WIFI && !defined(MESHTASTIC_EXCLUDE_WIFI)
++// Holdline: built without Wi-Fi, and upstream's condition would leave such a build awake for good.
++#if (HAS_WIFI && !defined(MESHTASTIC_EXCLUDE_WIFI)) || defined(HOLDLINE)
+     bool isTrackerOrSensor = config.device.role == meshtastic_Config_DeviceConfig_Role_TRACKER ||
+                              config.device.role == meshtastic_Config_DeviceConfig_Role_TAK_TRACKER ||
+                              config.device.role == meshtastic_Config_DeviceConfig_Role_SENSOR;
+diff --git a/src/graphics/niche/InkHUD/Applets/System/Logo/LogoApplet.cpp b/src/graphics/niche/InkHUD/Applets/System/Logo/LogoApplet.cpp
+index 1f31094..eae5dfb 100644
+--- a/src/graphics/niche/InkHUD/Applets/System/Logo/LogoApplet.cpp
++++ b/src/graphics/niche/InkHUD/Applets/System/Logo/LogoApplet.cpp
+@@ -126,6 +126,13 @@ void InkHUD::LogoApplet::onBackground()
+ // Begin displaying the screen which is shown at shutdown
+ void InkHUD::LogoApplet::onShutdown()
+ {
++#ifdef HOLDLINE
++    // Holdline: the picture that stays is the unit's own (HoldlineAlertApplet::onShutdown). Nothing may cover it.
++    for (SystemApplet *sa : inkhud->systemApplets)
++        if (sa->lockRendering)
++            sa->sendToBackground();
++    return;
++#endif
+     bringToForeground();
+ 
+     textLeft = "";
+@@ -169,6 +176,10 @@ void InkHUD::LogoApplet::onApplyingChanges()
+ 
+ void InkHUD::LogoApplet::onReboot()
+ {
++#ifdef HOLDLINE
++    inkhud->awaitUpdate(); // Holdline: an alert stays readable through a restart
++    return;
++#endif
+     bringToForeground();
+ 
+     textLeft = "";
+diff --git a/src/graphics/niche/InkHUD/Persistence.cpp b/src/graphics/niche/InkHUD/Persistence.cpp
+index f588060..740a103 100644
+--- a/src/graphics/niche/InkHUD/Persistence.cpp
++++ b/src/graphics/niche/InkHUD/Persistence.cpp
+@@ -7,6 +7,12 @@ using namespace NicheGraphics;
+ // Load settings and latestMessage data
+ void InkHUD::Persistence::loadSettings()
+ {
++#ifdef HOLDLINE
++    // Holdline: which screens there are and which one comes first is fixed. Upstream's tips would hide an alert.
++    settings.tips.firstBoot = false;
++    settings.tips.safeShutdownSeen = true;
++    return;
++#endif
+     // Load the InkHUD settings from flash, and check version number
+     // We should only consider the version number if the InkHUD flashdata component reports that we *did* actually load flash data
+     Settings loadedSettings;
+diff --git a/src/nimble/NimbleBluetooth.cpp b/src/nimble/NimbleBluetooth.cpp
+index e01c32c..3061f31 100644
+--- a/src/nimble/NimbleBluetooth.cpp
++++ b/src/nimble/NimbleBluetooth.cpp
+@@ -881,6 +881,20 @@ bool NimbleBluetooth::isConnected()
+     return nimbleBluetoothConnHandle.load() != BLE_HS_CONN_HANDLE_NONE;
+ }
+ 
++#ifdef HOLDLINE
++// Holdline: a fast connection while an update is sent, the way upstream asks for one in onConfigStart().
++void holdlineFastLink(bool fast)
++{
++    const uint16_t connHandle = nimbleBluetoothConnHandle.load();
++    if (!bleServer || connHandle == BLE_HS_CONN_HANDLE_NONE)
++        return; // the update comes over USB
++    if (fast)
++        bleServer->updateConnParams(connHandle, 6, 12, 0, 600);
++    else
++        bleServer->updateConnParams(connHandle, 24, 40, 2, 600);
++}
++#endif
++
+ int NimbleBluetooth::getRssi()
+ {
+ #if defined(CONFIG_IDF_TARGET_ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32C6)
+diff --git a/src/sleep.cpp b/src/sleep.cpp
+index 5c86519..ee8e149 100644
+--- a/src/sleep.cpp
++++ b/src/sleep.cpp
+@@ -78,6 +78,10 @@ RTC_DATA_ATTR int bootCount = 0;
+  */
+ void setCPUFast(bool on)
+ {
++#if defined(HOLDLINE) && defined(ARCH_ESP32)
++    setCpuFrequencyMhz(on ? 240 : 80); // Holdline: upstream lowers the clock only in builds with Wi-Fi
++    return;
++#endif
+ #if defined(ARCH_ESP32) && HAS_WIFI && !HAS_TFT && !defined(T_LORA_PAGER) && !defined(T_DECK)
+ 
+     if (isWifiAvailable()) {

@@ -2,6 +2,8 @@
 
 Both add-ons are designed to work with **existing** Meshtastic firmware features, so no fork is needed. Confirm the feature names against the current [Meshtastic docs](https://meshtastic.org/docs/) (*check upstream*).
 
+A Holdline unit looks for the keyboard and for a wired band when it starts, so connect them before you switch it on. Neither of them can wake a sleeping unit. A unit that finds one of them stays awake all the time and needs much more power.
+
 ## 1. Braille keyboard (blind and deafblind users)
 
 A chorded 6- or 8-dot Braille keyboard with its own small microcontroller (e.g. RP2040 or ATmega32U4).

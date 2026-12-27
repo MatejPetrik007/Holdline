@@ -8,6 +8,7 @@ The firmware for Holdline **household units** and the authority's **relay router
 
 - Receives authority alerts and shows them on the E-Ink screen in the unit's language: Czech, Polish or English.
 - Relays authority packets to its neighbours, so the alert spreads through the whole town with no cell network.
+- Sleeps between messages, so that its battery lasts. The radio wakes it, and so does the button; a phone can connect for two minutes after a press.
 - Lets the owner **ask the authority** a question. It does not let anyone message anyone else.
 - Shows the authority's answers as a trilingual FAQ.
 - Drives the accessibility add-ons: Braille keyboard, haptic band Pro, listening hub and sign-language screen.
@@ -26,7 +27,7 @@ The crisis-centre firmware, the alert signing keys and the provisioning system a
 | [`protocol/`](protocol/) | `holdline.proto`, the wire format and public test vectors |
 | [`household/core/`](household/core/) | The unit engine: portable C++17, no Arduino. All decisions are made here |
 | [`household/module/`](household/module/) | The Meshtastic module: a thin adapter around the engine |
-| [`household/patches/`](household/patches/) | The hooks into upstream Meshtastic, about 90 lines |
+| [`household/patches/`](household/patches/) | The hooks into upstream Meshtastic, about 130 lines |
 | [`household/variants/`](household/variants/) | The DIY board for the E-Ink UI |
 | [`../tools/hl/`](../tools/hl/) | Reference codec in JavaScript; generates the test vectors |
 | [`../tools/sign.mjs`](../tools/sign.mjs) | Release signing (ML-DSA-65 + Ed25519) |

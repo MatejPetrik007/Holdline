@@ -12,7 +12,7 @@
 //   radio <packet>           a Holdline broadcast heard on the radio   -> radio <result>
 //   relay <from> <to> <pkt>  would the unit rebroadcast it? (to = ffffffff for broadcast) -> relay 0|1
 //   tx                       next packet the unit wants to transmit    -> tx <to> <packet> | tx none
-//   show                     what the alert screen shows               -> show <msg_id> <severity> <lang> <fallback 0|1> <expired 0|1> <text> | show none
+//   show [n]                 valid alert number n, 0 = newest          -> show <msg_id> <severity> <lang> <fallback 0|1> 0 <text> | show none
 //   faq <index>              FAQ entry, 0 = newest                     -> faq <faq_id> <lang> <question> <answer> | faq none
 //   questions                state of the unit's own questions         -> questions <id>:<state>,...
 //   state                                                              -> state provisioned=0|1 key=0|1 router=0|1 unit=<hex> lang=<xx> roots=<n> keys=<n> restart=<n>
@@ -169,9 +169,9 @@ int main(int argc, char **argv)
         } else if (cmd == "show") {
             AlertInfo info;
             Alert al;
-            if (u.currentAlert(info, al, buf, sizeof(buf))) {
+            if (u.alertAt((size_t)strtoul(a.c_str(), nullptr, 10), info, al, buf, sizeof(buf))) {
                 Chosen ch = chooseText(al, u.language());
-                printf("show %08x %u %.*s %d %d %s\n", info.msg_id, info.severity, (int)ch.lang.size, ch.lang.data, ch.is_fallback ? 1 : 0, info.expired ? 1 : 0, hexOf(ch.text).c_str());
+                printf("show %08x %u %.*s %d 0 %s\n", info.msg_id, info.severity, (int)ch.lang.size, ch.lang.data, ch.is_fallback ? 1 : 0, hexOf(ch.text).c_str());
             } else
                 printf("show none\n");
         } else if (cmd == "faq") {
