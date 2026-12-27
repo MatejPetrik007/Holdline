@@ -67,6 +67,18 @@ function structuredData(page, lang, T, body) {
   return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;
 }
 
+// app.js would find these one after the other. Named in the page, they load beside it; the addresses have to be the ones
+// that the imports use, or the browser loads them twice.
+const version = html.match(/app\.js\?v=(\d+)/)[1];
+for (const f of ['index.html', 'app.js', 'render.js']) {
+  for (const [, v] of (await readFile(join(src, f), 'utf8')).matchAll(/\?v=(\d+)/g)) {
+    if (v !== version) throw new Error(`site/${f} asks for ?v=${v}, but index.html loads app.js?v=${version}`);
+  }
+}
+const PART_OF = { demo: 'demo.js', solar: 'lab.js' }; // as in app.js
+const preloads = (page, lang) => ['config.js', 'routes.js', 'render.js', 'pins.js', 'content/meta.js', 'extras.js', `content/${lang}.js`, PART_OF[page]]
+  .filter(Boolean).map((f) => `  <link rel="modulepreload" href="/${f}?v=${version}">\n`).join('');
+
 const alternates = (page) => [
   ...LANG_CODES.map((l) => [l, ORIGIN + href(page, l)]),
   ['x-default', page === 'home' ? `${ORIGIN}/` : ORIGIN + href(page, 'en')],
@@ -90,7 +102,7 @@ for (const lang of LANG_CODES) {
     h = swap(h, /<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${description}">`);
     h = swap(h, `<link rel="canonical" href="${ORIGIN}/">`, `<link rel="canonical" href="${url}">${links}`);
     h = swap(h, `<meta property="og:url" content="${ORIGIN}/">`, `<meta property="og:url" content="${url}">`);
-    h = swap(h, '</head>', `  ${structuredData(page, lang, T, body)}\n</head>`);
+    h = swap(h, '</head>', `${preloads(page, lang)}  ${structuredData(page, lang, T, body)}\n</head>`);
     h = swap(h, '<a class="brand" href="/">', `<a class="brand" href="${href('home', lang)}">`);
     h = swap(h, /(<nav id="nav"[^>]*>)<\/nav>/, `<nav id="nav" class="nav" aria-label="Main">${navHtml(T, lang, page)}</nav>`);
     h = swap(h, /<main id="main"[^>]*>.*?<\/main>/s, `<main id="main" class="wrap" tabindex="-1" data-prerendered="${lang}/${page}">${body}</main>`);

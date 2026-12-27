@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Starts an Android emulator, goes through the app on it with the demo unit and leaves pictures in
 # app/flutter/build/pictures. Used by CI; needs Flutter, the Android SDK and KVM.
+# RELEASE_APK=<file> then starts that release build as well. It has to be signed, with any key.
 # SPDX-License-Identifier: GPL-3.0-only
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
@@ -21,3 +22,38 @@ flutter build apk --debug --target=integration_test/app_test.dart
 apk=build/app/outputs/flutter-apk/app-debug.apk
 adb install -g "$apk"
 flutter drive --driver=test_driver/integration_test.dart --use-application-binary="$apk" -d emulator-5554
+[ -n "${RELEASE_APK:-}" ] || exit 0
+
+# A release build is compiled and shrunk in another way, and the test above cannot drive it. So look at it from outside.
+# Waits for a text and prints where on the screen it is.
+find_text() {
+  for _ in $(seq 30); do
+    if adb exec-out uiautomator dump /dev/tty 2> /dev/null | python3 -c '
+import re, sys
+for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
+    if sys.argv[1] in node:
+        x1, y1, x2, y2 = map(int, re.search(r"bounds=.\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node).groups())
+        sys.exit(print((x1 + x2) // 2, (y1 + y2) // 2))
+sys.exit(1)' "$1"; then return; fi
+    sleep 2
+  done
+  echo "not on the screen: $1" >&2
+  return 1
+}
+tap() {
+  local at
+  at="$(find_text "$1")"
+  # shellcheck disable=SC2086
+  adb shell input tap $at
+}
+adb uninstall cz.holdline.app.flutter > /dev/null 2>&1 || true # one with another key would be in the way
+adb install "$RELEASE_APK"
+adb logcat -c
+adb shell am start -W -n cz.holdline.app.flutter/.MainActivity
+tap "Try it without a unit"
+find_text "No real unit is connected"
+tap "Disconnect"
+tap "Find the unit"
+find_text "nearby devices" # Android asks for the permission: the Bluetooth plugin has survived the shrinking
+if adb logcat -d | grep -A 20 -F "FATAL EXCEPTION"; then exit 1; fi
+echo "the release build starts, shows the demo unit and asks for Bluetooth"

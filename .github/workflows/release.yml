@@ -48,7 +48,7 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           gh run download "$GITHUB_RUN_ID" --dir built
           mkdir files
-          cp built/holdline-flutter-android-debug/app-debug.apk "files/holdline-app-flutter-$version-android.apk"
+          cp built/holdline-flutter-android/holdline.apk "files/holdline-app-flutter-$version-android.apk"
           for info in built/*/build-info.txt; do
             board="$(sed -n 's/^board=//p' "$info")"
             grep -qx "version=$version" "$info"
@@ -67,7 +67,7 @@ jobs:
           $test
 
           ### Phone app (Flutter)
-          \`holdline-app-flutter-*-android.apk\` is the Flutter version for Android 8 and newer. On the phone it is called "Holdline Flutter". It is a debug build signed with a one-time key, so remove an older one before you install it. "Try it without a unit" works without hardware. For an iPhone it has to be built in Xcode: [how](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/app/flutter/README.md#build).
+          \`holdline-app-flutter-*-android.apk\` is the Flutter version for Android 8 and newer. On the phone it is called "Holdline Flutter". It is signed with a one-time key, so remove an older one before you install it. "Try it without a unit" works without hardware. For an iPhone it has to be built in Xcode: [how](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/app/flutter/README.md#build).
 
           ### Firmware
           One pair of files for each board:

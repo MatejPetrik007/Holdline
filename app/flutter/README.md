@@ -27,7 +27,7 @@ flutter build apk --debug           # build/app/outputs/flutter-apk/app-debug.ap
 flutter run                         # on a connected phone
 ```
 
-A ready APK is on the [Releases page](https://github.com/MatejPetrik007/Holdline/releases), together with the firmware. Every push also builds one: GitHub → Actions → App (Flutter) → the run → Artifacts → `holdline-flutter-android-debug`.
+A ready APK is on the [Releases page](https://github.com/MatejPetrik007/Holdline/releases), together with the firmware. Every push also builds one: GitHub → Actions → App (Flutter) → the run → Artifacts → `holdline-flutter-android`, compiled ahead and signed with a one-time key like the one on the Releases page. `holdline-flutter-android-debug` is the slower one for developers.
 
 **iPhone:** run `flutter build ios --config-only` once, open `ios/Runner.xcworkspace` in Xcode on a Mac, choose your team under Signing & Capabilities, and run. A release for Google Play or the App Store needs signing keys of your own; there are none here.
 

@@ -11,6 +11,14 @@ final class FoundUnit {
   final String id;
   final String name;
   final int rssi;
+
+  /// The reception, from 1 to 4.
+  int get bars => switch (rssi) {
+    > -60 => 4,
+    > -72 => 3,
+    > -84 => 2,
+    _ => 1,
+  };
 }
 
 /// Why the phone has no connection to a unit.
@@ -18,7 +26,7 @@ enum BluetoothProblem implements Exception { off, denied, missing, pairing, fail
 
 /// Finds units and connects to them. Everything here fails with a [BluetoothProblem].
 abstract interface class Bluetooth {
-  /// Units nearby, strongest first, for as long as somebody listens.
+  /// Units nearby, strongest first, for as long as somebody listens. A pause stops the search as well.
   Stream<List<FoundUnit>> search();
 
   /// Connects and, the first time, pairs.
@@ -54,46 +62,52 @@ class PhoneBluetooth implements Bluetooth {
     final found = <String, FoundUnit>{};
     final listening = <StreamSubscription<void>>[];
     late final StreamController<List<FoundUnit>> out;
-    var over = false;
+    Object? running; // the start that counts; null when the search is over or pauses
+
+    void see(BleDevice device) {
+      final id = device.deviceId;
+      final before = found[id];
+      // CoreBluetooth says 127 when it does not know.
+      final heard = device.rssi == null || device.rssi == 127 ? before?.rssi ?? -100 : device.rssi!;
+      // The strength jumps with every message. The average, compared by bars, keeps the rows still under the finger.
+      final rssi = before == null ? heard : ((3 * before.rssi + heard) / 4).round();
+      final now = found[id] = FoundUnit(id, device.name ?? before?.name ?? id, rssi);
+      if (before != null && (before.name, before.bars) == (now.name, now.bars)) return;
+      out.add([for (var bars = 4; bars > 0; bars--) ...found.values.where((unit) => unit.bars == bars)]);
+    }
 
     Future<void> start() async {
+      final mine = running = Object();
       try {
         await _ready();
-        if (over) return;
-        listening.add(
-          UniversalBle.scanStream.listen((device) {
-            // CoreBluetooth says 127 when it does not know.
-            final rssi = device.rssi == null || device.rssi == 127 ? -100 : device.rssi!;
-            found[device.deviceId] = FoundUnit(device.deviceId, device.name ?? found[device.deviceId]?.name ?? device.deviceId, rssi);
-            out.add([...found.values]..sort((a, b) => b.rssi.compareTo(a.rssi)));
-          }),
-        );
+        if (running != mine) return;
+        listening.add(UniversalBle.scanStream.listen(see));
         listening.add(
           UniversalBle.availabilityStream
               .where((state) => state == AvailabilityState.poweredOff)
               .listen((_) => out.addError(BluetoothProblem.off)),
         );
         await UniversalBle.startScan(scanFilter: ScanFilter(withServices: [Gatt.service]));
-        if (over) await UniversalBle.stopScan();
+        if (running == null) await UniversalBle.stopScan();
       } on Exception catch (e) {
-        if (!over) out.addError(e is BluetoothProblem ? e : BluetoothProblem.failed);
+        if (running == mine) out.addError(e is BluetoothProblem ? e : BluetoothProblem.failed);
       }
     }
 
-    out = StreamController(
-      onListen: start,
-      onCancel: () async {
-        over = true;
-        for (final subscription in listening) {
-          unawaited(subscription.cancel());
-        }
-        try {
-          await UniversalBle.stopScan();
-        } on Exception {
-          // Bluetooth was turned off in the meantime.
-        }
-      },
-    );
+    Future<void> stop() async {
+      running = null;
+      for (final subscription in listening) {
+        unawaited(subscription.cancel());
+      }
+      listening.clear();
+      try {
+        await UniversalBle.stopScan();
+      } on Exception {
+        // Bluetooth was turned off in the meantime.
+      }
+    }
+
+    out = StreamController(onListen: start, onPause: stop, onResume: start, onCancel: stop);
     return out.stream;
   }
 
@@ -216,9 +230,10 @@ class _UnitGatt implements Gatt {
   }
 
   @override
-  Future<void> hurry() async {
+  Future<void> hurry(bool on) async {
     // iOS decides about the speed on its own.
-    if (Platform.isAndroid) await UniversalBle.requestConnectionPriority(_id, BleConnectionPriority.highPerformance);
+    if (!Platform.isAndroid) return;
+    await UniversalBle.requestConnectionPriority(_id, on ? BleConnectionPriority.highPerformance : BleConnectionPriority.balanced);
   }
 
   void _end() {

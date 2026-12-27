@@ -49,11 +49,12 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 
 | Path | What |
 |---|---|
-| `site/` | Static website, deployed to GitHub Pages. Its settings are in `site/config.js` |
+| `site/` | Static website, deployed to GitHub Pages. Its settings are in `site/config.js`. After a change raise the number in every `?v=` of `index.html`, `app.js` and `render.js`; the build stops when they differ |
 | `site/routes.js` | Page addresses, in the form `/<lang>/<slug>` |
 | `site/content/` | Page texts in `en.js`, `cs.js` and `pl.js`, titles and descriptions in `meta.js` |
 | `site/pins.js` | Pin maps and parts lists |
 | `site/channel.json` | Questions and answers in the channel, written by a workflow |
+| `site/theme.js` | Applies the chosen light or dark theme before anything is painted |
 | `site/data/` | Municipalities for the question form. `cz.json` has 6254 Czech ones, with districts and regions as of 1 January 2021 and counts checked against the Czech Statistical Office list of 1 January 2026. `pl.json` has 2479 Polish ones from TERYT TERC as of 1 January 2026 |
 | `site/releases.json`, `site/releases/` | Signed test builds from CI and a demo release, see [Signed releases](#signed-releases) |
 | `site/demo.js` | Blackout simulation: the cell network and Meshtastic managed flooding |

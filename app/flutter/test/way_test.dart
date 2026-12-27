@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holdline/model.dart';
@@ -10,9 +12,9 @@ import 'support.dart';
 
 /// Goes through the app with a unit on the other end of a make-believe Bluetooth.
 void main() {
-  Future<(FakeRadio, HoldlineModel)> connected(WidgetTester tester) async {
+  Future<(FakeRadio, HoldlineModel)> connected(WidgetTester tester, {SlowStore? store}) async {
     final radio = FakeRadio();
-    final model = await tester.start();
+    final model = await tester.start(store: store);
     await tester.choose(cs.connectSearch);
     await tester.until(find.text('Meshtastic_a1b2'));
     expect(find.text('11:22:33:44:55:66'), findsOneWidget);
@@ -108,6 +110,71 @@ void main() {
     radio.unit!.close();
     await tester.until(find.text(cs.errorLost));
     expect(find.text(cs.connectSearch), findsOneWidget);
+  });
+
+  testWidgets('a connection that breaks while the update is still being downloaded', (tester) async {
+    final store = SlowStore();
+    final (radio, _) = await connected(tester, store: store);
+    await tester.until(find.text(cs.updateStart('1.1.0')));
+    await tester.choose(cs.updateStart('1.1.0'));
+    await tester.until(find.text(cs.updateDownloading));
+    radio.unit!.close();
+    await tester.until(find.text(cs.errorLost));
+    // The end of the download changes nothing any more.
+    store.loaded.completeError(const SocketException('offline'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(cs.connectSearch), findsOneWidget);
+    expect(find.text(cs.errorOffline), findsNothing);
+  });
+
+  testWidgets('the list of units holds still while the strength changes', (tester) async {
+    final radio = FakeRadio();
+    await tester.start();
+    await tester.choose(cs.connectSearch);
+    await tester.until(find.text('Meshtastic_a1b2'));
+    void hear(String id, String name, int rssi) => radio.updateScanResult(BleDevice(deviceId: id, name: name, rssi: rssi));
+    double top(String name) => tester.getTopLeft(find.text(name)).dy;
+
+    hear('22:22:22:22:22:22', 'Meshtastic_09ff', -50);
+    await tester.until(find.text('Meshtastic_09ff'));
+    expect(top('Meshtastic_a1b2'), lessThan(top('Meshtastic_09ff')));
+    for (final rssi in [-45, -58, -44, -66, -47]) {
+      hear('22:22:22:22:22:22', 'Meshtastic_09ff', rssi);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(top('Meshtastic_a1b2'), lessThan(top('Meshtastic_09ff')));
+    }
+    // A unit that is really closer comes to the top.
+    for (var i = 0; i < 12; i++) {
+      hear(FakeRadio.id, 'Meshtastic_a1b2', -90);
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(top('Meshtastic_09ff'), lessThan(top('Meshtastic_a1b2')));
+  });
+
+  testWidgets('off the screen, the app neither searches nor asks the unit', (tester) async {
+    final radio = FakeRadio();
+    await tester.start();
+    await tester.choose(cs.connectSearch);
+    await tester.until(find.text('Meshtastic_a1b2'));
+    tester.leave();
+    await tester.pump(const Duration(seconds: 1));
+    expect(radio.scanning, isFalse);
+    tester.comeBack();
+    await tester.pump(const Duration(seconds: 1));
+    expect(radio.scanning, isTrue);
+
+    await tester.choose('Meshtastic_a1b2');
+    await tester.until(find.textContaining('Ukázka: Voda'));
+    await tester.pump(const Duration(seconds: 1));
+    tester.leave();
+    final before = radio.written;
+    await tester.pump(const Duration(minutes: 3));
+    expect(radio.written, before);
+    // Back again, it asks at once.
+    tester.comeBack();
+    await tester.pump(const Duration(seconds: 1));
+    expect(radio.written, greaterThan(before));
+    expect(find.textContaining('Ukázka: Voda'), findsOneWidget);
   });
 
   testWidgets('a wrong code from the unit\'s screen', (tester) async {

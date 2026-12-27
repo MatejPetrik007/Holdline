@@ -28,12 +28,16 @@ export const OLD_SLUGS = {
   build: { en: 'build', cs: 'sestaveni-fw', pl: 'kompilacja' },
 };
 
+// An address can contain anything, also the name of something every object has ("constructor").
+const own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
+
 // Accepts a page key (old "#/demo" links) or a slug in any language.
 function findPage(name) {
   if (!name) return { page: 'home' };
   name = Object.keys(OLD_SLUGS).find((k) => Object.values(OLD_SLUGS[k]).includes(name)) || name;
-  if (MOVED[name]) return { page: MOVED[name][0], anchor: MOVED[name][1] };
-  if (SLUGS[name]) return { page: name };
+  const moved = own(MOVED, name);
+  if (moved) return { page: moved[0], anchor: moved[1] };
+  if (own(SLUGS, name)) return { page: name };
   const page = ROUTES.find((r) => Object.values(SLUGS[r]).includes(name));
   return { page: page || 'home' };
 }

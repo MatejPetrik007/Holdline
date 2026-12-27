@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -52,6 +53,40 @@ void main() {
     await phone.delete(recursive: true);
     await phone.create();
     await expectLater(store.list(), throwsA(isA<IOException>()));
+  });
+
+  test('an error page is not a list without releases', () async {
+    change = (_, _) => utf8.encode('<html>Bad gateway</html>');
+    await expectLater(store.list(), throwsA(isA<IOException>()));
+    // The copy from before stays and is used.
+    change = (_, bytes) => bytes;
+    final count = (await store.list()).length;
+    change = (_, _) => utf8.encode('<html>Bad gateway</html>');
+    expect(await store.list(), hasLength(count));
+    online = false;
+    expect(await store.list(), hasLength(count));
+  });
+
+  test('a phone that cannot keep a copy can still update', () async {
+    // A file where the folder should be: every attempt to save fails, as without free space.
+    await File('${phone.path}/full').create();
+    final full = ReleaseStore(folder: () async => Directory('${phone.path}/full'), keys: store.keys, fetch: store.fetch);
+    final release = (await full.list()).first;
+    expect((await full.download(release)).release.sha256, release.sha256);
+  });
+
+  test('a copy on the phone has to be the promised release too', () async {
+    final release = (await store.list()).first;
+    await store.download(release);
+    final renamed = Release(
+      board: release.board,
+      version: const Version(9, 9, 9),
+      versionText: '9.9.9',
+      size: release.size,
+      sha256: release.sha256,
+      path: release.path,
+    );
+    await expectLater(store.download(renamed), throwsA(isA<BadFirmware>()));
   });
 
   test('a copy that got damaged is downloaded again', () async {

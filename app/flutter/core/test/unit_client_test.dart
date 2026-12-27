@@ -164,6 +164,11 @@ void main() {
     await client.update(await publisher.release('1.1.0', 'test-board', image), ignore);
     expect(await sim.command('image'), '1.1.0 ${image.length} ${Firmware.hashOf(image)}');
     expect((gatt.dropped, gatt.most, gatt.hurried), (0, 3, true));
+
+    // After an update that the unit has refused, the connection goes on at the ordinary speed.
+    final stranger = await Publisher.create();
+    await expectLater(client.update(await stranger.release('2.0.0', 'test-board', image), ignore), refused(Status.badSignature));
+    expect(gatt.hurried, isFalse);
   }, skip: skipWithoutSimulator);
 
   test('a Bluetooth connection that breaks ends everything at once', () async {

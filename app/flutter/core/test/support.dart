@@ -86,7 +86,7 @@ class SimUnit implements UnitPort {
   void poll() {}
 
   @override
-  Future<void> hurry() async {}
+  Future<void> hurry(bool on) async {}
 
   @override
   Future<void> send(Uint8List toRadio) async {
@@ -168,7 +168,7 @@ class SimGatt implements Gatt {
   }
 
   @override
-  Future<void> hurry() async => hurried = true;
+  Future<void> hurry(bool on) async => hurried = on;
 
   @override
   Future<void> disconnect() async {

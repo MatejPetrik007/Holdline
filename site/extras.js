@@ -105,7 +105,8 @@ export function mountMesh() {
     nodes = Array.from({ length: n }, () => ({ x: rnd() * W, y: rnd() * H, lit: -1e9, hop: 0 }));
     const R = Math.max(120, Math.sqrt((W * H) / n) * 1.45);
     links = [];
-    nodes.forEach((a, i) => { a.nb = []; });
+    events = []; // they name nodes of the old layout
+    nodes.forEach((a) => { a.nb = []; });
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
       const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
       if (d < R) { links.push([i, j]); nodes[i].nb.push(j); nodes[j].nb.push(i); }
@@ -214,21 +215,26 @@ export function buildIndex(T, routes, fill, extraPages = {}) {
   return out.map((e) => ({ ...e, hay: norm(`${e.title} ${e.sub} ${e.body || ''}`), ht: norm(e.title) }));
 }
 
-export function mountPalette({ getIndex, getStrings, go }) {
+export function mountPalette({ getIndex, more, getStrings, go }) {
   const dlg = document.createElement('dialog');
   dlg.className = 'palette';
   dlg.innerHTML = `<form method="dialog"><div class="pal-in"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" autocomplete="off" spellcheck="false" role="combobox" aria-controls="pal-list" aria-expanded="true"><kbd>Esc</kbd></div><ul id="pal-list" role="listbox"></ul><p class="pal-keys"></p></form>`;
   document.body.append(dlg);
   const input = dlg.querySelector('input'), list = dlg.querySelector('ul');
   let items = [], sel = 0;
+  // Marks where each term occurs first. The places are found in the plain text, before any HTML is added.
   const hi = (text, terms) => {
-    let h = esc(text);
-    for (const t of terms) {
-      if (!t) continue;
-      const n = norm(text), at = n.indexOf(t);
-      if (at >= 0) { const raw = text.slice(at, at + t.length); h = h.replace(esc(raw), `<mark>${esc(raw)}</mark>`); }
+    const n = norm(text);
+    if (n.length !== text.length) return esc(text); // the places would be off
+    const spots = terms.map((t) => [n.indexOf(t), t.length]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0]);
+    let h = '', done = 0;
+    for (const [at, len] of spots) {
+      if (at + len <= done) continue;
+      const from = Math.max(at, done);
+      h += `${esc(text.slice(done, from))}<mark>${esc(text.slice(from, at + len))}</mark>`;
+      done = at + len;
     }
-    return h;
+    return h + esc(text.slice(done));
   };
   function search() {
     const S = getStrings();
@@ -272,6 +278,7 @@ export function mountPalette({ getIndex, getStrings, go }) {
     search();
     dlg.showModal();
     input.focus();
+    more()?.then(search, () => {}); // what is still on its way joins the list
   };
   document.addEventListener('keydown', (e) => {
     if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !e.target.closest('input, textarea, select, [contenteditable]'))) {
