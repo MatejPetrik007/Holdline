@@ -1,0 +1,19 @@
+{
+  "name": "holdline",
+  "version": "0.0.3-dev",
+  "board": "heltec-wireless-paper",
+  "upstream_commit": "4c89b6937cc5073fc71fa825dfcca7c9f18becee",
+  "built_at": "2026-12-27T01:44:06.294Z",
+  "signature_algs": [
+    "ML-DSA-65",
+    "Ed25519"
+  ],
+  "files": [
+    {
+      "name": "firmware.bin",
+      "size": 1456640,
+      "sha256": "dfd5dfde001cc78aa820b3665aa9c915ee2959a163b1837ce4275143730f5ec1"
+    }
+  ],
+  "note": "TEST release: CI build of Holdline commit 7aa217f (development root keys, not tested on hardware). Not for deployment."
+}

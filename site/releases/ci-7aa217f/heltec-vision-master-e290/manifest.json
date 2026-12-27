@@ -1,0 +1,19 @@
+{
+  "name": "holdline",
+  "version": "0.0.3-dev",
+  "board": "heltec-vision-master-e290",
+  "upstream_commit": "4c89b6937cc5073fc71fa825dfcca7c9f18becee",
+  "built_at": "2026-12-27T01:44:07.418Z",
+  "signature_algs": [
+    "ML-DSA-65",
+    "Ed25519"
+  ],
+  "files": [
+    {
+      "name": "firmware.bin",
+      "size": 1474080,
+      "sha256": "97dfaaab838b0adb1d595ec57ab8502742367e0e2335651fd05071109e547e99"
+    }
+  ],
+  "note": "TEST release: CI build of Holdline commit 7aa217f (development root keys, not tested on hardware). Not for deployment."
+}

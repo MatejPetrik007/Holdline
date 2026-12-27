@@ -1,0 +1,19 @@
+{
+  "name": "holdline",
+  "version": "0.0.3-dev",
+  "board": "diy-s3-eink",
+  "upstream_commit": "4c89b6937cc5073fc71fa825dfcca7c9f18becee",
+  "built_at": "2026-12-27T01:44:10.172Z",
+  "signature_algs": [
+    "ML-DSA-65",
+    "Ed25519"
+  ],
+  "files": [
+    {
+      "name": "firmware.bin",
+      "size": 1473440,
+      "sha256": "ac8f2dbdf3213a2bf0e863a598f508e4607df7c862b06524b21f4cec0592d6f6"
+    }
+  ],
+  "note": "TEST release: CI build of Holdline commit 7aa217f (development root keys, not tested on hardware). Not for deployment."
+}
