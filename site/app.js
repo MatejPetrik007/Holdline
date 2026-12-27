@@ -1,18 +1,19 @@
-import { CONFIG } from './config.js?v=30';
-import { esc, makeFill, navHtml } from './render.js?v=30';
-import { META } from './content/meta.js?v=30';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette, reveal } from './extras.js?v=30';
-import { ROUTES, LANG_CODES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=30';
+import { CONFIG } from './config.js?v=31';
+import { esc, makeFill, navHtml, releasesHtml } from './render.js?v=31';
+import { META } from './content/meta.js?v=31';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette } from './extras.js?v=31';
+import { ROUTES, LANG_CODES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=31';
 
-// Loaded when they are needed: the texts of a language, the blackout demo and the lab under Solar.
+// Loaded when they are needed: the texts of a language, the blackout demo, the lab under Solar and the list of releases.
 const PARTS = {
-  en: () => import('./content/en.js?v=30'),
-  cs: () => import('./content/cs.js?v=30'),
-  pl: () => import('./content/pl.js?v=30'),
-  demo: () => import('./demo.js?v=30'),
-  lab: () => import('./lab.js?v=30'),
+  en: () => import('./content/en.js?v=31'),
+  cs: () => import('./content/cs.js?v=31'),
+  pl: () => import('./content/pl.js?v=31'),
+  demo: () => import('./demo.js?v=31'),
+  lab: () => import('./lab.js?v=31'),
+  releases: async () => (await fetch('/releases.json', { cache: 'no-cache' })).json(),
 };
-const PART_OF = { demo: 'demo', solar: 'lab' }; // page -> part
+const PART_OF = { demo: 'demo', solar: 'lab', firmware: 'releases' }; // page -> part
 const parts = {}; // the ones that are here
 const load = async (name) => { parts[name] ||= await PARTS[name](); };
 // Null when nothing is missing, so that a page whose parts are here opens at once.
@@ -240,7 +241,6 @@ function paint(to) {
   if (to) main.focus({ preventScroll: true });
   if (to?.kept) window.scrollTo(0, to.top);
   else if (!(anchor && showAnchor(anchor)) && to) window.scrollTo(0, to.top);
-  reveal(main);
 }
 
 function wireCopy() {
@@ -354,27 +354,12 @@ async function runVerify(files, show) {
 }
 
 // ---------- releases ----------
-const LOCALE = { cs: 'cs-CZ', pl: 'pl-PL', en: 'en-GB' };
-const fmtDate = (iso) => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString(LOCALE[lang], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC'; };
-
 async function initReleases() {
   const el = $('#rel-list');
+  if ($('.release', el)) return; // the build has written the list into the page
   try {
-    const list = await (await fetch('/releases.json', { cache: 'no-store' })).json();
-    const R = T.ui.releases;
-    // Development and demo builds are labelled as such; a notice shows while there is nothing else to download.
-    const kind = (r) => (/demo/i.test(r.version) ? 'DEMO' : /dev/i.test(r.version) ? 'TEST' : '');
-    const notice = list.length && list.every(kind) ? `<div class="callout warn"><p>${R.testOnly}</p></div>` : '';
-    el.innerHTML = notice + list.map((r) => `<details class="qa release">
-      <summary><span class="name">${esc(r.board)} <span class="ver">v${esc(r.version)}</span></span>${kind(r) ? `<span class="pill warn">${kind(r)}</span>` : ''}</summary><div>
-      ${(r.notes?.[lang] || r.note) ? `<p class="small">${esc(r.notes?.[lang] || r.note)}</p>` : ''}
-      <dl class="meta"><dt>${R.board}</dt><dd><code>${esc(r.board)}</code></dd><dt>${R.commit}</dt><dd><code>${esc(r.upstream_commit)}</code></dd><dt>${R.built}</dt><dd>${esc(fmtDate(r.built_at))}</dd><dt>${R.algs}</dt><dd>${esc((r.signature_algs || []).join(' + '))}</dd></dl>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${R.file}</th><th>${R.size}</th><th>SHA-256</th></tr></thead><tbody>${(r.files || []).map((f) => `<tr><td><a href="/${esc(r.path)}/${esc(f.name)}" download>${esc(f.name)}</a></td><td>${f.size.toLocaleString(LOCALE[lang])} B</td><td><code class="hash">${esc(f.sha256)}</code></td></tr>`).join('')}</tbody></table></div>
-      <p class="links"><a href="/${esc(r.path)}/manifest.json" download>manifest.json</a> · <a href="/${esc(r.path)}/manifest.sig" download>manifest.sig</a> · <a href="${href('firmware', lang, 'verify')}">${R.verify} →</a></p>
-    </div></details>`).join('') || `<p>${R.none}</p>`;
-    // The list pushes the sections below it down, so go back to the one the address asks for.
-    const { anchor } = parseLocation(location);
-    if (anchor) document.getElementById(anchor)?.scrollIntoView();
+    if (!parts.releases) await load('releases');
+    el.innerHTML = releasesHtml(parts.releases, T, lang);
   } catch {
     el.innerHTML = `<p>${T.ui.releases.none}</p>`;
   }
@@ -476,7 +461,8 @@ function loadRest() {
 if (!('leaving' in document.documentElement.dataset)) {
   const at = parseLocation(location);
   if (at.lang) lang = at.lang;
-  (missing(at.page, lang) || Promise.resolve()).then(() => {
+  // The list of releases is in the HTML file already.
+  (missing(at.page === 'firmware' ? null : at.page, lang) || Promise.resolve()).then(() => {
     setLang(lang);
     normalize();
     render();

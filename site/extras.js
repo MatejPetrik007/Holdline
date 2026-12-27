@@ -1,5 +1,5 @@
 // Site-wide extras: a living E-Ink hero screen, an ambient mesh-flooding canvas behind the hero,
-// a ⌘K / "/" search palette across every page, heading anchors and scroll-reveal animations.
+// a ⌘K / "/" search palette across every page and heading anchors.
 
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -287,21 +287,4 @@ export function mountPalette({ getIndex, more, getStrings, go }) {
     }
   });
   return open;
-}
-
-// ---------- scroll reveal ----------
-let io = null;
-export function reveal(root) {
-  if (reduceMotion() || !('IntersectionObserver' in window)) return;
-  io?.disconnect();
-  io = new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-  }, { rootMargin: '0px 0px -6% 0px' });
-  const vh = innerHeight;
-  root.querySelectorAll('.grid > .card, .steps > li, .two > *, .tbl-wrap, .callout, .board-wrap, .post, details.qa, .lab').forEach((el, i) => {
-    if (el.getBoundingClientRect().top < vh * 0.92) return; // already on screen: no flash
-    el.classList.add('rv');
-    el.style.setProperty('--rv-d', `${(i % 4) * 60}ms`);
-    io.observe(el);
-  });
 }

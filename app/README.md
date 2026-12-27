@@ -74,10 +74,10 @@ app/android/emulator-test.sh                             # goes through the whol
 
 ## Trying an update on a real unit
 
-A unit refuses the version it already runs and everything older. The test builds on the website are `0.0.2-dev` and already know the ALERT command. For a first test:
+A unit refuses the version it already runs and everything older. The newest test builds on the website are `0.0.3-dev` and know the ALERT command. For a first test:
 
 1. Flash a unit by cable with a build of your own from `main`: `firmware/household/build.sh <board>`. It is `0.0.0-dev`. The ALERT command (`firmware/protocol/README.md`, section 5) is missing in builds from before 26 December 2026.
-2. The app then offers 0.0.2-dev.
+2. The app then offers 0.0.3-dev.
 
 ## How the transfer works
 

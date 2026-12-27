@@ -10,15 +10,16 @@ const src = fileURLToPath(new URL('../site', import.meta.url));
 const out = process.argv[2] || src;
 const load = (f) => import(pathToFileURL(join(src, f)).href);
 const { ROUTES, LANG_CODES, SLUGS, OLD_SLUGS, href, parseLocation } = await load('routes.js');
-const { makeFill, navHtml, esc } = await load('render.js');
+const { makeFill, navHtml, releasesHtml, esc } = await load('render.js');
 const { META } = await load('content/meta.js');
 const { CONFIG } = await load('config.js');
 const ORIGIN = 'https://holdline.cz';
 const CRISIS_CHECKED = '2026-12-24'; // when the 72-hour page was last checked against its sources
 const html = await readFile(join(src, 'index.html'), 'utf8');
+const releases = JSON.parse(await readFile(join(src, 'releases.json'), 'utf8'));
 
 const swap = (s, from, to) => {
-  if (typeof from === 'string' ? !s.includes(from) : !from.test(s)) throw new Error(`site/index.html no longer contains: ${from}`);
+  if (typeof from === 'string' ? !s.includes(from) : !from.test(s)) throw new Error(`the page no longer contains: ${from}`);
   return s.replace(from, () => to);
 };
 const text = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
@@ -92,7 +93,8 @@ for (const lang of LANG_CODES) {
     if (!META[lang][page]) throw new Error(`site/content/meta.js has no entry for ${lang}/${page}`);
     const url = ORIGIN + href(page, lang);
     const [title, description] = META[lang][page].map(esc);
-    const body = fill(T.pages[page]);
+    let body = fill(T.pages[page]);
+    if (page === 'firmware') body = swap(body, '<div id="rel-list"><p>…</p></div>', `<div id="rel-list">${releasesHtml(releases, T, lang)}</div>`);
     const links = alternates(page).map(([l, u]) => `\n  <link rel="alternate" hreflang="${l}" href="${u}">`).join('');
     let h = swap(html, '<html lang="en">', `<html lang="${lang}">`);
     h = swap(h, /  <script src="\/start\.js[^"]*"><\/script>\n/, ''); // these addresses are already final

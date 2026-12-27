@@ -1,7 +1,7 @@
 // Turns the content strings into HTML. No DOM access, so both the browser (app.js) and the build (tools/pages.mjs) use it.
-import { CONFIG } from './config.js?v=30';
-import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=30';
-import { ROUTES, HIDDEN, href, localizeLinks } from './routes.js?v=30';
+import { CONFIG } from './config.js?v=31';
+import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=31';
+import { ROUTES, HIDDEN, href, localizeLinks } from './routes.js?v=31';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -32,6 +32,23 @@ function computeTable() {
   return `<div class="tbl-wrap"><table class="tbl"><thead><tr>${c.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${COMPUTE
     .map((r) => `<tr><td><b>${esc(tr(r.tier))}</b></td><td>${esc(tr(r.hw))}</td><td>${esc(tr(r.gpu))}</td><td>${esc(tr(r.does))}</td><td style="white-space:nowrap">${esc(r.power)}</td></tr>`)
     .join('')}</tbody></table></div>`;
+}
+
+// ---------- releases ----------
+const LOCALE = { cs: 'cs-CZ', pl: 'pl-PL', en: 'en-GB' };
+const fmtDate = (iso, l) => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString(LOCALE[l], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC'; };
+export function releasesHtml(list, strings, l) {
+  const R = strings.ui.releases;
+  // Development and demo builds are labelled as such; a notice shows while there is nothing else to download.
+  const kind = (r) => (/demo/i.test(r.version) ? 'DEMO' : /dev/i.test(r.version) ? 'TEST' : '');
+  const notice = list.length && list.every(kind) ? `<div class="callout warn"><p>${R.testOnly}</p></div>` : '';
+  return notice + list.map((r) => `<details class="qa release">
+    <summary><span class="name">${esc(r.board)} <span class="ver">v${esc(r.version)}</span></span>${kind(r) ? `<span class="pill warn">${kind(r)}</span>` : ''}</summary><div>
+    ${(r.notes?.[l] || r.note) ? `<p class="small">${esc(r.notes?.[l] || r.note)}</p>` : ''}
+    <dl class="meta"><dt>${R.board}</dt><dd><code>${esc(r.board)}</code></dd><dt>${R.commit}</dt><dd><code>${esc(r.upstream_commit)}</code></dd><dt>${R.built}</dt><dd>${esc(fmtDate(r.built_at, l))}</dd><dt>${R.algs}</dt><dd>${esc((r.signature_algs || []).join(' + '))}</dd></dl>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${R.file}</th><th>${R.size}</th><th>SHA-256</th></tr></thead><tbody>${(r.files || []).map((f) => `<tr><td><a href="/${esc(r.path)}/${esc(f.name)}" download>${esc(f.name)}</a></td><td>${f.size.toLocaleString(LOCALE[l])} B</td><td><code class="hash">${esc(f.sha256)}</code></td></tr>`).join('')}</tbody></table></div>
+    <p class="links"><a href="/${esc(r.path)}/manifest.json" download>manifest.json</a> · <a href="/${esc(r.path)}/manifest.sig" download>manifest.sig</a> · <a href="${href('firmware', l, 'verify')}">${R.verify} →</a></p>
+  </div></details>`).join('') || `<p>${R.none}</p>`;
 }
 
 // ---------- ESP32-S3-DevKitC-1 pin diagram ----------
