@@ -1,7 +1,7 @@
 // Turns the content strings into HTML. No DOM access, so both the browser (app.js) and the build (tools/pages.mjs) use it.
-import { CONFIG } from './config.js?v=31';
-import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=31';
-import { ROUTES, HIDDEN, href, localizeLinks } from './routes.js?v=31';
+import { CONFIG } from './config.js?v=32';
+import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=32';
+import { ROUTES, HIDDEN, href, localizeLinks } from './routes.js?v=32';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -42,12 +42,24 @@ export function releasesHtml(list, strings, l) {
   // Development and demo builds are labelled as such; a notice shows while there is nothing else to download.
   const kind = (r) => (/demo/i.test(r.version) ? 'DEMO' : /dev/i.test(r.version) ? 'TEST' : '');
   const notice = list.length && list.every(kind) ? `<div class="callout warn"><p>${R.testOnly}</p></div>` : '';
-  return notice + list.map((r) => `<details class="qa release">
-    <summary><span class="name">${esc(r.board)} <span class="ver">v${esc(r.version)}</span></span>${kind(r) ? `<span class="pill warn">${kind(r)}</span>` : ''}</summary><div>
-    ${(r.notes?.[l] || r.note) ? `<p class="small">${esc(r.notes?.[l] || r.note)}</p>` : ''}
-    <dl class="meta"><dt>${R.board}</dt><dd><code>${esc(r.board)}</code></dd><dt>${R.commit}</dt><dd><code>${esc(r.upstream_commit)}</code></dd><dt>${R.built}</dt><dd>${esc(fmtDate(r.built_at, l))}</dd><dt>${R.algs}</dt><dd>${esc((r.signature_algs || []).join(' + '))}</dd></dl>
+  // One entry for each board. The list starts with the newest release, so that one comes first and the older ones fold
+  // out below it. A demo is no firmware for its board, so it stays an entry of its own.
+  const boards = new Map();
+  for (const r of list) {
+    const key = kind(r) === 'DEMO' ? r.path : r.board;
+    boards.set(key, [...(boards.get(key) || []), r]);
+  }
+  const pill = (r) => (kind(r) ? `<span class="pill warn">${kind(r)}</span>` : '');
+  const version = (r) => `<span class="ver">v${esc(r.version)}</span> <span class="when">${R.built} ${esc(fmtDate(r.built_at, l))}</span>`;
+  const files = (r) => `${(r.notes?.[l] || r.note) ? `<p class="small">${esc(r.notes?.[l] || r.note)}</p>` : ''}
+    <dl class="meta"><dt>${R.board}</dt><dd><code>${esc(r.board)}</code></dd><dt>${R.commit}</dt><dd><code>${esc(r.upstream_commit)}</code></dd><dt>${R.algs}</dt><dd>${esc((r.signature_algs || []).join(' + '))}</dd></dl>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${R.file}</th><th>${R.size}</th><th>SHA-256</th></tr></thead><tbody>${(r.files || []).map((f) => `<tr><td><a href="/${esc(r.path)}/${esc(f.name)}" download>${esc(f.name)}</a></td><td>${f.size.toLocaleString(LOCALE[l])} B</td><td><code class="hash">${esc(f.sha256)}</code></td></tr>`).join('')}</tbody></table></div>
-    <p class="links"><a href="/${esc(r.path)}/manifest.json" download>manifest.json</a> · <a href="/${esc(r.path)}/manifest.sig" download>manifest.sig</a> · <a href="${href('firmware', l, 'verify')}">${R.verify} →</a></p>
+    <p class="links"><a href="/${esc(r.path)}/manifest.json" download>manifest.json</a> · <a href="/${esc(r.path)}/manifest.sig" download>manifest.sig</a> · <a href="${href('firmware', l, 'verify')}">${R.verify} →</a></p>`;
+  return notice + [...boards.values()].map(([newest, ...older]) => `<details class="qa release">
+    <summary><span class="name">${esc(newest.board)} <span class="ver">v${esc(newest.version)}</span></span>${pill(newest)}</summary><div>
+    <p class="newest">${version(newest)}</p>
+    ${files(newest)}
+    ${older.map((r) => `<details class="older"><summary><span class="name">${version(r)}</span>${pill(r)}</summary><div>${files(r)}</div></details>`).join('')}
   </div></details>`).join('') || `<p>${R.none}</p>`;
 }
 

@@ -146,7 +146,7 @@ details.qa { background: var(--surface); border: 1px solid var(--line); border-r
 details.qa summary { cursor: pointer; padding: 14px 18px; font-weight: 600; list-style: none; display: flex; gap: 12px; align-items: baseline; }
 details.qa summary::-webkit-details-marker { display: none; }
 details.qa summary::before { content: "+"; font: 700 1rem var(--mono); color: var(--accent); width: 1ch; }
-details.qa[open] summary::before { content: "−"; }
+details.qa[open] > summary::before, .older[open] > summary::before { content: "−"; }
 details.qa > div { padding: 0 18px 14px 44px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
 .tabs a { font-size: .85rem; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; color: var(--muted); background: var(--surface); }
@@ -206,6 +206,11 @@ form.f .check input { margin-top: 4px; accent-color: var(--accent); width: 18px;
 .ver { font-family: var(--mono); color: var(--accent); }
 .meta { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: .9rem; margin: 14px 0; }
 .meta dt { color: var(--muted); } .meta dd { margin: 0; overflow-wrap: anywhere; }
+.newest { margin: 0; font-weight: 600; }
+.when { margin-left: 8px; font-size: .88rem; font-weight: 400; color: var(--muted); }
+.older { border-top: 1px solid var(--line); }
+.release .older > summary { padding: 14px 0; }
+.release .older[open] > summary { padding-bottom: 0; }
 
 /* footer */
 .foot { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: .86rem; color: var(--muted); }

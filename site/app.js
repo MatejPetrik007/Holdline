@@ -1,16 +1,16 @@
-import { CONFIG } from './config.js?v=31';
-import { esc, makeFill, navHtml, releasesHtml } from './render.js?v=31';
-import { META } from './content/meta.js?v=31';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette } from './extras.js?v=31';
-import { ROUTES, LANG_CODES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=31';
+import { CONFIG } from './config.js?v=32';
+import { esc, makeFill, navHtml, releasesHtml } from './render.js?v=32';
+import { META } from './content/meta.js?v=32';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette } from './extras.js?v=32';
+import { ROUTES, LANG_CODES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=32';
 
 // Loaded when they are needed: the texts of a language, the blackout demo, the lab under Solar and the list of releases.
 const PARTS = {
-  en: () => import('./content/en.js?v=31'),
-  cs: () => import('./content/cs.js?v=31'),
-  pl: () => import('./content/pl.js?v=31'),
-  demo: () => import('./demo.js?v=31'),
-  lab: () => import('./lab.js?v=31'),
+  en: () => import('./content/en.js?v=32'),
+  cs: () => import('./content/cs.js?v=32'),
+  pl: () => import('./content/pl.js?v=32'),
+  demo: () => import('./demo.js?v=32'),
+  lab: () => import('./lab.js?v=32'),
   releases: async () => (await fetch('/releases.json', { cache: 'no-cache' })).json(),
 };
 const PART_OF = { demo: 'demo', solar: 'lab', firmware: 'releases' }; // page -> part
