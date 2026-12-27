@@ -7,7 +7,7 @@
 
 # Holdline
 
-**Meshtastic E-Ink node: open hardware, off-grid, verifiable**
+**Blackout alerts at home without internet or mobile signal**
 
 [![Website](https://img.shields.io/badge/website-holdline.cz-0d7a5c)](https://holdline.cz/) [![Software license](https://img.shields.io/badge/software-GPL--3.0-0d7a5c)](LICENSE) [![Hardware license](https://img.shields.io/badge/hardware-CERN--OHL--S--2.0-0d7a5c)](LICENSE-HARDWARE) [![Last commit](https://img.shields.io/github/last-commit/MatejPetrik007/Holdline?color=0d7a5c)](https://github.com/MatejPetrik007/Holdline/commits/main)
 
@@ -20,22 +20,25 @@
 
 </div>
 
-An open-hardware, solar-powered [Meshtastic](https://meshtastic.org) LoRa node for ESP32-S3 boards with E-Ink displays:
+Holdline is a proposed radio network for municipalities. Each home would have a small solar-powered node with an E-Ink screen, and the nodes would pass alerts from crisis management to each other over LoRa. The node is open hardware built around an ESP32-S3 and runs [Meshtastic](https://meshtastic.org) firmware.
 
-- **Delivered fully assembled** to every household: plug in the solar panel and mount it. Soldering is optional.
-- **Blackout demo**: an interactive simulation of an alert failing over the cell network and reaching every node through the mesh (Cieszyn / Český Těšín).
-- **Or build it at home** with a parts list (with shop links), an interactive pin diagram, a pin-by-pin wiring guide and a DIY firmware variant ([`hardware/`](hardware/), [`variants/diy_s3_eink/`](variants/diy_s3_eink/)).
-- **Runs off-grid on solar**: a 2–6 W panel plus one 18650 cell.
-- **Accessibility add-ons** for deaf, blind and deafblind people: a Braille keyboard and the haptic band Pro (proposed for state supply) (with sound recognition and an optional speech-to-text hub), both open hardware; delivery by a technician on request ([`hardware/addons/`](hardware/addons/)).
-- **Crisis centre Q&A**: people ask only the crisis centre, never each other. Approved questions are auto-translated into EN / CS / PL and published with the official answer in a read-only channel.
-- **Lab** (on the Solar tab): type a message to see its bytes, time on air, link budget and LoRa chirps for every preset; size a solar setup per month and simulate two weeks of weather.
-- **Verifiable firmware**: SHA-256 manifests signed with ML-DSA-65 (FIPS 204) + Ed25519, verified entirely in the browser.
+**Status: prototype.** The firmware builds in CI but [has not run on hardware yet](firmware/README.md). No nodes are being delivered and no municipality has joined. We propose that the state would supply every household with an assembled node, but no authority has approved that.
 
-> Unofficial community project. Not affiliated with or endorsed by the Meshtastic project. LoRa use is regulated; check your local rules.
+What you can find here:
+
+- A [blackout simulation](https://holdline.cz/en/blackout) of Cieszyn and Český Těšín, where an alert fails over the cell network and then reaches homes through the mesh.
+- [Instructions for building a node](https://holdline.cz/en/hardware#pins): a parts list with shop links, an interactive pin diagram, a wiring guide and a firmware variant for the DIY board ([`hardware/`](hardware/), [`variants/diy_s3_eink/`](variants/diy_s3_eink/)). It runs on a 2–6 W solar panel and one 18650 cell.
+- Reference designs of add-ons for deaf, blind and deafblind people ([`hardware/addons/`](hardware/addons/)). They include a Braille keyboard and a haptic band that recognises sounds, with an optional speech-to-text hub.
+- [Calculators](https://holdline.cz/en/solar#lab) for airtime, link budget and solar power. They also draw the LoRa chirps of your message for every preset.
+- A phone app for Android and iPhone that updates a node's firmware over Bluetooth ([`app/`](app/README.md)).
+- A read-only [question channel](https://holdline.cz/en/faq) in English, Czech and Polish. Users cannot message each other.
+- Firmware releases signed with ML-DSA-65 (FIPS 204) and Ed25519. The [Firmware page](https://holdline.cz/en/firmware#verify) checks them in your browser.
+
+> This is an unofficial community project. It is not affiliated with or endorsed by the Meshtastic project. LoRa radio is regulated, so check your local rules before transmitting.
 
 ## Publisher key fingerprints
 
-Compare these with the fingerprints shown on the Verify page:
+Compare these with the fingerprints that the [Firmware page](https://holdline.cz/en/firmware#verify) shows after it checks a release:
 
 ```
 ML-DSA-65  5bfb726d48249bf18f6e570ea20da1b68c149f2cc723f5c5d74dce3ea443cff2
@@ -46,46 +49,52 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 
 | Path | What |
 |---|---|
-| `site/` | Static website, deployed to GitHub Pages. Addresses are `/<lang>/<slug>`, set in `site/routes.js`; `tools/pages.mjs` writes one complete HTML file per address at deploy, plus `sitemap.xml`, `robots.txt` and `llms.txt`. Titles and descriptions are in `site/content/meta.js`. Content in `site/content/{en,cs,pl}.js`, pin maps in `site/pins.js`, settings in `site/config.js` |
-| `site/channel.json` | Read-only Q&A channel data (written by the workflow) |
-| `site/data/` | Municipalities for the question form: `cz.json` (6254 obcí, district and region as of 1 January 2021, counts checked against the Czech Statistical Office list of 1 January 2026) and `pl.json` (2479 gminy, TERYT TERC as of 1 January 2026) |
-| `site/releases.json`, `site/releases/` | Signed releases: a **demo** of random bytes and **test** builds from CI (see [Signed releases](#signed-releases)) |
-| `site/demo.js` | Blackout simulation (cell network vs. Meshtastic managed flooding) |
-| `site/lab.js` | Lab (bottom of the Solar tab): LoRa packet/airtime calculator, chirp visualiser, solar autonomy simulator |
-| `site/extras.js` | Living E-Ink hero, ambient mesh canvas, ⌘K search palette, heading anchors, scroll reveal |
-| `site/vendor/noble.js` | Bundled ML-DSA + Ed25519 verifier (`npm run vendor`) |
+| `site/` | Static website, deployed to GitHub Pages. Its settings are in `site/config.js` |
+| `site/routes.js` | Page addresses, in the form `/<lang>/<slug>` |
+| `site/content/` | Page texts in `en.js`, `cs.js` and `pl.js`, titles and descriptions in `meta.js` |
+| `site/pins.js` | Pin maps and parts lists |
+| `site/channel.json` | Questions and answers in the channel, written by a workflow |
+| `site/data/` | Municipalities for the question form. `cz.json` has 6254 Czech ones, with districts and regions as of 1 January 2021 and counts checked against the Czech Statistical Office list of 1 January 2026. `pl.json` has 2479 Polish ones from TERYT TERC as of 1 January 2026 |
+| `site/releases.json`, `site/releases/` | Signed test builds from CI and a demo release, see [Signed releases](#signed-releases) |
+| `site/demo.js` | Blackout simulation: the cell network and Meshtastic managed flooding |
+| `site/lab.js` | Calculators at the bottom of the Solar page: airtime, LoRa chirps, solar power |
+| `site/extras.js` | Animated E-Ink screen and background on the home page, search (⌘K), heading links |
+| `site/vendor/noble.js` | Bundled library that checks ML-DSA and Ed25519 signatures, built with `npm run vendor` |
+| `tools/pages.mjs` | Runs at deploy. Writes one complete HTML file per address, `start.js` (opens `/` in the visitor's language before anything is painted), `sitemap.xml`, `robots.txt` and `llms.txt` |
 | `tools/sign.mjs` | Key generation and release signing |
 | `tools/sign-ci.sh` | Signs the CI builds of a firmware tag, all boards at once |
 | `tools/channel.mjs` | Translates questions and answers with Claude and updates the channel |
-| `hardware/` | Open-hardware docs: parts list, wiring, accessibility add-ons |
-| `firmware/` | Public household-unit firmware: [specification](firmware/SPEC.md), [protocol and test vectors](firmware/protocol/), unit engine with host tests, Meshtastic overlay. Builds in CI; [not yet run on hardware](firmware/README.md) |
-| `app/` | Phone app for Android and iPhone: signed firmware updates over Bluetooth, the current alert, questions, the unit's language. In two versions, Flutter and native. [Not yet tried with a real unit](app/README.md) |
-| `variants/diy_s3_eink/` | Firmware variant for the DIY board (copy into `meshtastic/firmware/variants/`) |
+| `hardware/` | Parts list, wiring and accessibility add-ons |
+| `firmware/` | Public firmware of the household unit: [specification](firmware/SPEC.md), [protocol and test vectors](firmware/protocol/), the unit engine with tests that run on a computer, and the Meshtastic module. [Not yet run on hardware](firmware/README.md) |
+| `app/` | Phone app for Android and iPhone, in a Flutter and a native version. It installs signed firmware updates over Bluetooth, shows the current alert, sends questions and changes the unit's language. [Not yet tried with a real unit](app/README.md) |
+| `variants/diy_s3_eink/` | Firmware variant for the DIY board, to be copied into `meshtastic/firmware/variants/` |
 
-## How the Q&A channel works
+## How the question channel works
+
+In a real deployment only the municipality's crisis centre would answer. No municipality has joined yet, so for now the project's maintainer does.
 
 1. A visitor fills in the question form on the website. It opens a pre-filled GitHub issue (`.github/ISSUE_TEMPLATE/question.yml`).
-2. `.github/workflows/question-lock.yml` **locks the issue**, so only maintainers can comment and users can't talk to each other. Nothing is published yet.
-3. A maintainer reads the question and sets the label **`approved`**. `.github/workflows/question-channel.yml` then translates it into EN / CS / PL and adds it to `site/channel.json`.
-4. A maintainer (the crisis centre) comments on the issue. That comment is the official answer: it is translated, published to the channel, and the issue is closed. Answering a question that has no label yet approves it as well.
+2. `.github/workflows/question-lock.yml` locks the issue, so only maintainers can comment. Nothing is on the website yet, but the issue itself is public.
+3. A maintainer reads the question and sets the label `approved`. `.github/workflows/question-channel.yml` then translates it into English, Czech and Polish and adds it to `site/channel.json`.
+4. A maintainer comments on the issue. The workflow translates that comment, publishes it in the channel as the answer and closes the issue. Answering a question that has no label yet approves it as well.
 5. The site redeploys automatically.
 
-**Setup:** create the label `approved` and add the repository secret `ANTHROPIC_API_KEY` (Settings → Secrets → Actions); set a monthly spending limit for that key. Without the key, approved questions are still published, just untranslated.
+To set it up, create the label `approved`, add the repository secret `ANTHROPIC_API_KEY` (Settings → Secrets → Actions) and set a monthly spending limit for that key. Without the key, approved questions are published untranslated.
 
 ## Registrations
 
-The Form tab is a placeholder. Whoever deploys Holdline puts their own form there, with their own hosting and database. It would ask about disabilities, which is health data (GDPR Article 9), so registrations must never go into public issues or ordinary e-mail.
+The Form page is a placeholder, and nobody collects registrations yet. Whoever deploys Holdline puts their own form there, with their own hosting and database. The form would ask about disabilities, which is health data (GDPR Article 9), so registrations must never go into public issues or ordinary e-mail.
 
 ## Signed releases
 
-Listed in [`site/releases.json`](site/releases.json) and on the website's Firmware page. Each directory holds `firmware.bin`, `manifest.json` and `manifest.sig`; drop the three files on the Verify page, or press its demo button.
+Signed releases are listed in [`site/releases.json`](site/releases.json) and on the [Firmware page](https://holdline.cz/en/firmware). Each directory holds `firmware.bin`, `manifest.json` and `manifest.sig`. To check a release, drop the three files on that page, or press the demo button there to try it out.
 
 | Directory | What |
 |---|---|
 | [`site/releases/ci-6a93dcc/<board>/`](site/releases/ci-6a93dcc/) | **Test builds**, version `0.0.2-dev`, from the [Firmware workflow](.github/workflows/firmware.yml) run on commit `6a93dcc` (tag `firmware-v0.0.2-dev`), one per board: `diy-s3-eink`, `heltec-vision-master-e213`, `heltec-vision-master-e290`, `heltec-wireless-paper`. `build-info.txt` is the CI's own record (SHA-256 included). They pin the publisher key above and the **development root keys**, and have not run on hardware: not for deployment. `firmware.bin` is the application image a signed update carries; a first flash needs the factory image from the CI artifact. |
 | [`site/releases/demo-0.0.1/`](site/releases/demo-0.0.1/) | **Demo**: 4096 random bytes, not firmware. Only for trying the verifier. |
 
-The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is something else: it holds the phone app (the [Flutter version](app/README.md#two-versions)) together with the firmware images for a first flash by cable, straight from CI and not signed by the publisher. A tag `v<version>` fills it, see [`release.yml`](.github/workflows/release.yml). Test builds are `v0.0.0-dev` there as well.
+The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is separate. It holds the [Flutter version](app/README.md#two-versions) of the phone app and the firmware images for a first flash by cable. Those come straight from CI and are not signed by the publisher. Pushing a tag `v<version>` fills the page, see [`release.yml`](.github/workflows/release.yml). Until the real root keys exist, every release there is marked as a test build, whatever its version.
 
 ## Signing a release
 
@@ -97,7 +106,7 @@ node tools/sign.mjs sign path/to/firmware.bin site/releases/v1.0.0 \
   --note "..." --note-cs "..." --note-pl "..."
 ```
 
-`--note` goes into the signed manifest; `--note-cs`, `--note-pl` and `--note-en` only into `site/releases.json`, so that the Firmware page shows the note in the reader's language.
+`--note` goes into the signed manifest. `--note-cs`, `--note-pl` and `--note-en` go only into `site/releases.json`, so that the Firmware page can show the note in the reader's language.
 
 Then commit `site/releases/`, `site/releases.json` and (after keygen) `site/pubkey.json`, and update the fingerprints in this README.
 
@@ -139,8 +148,8 @@ npm run serve    # http://localhost:8080
 
 ## Reporting a vulnerability
 
-Privately, please: see [`SECURITY.md`](SECURITY.md).
+Please report it privately. [`SECURITY.md`](SECURITY.md) says how.
 
 ## Licences
 
-Firmware-related code and website: GPL-3.0 (`LICENSE`). Hardware designs: CERN-OHL-S-2.0 (`LICENSE-HARDWARE`).
+Firmware-related code and the website are under GPL-3.0 ([`LICENSE`](LICENSE)). Hardware designs are under CERN-OHL-S-2.0 ([`LICENSE-HARDWARE`](LICENSE-HARDWARE)).

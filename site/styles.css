@@ -40,6 +40,7 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 116px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--sans); }
+[data-leaving] body { visibility: hidden; } /* start.js is opening the page in the visitor's language */
 body::before { /* faint e-paper grain */
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; opacity: .5;
   background-image: radial-gradient(color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px);

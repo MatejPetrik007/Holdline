@@ -17,7 +17,7 @@ There are two separate versions with the same functions. They share the texts an
 | Written in | Dart, one code for both systems | Android: Kotlin and Compose. iPhone: Swift and SwiftUI |
 | Name on the phone | Holdline Flutter | Holdline |
 | Id | `cz.holdline.app.flutter` | `cz.holdline.app` |
-| Version | `0.0.0-dev` | `0.1.0` |
+| Version | `0.0.1` | `0.1.0` |
 | Workflow | App (Flutter) | App |
 | On the [Releases page](https://github.com/MatejPetrik007/Holdline/releases) | yes, together with the firmware | no |
 
