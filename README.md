@@ -62,6 +62,7 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 | `site/vendor/noble.js` | Bundled library that checks ML-DSA and Ed25519 signatures, built with `npm run vendor` |
 | `tools/pages.mjs` | Runs at deploy. Writes one complete HTML file per address, `start.js` (opens `/` in the visitor's language before anything is painted), `sitemap.xml`, `robots.txt` and `llms.txt` |
 | `tools/sign.mjs` | Key generation and release signing |
+| `tools/sign-ci.sh` | Signs the CI builds of a firmware tag, all boards at once |
 | `tools/channel.mjs` | Translates questions and answers with Claude and updates the channel |
 | `hardware/` | Parts list, wiring and accessibility add-ons |
 | `firmware/` | Public firmware of the household unit: [specification](firmware/SPEC.md), [protocol and test vectors](firmware/protocol/), the unit engine with tests that run on a computer, and the Meshtastic module. [Not yet run on hardware](firmware/README.md) |
@@ -90,8 +91,8 @@ Signed releases are listed in [`site/releases.json`](site/releases.json) and on 
 
 | Directory | What |
 |---|---|
-| [`site/releases/ci-253bc34/<board>/`](site/releases/ci-253bc34/) | Test builds, version `0.0.0-dev`, from the [Firmware workflow](.github/workflows/firmware.yml) run on commit `253bc34`, one each for `diy-s3-eink`, `heltec-vision-master-e213`, `heltec-vision-master-e290` and `heltec-wireless-paper`. **Not for deployment:** they trust the development root keys as well as the publisher key above, and they have not run on hardware. `build-info.txt` is the CI's own record, including the SHA-256. `firmware.bin` is the application image that a signed update carries. A first flash needs the factory image from the CI artifact. |
-| [`site/releases/demo-0.0.1/`](site/releases/demo-0.0.1/) | 4096 random bytes for trying out the check. This is not firmware. |
+| [`site/releases/ci-6a93dcc/<board>/`](site/releases/ci-6a93dcc/) | **Test builds**, version `0.0.2-dev`, from the [Firmware workflow](.github/workflows/firmware.yml) run on commit `6a93dcc` (tag `firmware-v0.0.2-dev`), one per board: `diy-s3-eink`, `heltec-vision-master-e213`, `heltec-vision-master-e290`, `heltec-wireless-paper`. `build-info.txt` is the CI's own record (SHA-256 included). They pin the publisher key above and the **development root keys**, and have not run on hardware: not for deployment. `firmware.bin` is the application image a signed update carries; a first flash needs the factory image from the CI artifact. |
+| [`site/releases/demo-0.0.1/`](site/releases/demo-0.0.1/) | **Demo**: 4096 random bytes, not firmware. Only for trying the verifier. |
 
 The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is separate. It holds the [Flutter version](app/README.md#two-versions) of the phone app and the firmware images for a first flash by cable. Those come straight from CI and are not signed by the publisher. Pushing a tag `v<version>` fills the page, see [`release.yml`](.github/workflows/release.yml). Until the real root keys exist, every release there is marked as a test build, whatever its version.
 
@@ -108,6 +109,16 @@ node tools/sign.mjs sign path/to/firmware.bin site/releases/v1.0.0 \
 `--note` goes into the signed manifest. `--note-cs`, `--note-pl` and `--note-en` go only into `site/releases.json`, so that the Firmware page can show the note in the reader's language.
 
 Then commit `site/releases/`, `site/releases.json` and (after keygen) `site/pubkey.json`, and update the fingerprints in this README.
+
+### Signing test builds from CI
+
+A tag `firmware-v<version>-<suffix>` builds every board with that version. The version has to be higher than the last one: a unit refuses the version it already runs, and the suffix does not count (`0.0.2-dev` and `0.0.2-dev2` are equal). When the run is finished, on the machine with the keys:
+
+```bash
+tools/sign-ci.sh firmware-v0.0.2-dev
+```
+
+It downloads the images with the [GitHub CLI](https://cli.github.com) (`gh auth login` once). Without it, download the zips from the run in the browser, put them in `.ci/` and add `--zips`, or `--zips <dir>` for another directory. The script checks that the board, version, commit and SHA-256 of each image are those in the CI's record, and signs them after you confirm. Before you do, make sure that the run has passed and compare the hashes with the summary of the run on GitHub.
 
 ### Keeping the two keys apart
 

@@ -1,10 +1,10 @@
 [
   {
     "name": "holdline",
-    "version": "0.0.0-dev",
+    "version": "0.0.2-dev",
     "board": "diy-s3-eink",
     "upstream_commit": "4c89b6937cc5073fc71fa825dfcca7c9f18becee",
-    "built_at": "2026-11-28T23:20:52.919Z",
+    "built_at": "2026-12-27T00:25:52.310Z",
     "signature_algs": [
       "ML-DSA-65",
       "Ed25519"
@@ -12,24 +12,23 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1457904,
-        "sha256": "9e7d0b02205bd9908daf903e7a29c5044fbd8576163572f38c629c327b1f7120"
+        "size": 1468976,
+        "sha256": "829e0702cfe455df5227353acfd090ced1e3ea63a418f54726ee8b78dc1b1a18"
       }
     ],
-    "note": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
-    "path": "releases/ci-253bc34/diy-s3-eink",
+    "note": "TEST release: CI build of Holdline commit 6a93dcc (development root keys, not tested on hardware). Not for deployment.",
     "notes": {
-      "en": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
-      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline 253bc34 (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
-      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline 253bc34 (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
-    }
+      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline 6a93dcc (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
+      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline 6a93dcc (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
+    },
+    "path": "releases/ci-6a93dcc/diy-s3-eink"
   },
   {
     "name": "holdline",
-    "version": "0.0.0-dev",
+    "version": "0.0.2-dev",
     "board": "heltec-vision-master-e213",
     "upstream_commit": "4c89b6937cc5073fc71fa825dfcca7c9f18becee",
-    "built_at": "2026-11-28T23:20:52.804Z",
+    "built_at": "2026-12-27T00:25:52.193Z",
     "signature_algs": [
       "ML-DSA-65",
       "Ed25519"
@@ -37,24 +36,23 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1461168,
-        "sha256": "ad9a096ec7de35d532a2e6d61923b3e52b83bd659b2e58d8a13dc7a1e556a9b6"
+        "size": 1472048,
+        "sha256": "e2044085d429df6a96ff1af54f3e7cc1b4f2fc70abe7d8421ce45acf41b4cbcc"
       }
     ],
-    "note": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
-    "path": "releases/ci-253bc34/heltec-vision-master-e213",
+    "note": "TEST release: CI build of Holdline commit 6a93dcc (development root keys, not tested on hardware). Not for deployment.",
     "notes": {
-      "en": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
-      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline 253bc34 (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
-      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline 253bc34 (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
-    }
+      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline 6a93dcc (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
+      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline 6a93dcc (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
+    },
+    "path": "releases/ci-6a93dcc/heltec-vision-master-e213"
   },
   {
     "name": "holdline",
-    "version": "0.0.0-dev",
+    "version": "0.0.2-dev",
     "board": "heltec-vision-master-e290",
     "upstream_commit": "4c89b6937cc5073fc71fa825dfcca7c9f18becee",
-    "built_at": "2026-11-28T23:20:52.693Z",
+    "built_at": "2026-12-27T00:25:52.079Z",
     "signature_algs": [
       "ML-DSA-65",
       "Ed25519"
@@ -62,24 +60,23 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1459344,
-        "sha256": "e2a97c3616799b39f85f8037315dc791508801e09006c5ed20dca29f635c7ce2"
+        "size": 1470256,
+        "sha256": "cedcb3744b306f113e00e17c57bb81c3861ae42c66c338390bd40e60b2b339d6"
       }
     ],
-    "note": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
-    "path": "releases/ci-253bc34/heltec-vision-master-e290",
+    "note": "TEST release: CI build of Holdline commit 6a93dcc (development root keys, not tested on hardware). Not for deployment.",
     "notes": {
-      "en": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
-      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline 253bc34 (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
-      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline 253bc34 (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
-    }
+      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline 6a93dcc (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
+      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline 6a93dcc (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
+    },
+    "path": "releases/ci-6a93dcc/heltec-vision-master-e290"
   },
   {
     "name": "holdline",
-    "version": "0.0.0-dev",
+    "version": "0.0.2-dev",
     "board": "heltec-wireless-paper",
     "upstream_commit": "4c89b6937cc5073fc71fa825dfcca7c9f18becee",
-    "built_at": "2026-11-28T23:20:52.580Z",
+    "built_at": "2026-12-27T00:25:51.950Z",
     "signature_algs": [
       "ML-DSA-65",
       "Ed25519"
@@ -87,17 +84,16 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1440848,
-        "sha256": "d010e86d23912602f9a4f85ede943696f029a3632e4cfaec902ada35574cf15b"
+        "size": 1451648,
+        "sha256": "4583d50a1863b2afd9e5f144b4022a9fc0d23b97052b1b3a87ff1b915f427595"
       }
     ],
-    "note": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
-    "path": "releases/ci-253bc34/heltec-wireless-paper",
+    "note": "TEST release: CI build of Holdline commit 6a93dcc (development root keys, not tested on hardware). Not for deployment.",
     "notes": {
-      "en": "TEST release: CI build of Holdline commit 253bc34 (development root keys, not tested on hardware). Not for deployment.",
-      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline 253bc34 (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
-      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline 253bc34 (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
-    }
+      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline 6a93dcc (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
+      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline 6a93dcc (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
+    },
+    "path": "releases/ci-6a93dcc/heltec-wireless-paper"
   },
   {
     "name": "holdline",

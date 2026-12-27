@@ -169,7 +169,7 @@ if (cmd === 'keygen') {
   for (const alg of Object.keys(ALGS))
     if (priv[alg]) {
       sig[alg] = hex(signWith(alg, priv[alg], manifestBytes));
-      if (!verifies(alg, sig[alg], manifestBytes, pub)) console.error(`WARNING: the ${alg} key does not belong to ${pubFile}; the website and the units will refuse this release.`);
+      if (!verifies(alg, sig[alg], manifestBytes, pub)) fail(`The ${alg} key does not belong to ${pubFile}: the website and the units would refuse this release. Nothing signed.`);
     }
   mkdirSync(outDir, { recursive: true });
   copyFileSync(bin, join(outDir, 'firmware.bin'));

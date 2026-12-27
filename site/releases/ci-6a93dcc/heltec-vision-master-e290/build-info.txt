@@ -1,0 +1,9 @@
+board=heltec-vision-master-e290
+version=0.0.2-dev
+holdline_commit=6a93dccdb10c03bc986a6057092e8db834340b86
+upstream=v2.8.2.4c89b69 (4c89b6937cc5073fc71fa825dfcca7c9f18becee)
+source_date_epoch=1798247367
+platformio=PlatformIO Core, version 6.2.0
+size=1470256
+sha256=cedcb3744b306f113e00e17c57bb81c3861ae42c66c338390bd40e60b2b339d6
+factory_sha256=f9fca98be35b7d1d8d267b14fea42661f983434cefaf4f8390e6b5cddb37338d
