@@ -55,6 +55,7 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 | `site/extras.js` | Living E-Ink hero, ambient mesh canvas, ⌘K search palette, heading anchors, scroll reveal |
 | `site/vendor/noble.js` | Bundled ML-DSA + Ed25519 verifier (`npm run vendor`) |
 | `tools/sign.mjs` | Key generation and release signing |
+| `tools/sign-ci.sh` | Signs the CI builds of a firmware tag, all boards at once |
 | `tools/channel.mjs` | Translates questions and answers with Claude and updates the channel |
 | `hardware/` | Open-hardware docs: parts list, wiring, accessibility add-ons |
 | `firmware/` | Public household-unit firmware: [specification](firmware/SPEC.md), [protocol and test vectors](firmware/protocol/), unit engine with host tests, Meshtastic overlay. Builds in CI; [not yet run on hardware](firmware/README.md) |
@@ -81,7 +82,7 @@ Listed in [`site/releases.json`](site/releases.json) and on the website's Firmwa
 
 | Directory | What |
 |---|---|
-| [`site/releases/ci-6a93dcc/<board>/`](site/releases/ci-6a93dcc/) | **Test builds**, version `0.0.1-dev`, from the [Firmware workflow](.github/workflows/firmware.yml) run on commit `6a93dcc` (tag `firmware-v0.0.1-dev`), one per board: `diy-s3-eink`, `heltec-vision-master-e213`, `heltec-vision-master-e290`, `heltec-wireless-paper`. `build-info.txt` is the CI's own record (SHA-256 included). They pin the publisher key above and the **development root keys**, and have not run on hardware: not for deployment. `firmware.bin` is the application image a signed update carries; a first flash needs the factory image from the CI artifact. |
+| [`site/releases/ci-6a93dcc/<board>/`](site/releases/ci-6a93dcc/) | **Test builds**, version `0.0.2-dev`, from the [Firmware workflow](.github/workflows/firmware.yml) run on commit `6a93dcc` (tag `firmware-v0.0.2-dev`), one per board: `diy-s3-eink`, `heltec-vision-master-e213`, `heltec-vision-master-e290`, `heltec-wireless-paper`. `build-info.txt` is the CI's own record (SHA-256 included). They pin the publisher key above and the **development root keys**, and have not run on hardware: not for deployment. `firmware.bin` is the application image a signed update carries; a first flash needs the factory image from the CI artifact. |
 | [`site/releases/demo-0.0.1/`](site/releases/demo-0.0.1/) | **Demo**: 4096 random bytes, not firmware. Only for trying the verifier. |
 
 The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is something else: it holds the phone app (the [Flutter version](app/README.md#two-versions)) together with the firmware images for a first flash by cable, straight from CI and not signed by the publisher. A tag `v<version>` fills it, see [`release.yml`](.github/workflows/release.yml). Test builds are `v0.0.0-dev` there as well.
@@ -102,13 +103,13 @@ Then commit `site/releases/`, `site/releases.json` and (after keygen) `site/pubk
 
 ### Signing test builds from CI
 
-A tag `firmware-v<version>-<suffix>` builds every board with that version. The version has to be higher than the last one: a unit refuses the version it already runs, and the suffix does not count (`0.0.1-dev` and `0.0.1-dev2` are equal). When the run is finished, on the machine with the keys:
+A tag `firmware-v<version>-<suffix>` builds every board with that version. The version has to be higher than the last one: a unit refuses the version it already runs, and the suffix does not count (`0.0.2-dev` and `0.0.2-dev2` are equal). When the run is finished, on the machine with the keys:
 
 ```bash
-node tools/sign-ci.mjs firmware-v0.0.1-dev
+tools/sign-ci.sh firmware-v0.0.2-dev
 ```
 
-It downloads the images with the GitHub CLI, checks them against the CI's record and against your own build of the tag, if there is one in `build/out/`, and signs them after you confirm.
+It downloads the images with the [GitHub CLI](https://cli.github.com) (`gh auth login` once). Without it, download the zips from the run in the browser, put them in `.ci/` and add `--zips`, or `--zips <dir>` for another directory. The script checks that the board, version, commit and SHA-256 of each image are those in the CI's record, and signs them after you confirm. Before you do, make sure that the run has passed and compare the hashes with the summary of the run on GitHub.
 
 ### Keeping the two keys apart
 
