@@ -4,13 +4,13 @@
 
 # meshtastic/firmware: the base the overlay applies to.
 MESHTASTIC_REPO=https://github.com/meshtastic/firmware
-MESHTASTIC_TAG=v2.8.2.4c89b69
-MESHTASTIC_COMMIT=4c89b6937cc5073fc71fa825dfcca7c9f18becee
+MESHTASTIC_TAG=v2.8.4.518d1da
+MESHTASTIC_COMMIT=518d1da5acdee1ac7d61f186f7c8f7dc87c5210a
 
 # meshtastic/Crypto: Ed25519, X25519, AES-GCM. The firmware gets it through upstream's
 # own lib_deps at this same commit; the host tests check it out here.
 CRYPTO_REPO=https://github.com/meshtastic/Crypto
-CRYPTO_COMMIT=1c817c2f27aa4593e07d0f7e13b3dbf8d980bcae
+CRYPTO_COMMIT=9ceb213b3967246ade4394a8ba8895dddffb4366
 
 # pq-code-package: ML-DSA-65 (FIPS 204) verification and ML-KEM-768 (FIPS 203).
 MLDSA_REPO=https://github.com/pq-code-package/mldsa-native

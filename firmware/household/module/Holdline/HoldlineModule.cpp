@@ -347,6 +347,7 @@ void HoldlineModule::applyLockedConfig()
     HL_SET(config.lora.override_duty_cycle, false);
     HL_SET(config.lora.ignore_mqtt, true);
     HL_SET(config.lora.config_ok_to_mqtt, false);
+    HL_SET(config.lora.transparent_mode, false); // a bare modem: the unit would neither show nor relay anything
     HL_SET(config.position.gps_mode, meshtastic_Config_PositionConfig_GpsMode_NOT_PRESENT);
     HL_SET(config.position.position_broadcast_smart_enabled, false);
     HL_SET(config.position.fixed_position, false);

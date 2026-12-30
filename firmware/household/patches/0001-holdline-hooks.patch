@@ -21,7 +21,7 @@ index 8e4868f..861a8ea 100644
  flags = [
          "-DAPP_VERSION=" + verObj["long"],
 diff --git a/src/mesh/FloodingRouter.cpp b/src/mesh/FloodingRouter.cpp
-index 9140dea..8cbee4f 100644
+index 9702274..8de41e1 100644
 --- a/src/mesh/FloodingRouter.cpp
 +++ b/src/mesh/FloodingRouter.cpp
 @@ -1,4 +1,7 @@
@@ -32,7 +32,7 @@ index 9140dea..8cbee4f 100644
  #include "MeshTypes.h"
  #include "NodeDB.h"
  #include "configuration.h"
-@@ -146,6 +149,11 @@ bool FloodingRouter::roleAllowsCancelingDupe(const meshtastic_MeshPacket *p)
+@@ -147,6 +150,11 @@ bool FloodingRouter::roleAllowsCancelingDupe(const meshtastic_MeshPacket *p)
  
  void FloodingRouter::perhapsCancelDupe(const meshtastic_MeshPacket *p)
  {
@@ -41,11 +41,11 @@ index 9140dea..8cbee4f 100644
 +    if (!holdlineMayCancelDupe(p))
 +        return;
 +#endif
-     if (p->transport_mechanism == meshtastic_MeshPacket_TransportMechanism_TRANSPORT_LORA && roleAllowsCancelingDupe(p)) {
-         // cancel rebroadcast of this message *if* there was already one, unless we're a router!
-         // But only LoRa packets should be able to trigger this.
+     // Only LoRa duplicates mean another node has already rebroadcast this packet over RF.
+     if (p->transport_mechanism != meshtastic_MeshPacket_TransportMechanism_TRANSPORT_LORA)
+         return;
 diff --git a/src/mesh/MeshModule.cpp b/src/mesh/MeshModule.cpp
-index 0186c4d..9bc37cb 100644
+index 1923e2f..7c143d5 100644
 --- a/src/mesh/MeshModule.cpp
 +++ b/src/mesh/MeshModule.cpp
 @@ -1,4 +1,7 @@
@@ -56,9 +56,9 @@ index 0186c4d..9bc37cb 100644
  #include "AckProof.h"
  #include "Channels.h"
  #include "MeshService.h"
-@@ -115,6 +118,11 @@ meshtastic_MeshPacket *MeshModule::allocErrorResponse(meshtastic_Routing_Error e
+@@ -119,6 +122,11 @@ meshtastic_MeshPacket *MeshModule::allocErrorResponse(meshtastic_Routing_Error e
  
- void MeshModule::callModules(meshtastic_MeshPacket &mp, RxSource src)
+ void MeshModule::callModules(const meshtastic_MeshPacket &mp, RxSource src)
  {
 +#ifdef HOLDLINE
 +    // Holdline delivery filter (SPEC 5.2): foreign traffic reaches neither the modules nor the phone.
@@ -69,7 +69,7 @@ index 0186c4d..9bc37cb 100644
      bool moduleFound = false;
  
 diff --git a/src/mesh/NextHopRouter.cpp b/src/mesh/NextHopRouter.cpp
-index 2c5ee8d..efe2192 100644
+index c430dfa..0d9884a 100644
 --- a/src/mesh/NextHopRouter.cpp
 +++ b/src/mesh/NextHopRouter.cpp
 @@ -1,4 +1,7 @@
@@ -80,7 +80,7 @@ index 2c5ee8d..efe2192 100644
  #include "Default.h"
  #include "MeshTypes.h"
  #include "Throttle.h"
-@@ -264,6 +267,11 @@ bool NextHopRouter::perhapsRebroadcast(const meshtastic_MeshPacket *p)
+@@ -268,6 +271,11 @@ bool NextHopRouter::perhapsRebroadcast(const meshtastic_MeshPacket *p)
      // Allow rebroadcast if hop_limit > 0 OR if we're exhausting hops (which sets hop_limit = 0 but still needs one relay)
      if (!isToUs(p) && !isFromUs(p) && (p->hop_limit > 0 || exhaustHops)) {
          if (p->id != 0) {
@@ -92,8 +92,18 @@ index 2c5ee8d..efe2192 100644
              if (isRebroadcaster()) {
                  // NOTE: this is a self-identity match (is the addressed next_hop OUR last byte?), so it
                  // cannot be hardened with resolveLastByte() - a remote node that legitimately shares our
+@@ -278,7 +286,9 @@ bool NextHopRouter::perhapsRebroadcast(const meshtastic_MeshPacket *p)
+                     meshtastic_MeshPacket *tosend = packetPool.allocCopy(*p); // keep a copy because we will be sending it
+                     if (!tosend)
+                         return true;
++#ifndef HOLDLINE // the send filter has to be able to read what it lets through
+                     useReceivedPayload(tosend); // forward the ciphertext as received, without re-encoding it
++#endif
+                     LOG_INFO("Rebroadcast msg from %x", p->relay_node);
+ 
+                     // If exhausting hops, force hop_limit = 0 regardless of other logic
 diff --git a/src/mesh/Router.cpp b/src/mesh/Router.cpp
-index 0f5e531..9e26244 100644
+index 1eca2d5..78ca254 100644
 --- a/src/mesh/Router.cpp
 +++ b/src/mesh/Router.cpp
 @@ -1,4 +1,7 @@
@@ -104,12 +114,12 @@ index 0f5e531..9e26244 100644
  #include "AdminKeys.h"
  #include "Channels.h"
  #include "CryptoEngine.h"
-@@ -481,6 +484,14 @@ ErrorCode Router::send(meshtastic_MeshPacket *p)
-         return meshtastic_Routing_Error_BAD_REQUEST;
-     } // should have already been handled by sendLocal
+@@ -583,6 +586,14 @@ ErrorCode Router::send(meshtastic_MeshPacket *p)
+         return ERRNO_DISABLED;
+     }
  
 +#ifdef HOLDLINE
-+    // Holdline send-path filter (SPEC 5.2): a unit originates nothing but questions to the authority.
++    // Holdline send-path filter (SPEC 5.2): a unit originates nothing but messages to the authority.
 +    if (!holdlineSendAllowed(p)) {
 +        packetPool.release(p);
 +        return meshtastic_Routing_Error_NOT_AUTHORIZED;
@@ -119,8 +129,8 @@ index 0f5e531..9e26244 100644
      // Abort sending if we are violating the duty cycle
      float effectiveDutyCycle = getEffectiveDutyCycle();
      if (!config.lora.override_duty_cycle && effectiveDutyCycle < 100) {
-@@ -1136,6 +1147,11 @@ static bool signedDataFits(meshtastic_Data *d)
- #if !(MESHTASTIC_EXCLUDE_PKI)
+@@ -1338,6 +1349,11 @@ static bool isChannelBoundModulePacket(const meshtastic_MeshPacket *p, ChannelIn
+ 
  bool wouldEncryptWithPKC(const meshtastic_MeshPacket *p, ChannelIndex chIndex, bool haveDestKey)
  {
 +#ifdef HOLDLINE

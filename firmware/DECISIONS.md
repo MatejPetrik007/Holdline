@@ -42,6 +42,10 @@
 
 **Unprovisioned units do not transmit** (`tx_enabled` is off until a bundle is installed).
 
+**Meshtastic 2.8.4.** The base was 2.8.2 (`4c89b69`). Meshtastic has withdrawn that build because of a fault in its environment telemetry, which units do not use. 2.8.4 is marked as an alpha too; the 2.8 line has no stable release yet. Two of its changes needed an answer. It relays a packet exactly as received, still encrypted, while our filter in front of the radio has to read what goes out: every relay would have stopped, although everything compiled and the core tests passed. And it lets an answer to an alert no longer stop its relay, which was a hole until then, but it leaves the same hole for questions.
+
+**Forged answers.** Stock Meshtastic takes a packet out of the send queue when it hears an answer to it. An answer needs only the channel key, which is in every unit, so one short packet at the right moment kept a neighbour from passing on an alert. A unit ignores answers to packets of others altogether. It never learns a route from them either; questions are flooded like everything else.
+
 **Remote administration reaches one hop.** Admin packets are PKI-encrypted, so relays cannot classify them and drop them, as SPEC 5.3 requires. The authority administers units in direct range of a crisis-centre radio or through a wired link.
 
 **Remote administration cannot erase or re-key.** All units share one admin key, so whoever gets hold of it could disable every unit in range. Refused when they come by radio: factory reset, node database reset, deleting files, restoring or removing a backup, changing the channel or the security settings, ham mode, and starting a firmware update past the signed path. Reading and changing other settings, restart and shutdown work. New keys come in a bundle, by cable.

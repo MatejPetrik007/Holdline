@@ -21,14 +21,14 @@ The Holdline overlay for upstream `meshtastic/firmware`.
 
 | Upstream function | Hook | Purpose |
 |---|---|---|
-| `NextHopRouter::perhapsRebroadcast` | `holdlineRelayAllowed` | Relay policy (SPEC 5.3) |
+| `NextHopRouter::perhapsRebroadcast` | `holdlineRelayAllowed` | Relay policy (SPEC 5.3). The copy for the radio stays readable, so that `holdlineSendAllowed` can check it |
+| `NextHopRouter::sniffReceived` | (none) | An answer to somebody else's packet, which anybody can forge, does not stop its relay |
 | `FloodingRouter::perhapsCancelDupe` | `holdlineMayCancelDupe` | Cancel a rebroadcast after two duplicates |
 | `FloodingRouter::shouldFilterReceived` | `holdlineCompareCopy`, `holdlineNotYetRelayed` | Recognise a duplicate by its content, not only by sender and id |
 | `Router::send` | `holdlineSendAllowed` | Nothing a user could originate leaves the node, except a question (SPEC 5.2), and nothing is relayed that the unit cannot read (SPEC 5.3) |
 | `wouldEncryptWithPKC` | `holdlineIsOwnPort` | Holdline packets stay readable for relays |
 | `MeshModule::callModules` | `holdlineDeliverAllowed` | Foreign traffic reaches neither the modules nor the phone; no command that comes by radio erases or re-keys a unit |
 | `PhoneAPI` | `holdlineClientRestricted` | A locked unit gives a connected client neither its keys nor its files |
-
 | `PowerFSM_setup`, `setCPUFast` | (none) | A unit without Wi-Fi sleeps too, wakes for a packet as briefly as a router, and runs at 80 MHz |
 | `InkHUD::Persistence::loadSettings` | (none) | The list of screens is fixed, and no tutorial covers an alert |
 | `LogoApplet::onShutdown`, `onReboot` | (none) | The picture that stays without power is the unit's own |
