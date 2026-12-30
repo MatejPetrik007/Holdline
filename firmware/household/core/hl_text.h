@@ -26,13 +26,26 @@ enum class Ui : uint8_t {
     Language,
     AskTitle,     // "Ask the authority"
     AskOpen,      // how to use the one button: open the list of questions
-    AskHint,      // ... and choose from it
+    AskHint,      // ... and choose a question from it
     Back,
     Issued,     // "Issued"; followed by the date and time
     ValidUntil, // the same
     Page,       // "p."; followed by "1/2"
     BatteryEmpty, // on the screen while the unit is off
     SwitchedOff,
+    QuestionArrived,
+    ChooseHint,        // as AskHint, for the other items of the list
+    ConfirmHint,       // on an alert nobody has confirmed yet
+    Confirmed,         // after the time of issue
+    ConfirmationKnown, // instead of it, once the crisis centre knows
+    ReportTitle,
+    ReportText, // what the unit reports
+    ReportOff,
+    ReportNone, // nothing sent since the start
+    ReportLast, // "%u %s", e.g. 5 h
+    ReportReceived,    // after ReportLast
+    ReportUnconfirmed, // the same
+    ReportNext,        // "%u %s"
     Count
 };
 
@@ -68,6 +81,9 @@ size_t originalNote(const char *display_lang, Str original_lang, char *out, size
 // and Poland share it). A unit without a clock can be made to show an old alert, and the time of issue is how
 // the reader can tell. Returns the length.
 size_t timeNote(Ui what, const char *display_lang, uint32_t t, char *out, size_t cap);
+
+// "Last report 5 h ago, received by the crisis centre. Next one in 19 h." Times in seconds, 0xffffffff = never.
+size_t reportNote(const char *display_lang, uint32_t sent_ago_s, bool received, uint32_t next_s, char *out, size_t cap);
 
 // The haptic band and the hub get one event per line, and part of the line is text from a message.
 // No character of that text may end the line, or the rest would look like an event of its own.

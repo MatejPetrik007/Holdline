@@ -50,6 +50,8 @@ jobs:
           cmake --build build/core -j"$(nproc)"
       - name: Run tests and flooding simulator
         run: ctest --test-dir build/core --output-on-failure
+      - name: A small crisis centre talks to the simulated unit
+        run: node tools/hl/centre-example.mjs build/core/hl_unit_sim
 
   build:
     name: Build ${{ matrix.board }}

@@ -1,8 +1,8 @@
 // Relay policy (SPEC 5.3): what a unit rebroadcasts, decided without verifying.
 // SPDX-License-Identifier: GPL-3.0-only
 //
-// A unit relays only (1) authority packets (ALERT, FAQ, KEYS, CANCEL) sent as a
-// broadcast on the Holdline port and (2) QUESTION packets addressed to an
+// A unit relays only (1) authority packets (ALERT, FAQ, KEYS, CANCEL, RECEIPT) sent as a
+// broadcast on the Holdline port and (2) QUESTION and STATUS packets addressed to an
 // authority node. Signatures need the whole message, so relaying cannot wait for
 // them: the decision uses the header, the addressing and rate limits. A forged
 // alert may be relayed; it is never displayed.
@@ -87,11 +87,19 @@ class RelayPolicy
     // (17 packets and more) or a flood of FAQ entries leaves the budget for alerts alone.
     Bucket alerts_{40, 30}, faq_{40, 30}, keys_{40, 30};
     Bucket questions_{20, 60}; // burst 20, then 60 packets per hour, all sources together
+    Bucket reports_{60, 10};   // burst 60, then 360 per hour; the air time is the limit that counts (Unit::mayRelay)
+    Bucket receipts_{20, 30};  // burst 20, then 120 per hour; one packet confirms up to 54 messages
     struct Source {
         uint32_t node = 0;
         uint32_t times[kRelayQuestionsPerSourcePerHour] = {0};
     } sources_[kSources];
+    struct Reporter { // counts whole hours: against a unit that has gone wrong, not against an attacker
+        uint32_t node = 0, since = 0;
+        uint8_t count = 0;
+    } reporters_[kSources];
+    size_t reporters_next_ = 0;
     uint32_t dropped_rate_ = 0;
     bool sourceAllows(uint32_t from, uint32_t now_s);
+    bool reporterAllows(uint32_t from, uint32_t now_s);
 };
 } // namespace hl

@@ -9,6 +9,7 @@
 #include "hl_question.h"
 #include "hl_reasm.h"
 #include "hl_relay.h"
+#include "hl_report.h"
 #include "hl_text.h"
 #include "hl_trust.h"
 
@@ -36,6 +37,8 @@ class Platform
     // was: known if the hardware kept counting (restart, deep sleep), 0 if not (no power).
     virtual void clockSaved() {}
     virtual uint32_t secondsSinceClockSaved() { return 0; }
+    // For the reports to the crisis centre.
+    virtual void health(Health & /*out*/) {}
 };
 
 class Listener
@@ -47,6 +50,8 @@ class Listener
     // question_id != 0: this entry answers one of this unit's own questions.
     virtual void onFaq(uint32_t /*faq_id*/, uint32_t /*question_id*/) {}
     virtual void onKeysUpdated(uint32_t /*root_id*/, uint32_t /*serial*/) {}
+    // The crisis centre has confirmed that something of this unit has arrived. question_id 0: a report.
+    virtual void onReceipt(uint32_t /*question_id*/) {}
 };
 
 constexpr size_t kAlertSlots = 4;
@@ -58,14 +63,27 @@ struct AlertInfo {
     uint16_t key_id = 0;
     uint8_t severity = 0;
     uint32_t issued_at = 0, expires_at = 0;
+    // kAlertReceived | kAlertConfirmed | ...: what has become of it here, and what the crisis centre knows about that.
+    uint8_t state = 0, known = 0;
+    bool confirmed() const { return (state & ~kAlertReceived) != 0; }
+    bool confirmationKnown() const { return (known & ~kAlertReceived) != 0; }
 };
 
-enum class QuestionState : uint8_t { Empty = 0, Waiting = 1, Sent = 2, Answered = 3 };
+// Arrived: the crisis centre has confirmed that it has the question. Stored as numbers.
+enum class QuestionState : uint8_t { Empty = 0, Waiting = 1, Sent = 2, Answered = 3, Arrived = 4 };
 struct QuestionInfo {
     uint32_t question_id = 0;
     QuestionState state = QuestionState::Empty;
     uint32_t asked_at = 0;
     uint32_t faq_id = 0; // set when answered
+};
+
+// For the household: that the unit reports, and when.
+struct ReportInfo {
+    bool on = false;
+    uint32_t sent_ago_s = kReportsOff; // kReportsOff = nothing sent since the start
+    bool received = false;             // the crisis centre has confirmed that one
+    uint32_t next_s = kReportsOff;     // kReportsOff = there will be none
 };
 
 // What the adapter applies to the Meshtastic configuration after a bundle is installed.
@@ -93,10 +111,10 @@ class Unit
     // ---- radio
     // Relay decision for a packet on kPortNum that is not addressed to this node.
     bool shouldRelay(Bytes payload, uint32_t from, uint32_t to, bool to_broadcast);
-    // The same decision for a radio with a duty cycle. A part of an alert or a cancellation that this
-    // unit has verified does not depend on what unverified packets have used up. `air_time_short`:
-    // most of the allowance is gone; what is left is kept for such verified parts.
-    bool mayRelay(Bytes payload, uint32_t from, uint32_t to, bool to_broadcast, bool air_time_short);
+    // The same decision for a radio with a duty cycle, of which `air_time_used` percent are gone. Reports get only
+    // the first part of the allowance, everything else the next one (hl_base.h). The rest is kept for parts of an
+    // alert or a cancellation that this unit has verified; they do not depend on what unverified packets have used up.
+    bool mayRelay(Bytes payload, uint32_t from, uint32_t to, bool to_broadcast, uint8_t air_time_used);
     // A duplicate of a packet whose rebroadcast is pending was heard: may the pending
     // rebroadcast be cancelled? Routers never cancel; that is decided by the caller's role.
     bool mayCancelRebroadcast(uint32_t from, uint32_t packet_id) { return dupes_.heard(from, packet_id); }
@@ -115,6 +133,9 @@ class Unit
     bool alertAt(size_t index, AlertInfo &info, Alert &view, uint8_t *buf, size_t cap);
     size_t validAlerts();
     size_t alertCount() const; // all stored ones, also expired
+    // Somebody says that he has read this alert: with the unit's button, or in the app. The crisis centre learns it
+    // from the next report. False when it is not a valid alert.
+    bool confirmAlert(uint32_t msg_id, bool in_app);
     size_t faqCount() const { return n_faq_; }
     // index 0 = newest.
     bool faqAt(size_t index, Faq &view, uint8_t *buf, size_t cap);
@@ -126,6 +147,14 @@ class Unit
     bool nextOutgoing(uint8_t out[kMaxPayload], size_t &n, uint32_t &to_node, uint32_t &question_id);
     void markSent(uint32_t question_id);
     QuestionInfo questionAt(size_t slot) const;
+
+    // ---- reports to the crisis centre (hl_report.h)
+    // A report that should go on the air now, and its destination. It is made new every time. Then either
+    // reportSent(), or postponeReport() when the radio cannot take it now.
+    bool nextReport(uint8_t out[kMaxPayload], size_t &n, uint32_t &to_node);
+    void reportSent();
+    void postponeReport(uint32_t seconds) { schedule_.postpone(platform_.uptimeSeconds(), seconds); }
+    ReportInfo reportInfo() const;
 
     // ---- settings the user may change (SPEC 5.6)
     const char *language() const { return cfg_.lang; }
@@ -168,12 +197,14 @@ class Unit
         uint8_t n_regions = 0;
         uint32_t bundle_serial = 0, bundle_root = 0;
         uint32_t q_min_interval = 0, q_max_per_day = 0;
+        uint32_t report_interval = 0;
         RadioConfig radio;
     };
     struct AlertSlot {
         bool used = false;
         uint32_t epoch = 0;
         AlertInfo info;
+        uint32_t report_window = 0;
     };
     struct FaqSlot {
         uint32_t faq_id = 0, published_at = 0;
@@ -191,11 +222,18 @@ class Unit
         uint32_t msg_id = 0;
         bool expired = false; // refused because of its time
     };
+    struct Report { // one that was sent: a receipt for it means that the centre knows this
+        uint32_t id = 0; // 0 = unused
+        uint8_t reason = 0;
+        AlertState alerts[kStatusAlerts];
+        size_t n_alerts = 0;
+    };
 
     Result handleMessage(const Header &h, Bytes message, bool from_storage);
     Result handleAlert(const Header &h, Bytes body, const KeyEntry &key, Bytes message, bool from_storage);
     Result handleFaq(const Header &h, Bytes body, const KeyEntry &key, Bytes message, bool from_storage);
     Result handleCancel(const Header &h, Bytes body, const KeyEntry &key);
+    Result handleReceipt(const Header &h, Bytes refs);
     Result applyBundle(Bytes sealed, bool from_storage);
     // `signer` is the header of the message the time comes from; nullptr for a root (KEYS, BUNDLE).
     void advanceTime(uint32_t authentic_time, const Header *signer = nullptr);
@@ -213,6 +251,10 @@ class Unit
     bool saveState();
     void saveQuestions();
     void loadQuestions();
+    bool saveReport();
+    bool loadReport();
+    void startReports();
+    uint32_t newReportId();
     bool writeSealed(const char *name, const Header &h, Bytes message);
 
     Storage &storage_;
@@ -253,6 +295,17 @@ class Unit
     uint32_t carried(const TimeMark &m) { return m.time ? m.time + (platform_.uptimeSeconds() - m.uptime) : 0; }
     uint32_t signedTime();
     uint32_t next_question_id_ = 1, reserved_question_id_ = 1;
+
+    ReportSchedule schedule_;
+    uint32_t next_report_id_ = 1, reserved_report_id_ = 1; // 0 = lost, no reports
+    static constexpr uint32_t kNoVersion = 0xffffffff;     // 0.0.0-dev is 0
+    uint32_t reported_version_ = kNoVersion;               // the one of the last regular report
+    uint16_t starts_ = 0;
+    uint8_t crashes_ = 0, refused_ = 0, refused_why_ = 0;
+    Report pending_, reports_[4]; // made but not sent yet; the last ones sent, [0] = the newest
+    uint32_t report_sent_ = 0; // uptime, 0 = none since the start
+    bool report_received_ = false;
+    uint8_t unanswered_ = 0; // reports in a row without a receipt
     bool state_dirty_ = false;
     uint32_t clock_saved_ = 0; // uptime of the last saveState()
     int load_slot_ = -1; // >= 0 while begin() restores alerts into fixed slots

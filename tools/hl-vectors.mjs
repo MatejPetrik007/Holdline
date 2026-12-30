@@ -87,6 +87,9 @@ const bundle = rootSigned(Type.BUNDLE, rootCZ, bundleFields.serial, hl.encodeBun
 // A newer bundle, handed over by cable, with the bulletin that revokes key 0x0201.
 const bundleNextFields = { ...bundleFields, serial: 4, issued_at: NOW - 20, keys: [bulletinCZ.sealed, bulletinPLnext.sealed] };
 const bundleNext = rootSigned(Type.BUNDLE, rootCZ, bundleNextFields.serial, hl.encodeBundle(bundleNextFields), 0x42000002);
+// One that has the units report twice a day.
+const bundleReportsFields = { ...bundleFields, serial: 5, issued_at: NOW - 10, report_interval_s: DAY / 2 };
+const bundleReports = rootSigned(Type.BUNDLE, rootCZ, bundleReportsFields.serial, hl.encodeBundle(bundleReportsFields), 0x42000003);
 
 // ---- alerts: the texts of the website demo (site/demo.js)
 const T = {
@@ -101,6 +104,7 @@ const alerts = {
   pl_cs: { fields: mkAlert(['pl', 'cs'], { issued_at: NOW - 500 }), msg_id: 0xa1000002 },
   all_langs: { fields: mkAlert(['pl', 'cs', 'en'], { issued_at: NOW - 400, severity: 3 }), msg_id: 0xa1000003 },
   expired: { fields: mkAlert(['pl'], { issued_at: NOW - 3 * DAY, expires_at: NOW - 2 * DAY }), msg_id: 0xa1000004 },
+  with_window: { fields: { ...mkAlert(['cs'], { issued_at: NOW - 200, original_lang: 'cs' }), report_window_s: hl.reportWindow(140) }, msg_id: 0xa1000005 },
 };
 for (const a of Object.values(alerts)) Object.assign(a, opSigned(Type.ALERT, 0x0201, 7, opCieszyn, hl.encodeAlert(a.fields), a.msg_id));
 const alertTesin = { fields: { severity: 1, issued_at: NOW - 300, expires_at: NOW + DAY, template_code: 0, original_lang: 'cs', texts: [{ lang: 'cs', text: 'Zkouška sirén ve středu ve 12:00.' }] }, msg_id: 0xa2000001 };
@@ -128,6 +132,16 @@ const faqFields = { faq_id: 9, answers_question_ref: questionRef, published_at: 
   { lang: 'en', question: 'When will power be restored?', answer: 'Estimated within 48 hours. People who depend on medical devices: come to the hospital, entrance B.' },
 ] };
 const faq = opSigned(Type.FAQ, 0x0201, 7, opCieszyn, hl.encodeFaq(faqFields), 0xf1000001);
+
+// ---- reports of the unit: a regular one, one after an alert, and the receipt that confirms them and the question
+const status = { unit_id: UNIT_ID, report_id: 1, reason: hl.StatusReason.REGULAR, battery: 87, external_power: true, router: false,
+  alerts: [{ msg_id: alerts.all_langs.msg_id, state: 3 }, { msg_id: alerts.pl_cs.msg_id, state: 1 }],
+  details: { version_packed: hl.packVersion(0, 0, 4), uptime_h: 31, starts: 4, crashes: 1, restart_reason: hl.RestartReason.REQUESTED, error: 0,
+    refused: 2, refused_why: 6, hops: 2, snr: -7, rssi: -112, silent_min: 45, bulletin: 12 } };
+const statusAlert = { unit_id: UNIT_ID, report_id: 2, reason: hl.StatusReason.ALERT, battery: 86, external_power: false, router: false, alerts: [{ msg_id: alerts.pl_cs.msg_id, state: 1 }] };
+const statusPacket = hl.sealStatus(status, unitKey), statusAlertPacket = hl.sealStatus(statusAlert, unitKey);
+const receiptRefs = [hl.receiptRef(unitKey, Type.QUESTION, UNIT_ID, 1), hl.receiptRef(unitKey, Type.STATUS, UNIT_ID, 1), hl.receiptRef(unitKey, Type.STATUS, UNIT_ID, 2)];
+const receiptPacket = hl.encodeReceipt(receiptRefs, 0x52000001);
 
 // ---- negative cases: each must be rejected for the stated reason
 const flip = (u8, i) => { const c = new Uint8Array(u8); c[i < 0 ? c.length + i : i] ^= 1; return c; };
@@ -157,6 +171,8 @@ const negative = {
   keys_rollback: { sealed: bulletinPLold.sealed, expect: 'rollback' },
   question_tag_tampered: { packet: flip(questionPacket, -1), expect: 'bad_tag' },
   question_header_tampered: { packet: flip(questionPacket, 10), expect: 'bad_tag' },
+  status_tag_tampered: { packet: flip(statusPacket, -1), expect: 'bad_tag' },
+  receipt_cut_short: { packet: receiptPacket.subarray(0, receiptPacket.length - 1), expect: 'malformed' },
 };
 
 // ---- topology for the flooding simulator (firmware/household/core/test/test_sim.cpp)
@@ -188,10 +204,14 @@ const vectors = {
   keys: { cz: { fields: keysCZ, ...pkt(bulletinCZ) }, pl: { fields: keysPL, ...pkt(bulletinPL) }, pl_old: { fields: keysPLold, ...pkt(bulletinPLold) }, pl_next: { fields: keysPLnext, ...pkt(bulletinPLnext) } },
   bundle: { fields: bundleFields, ...pkt(bundle) },
   bundle_next: { fields: bundleNextFields, ...pkt(bundleNext) },
+  bundle_reports: { header: bundleReports.header, sealed: bundleReports.sealed, report_interval_s: bundleReportsFields.report_interval_s },
   alerts: { ...Object.fromEntries(Object.entries(alerts).map(([n, a]) => [n, { fields: a.fields, ...pkt(a) }])), tesin: { fields: alertTesin.fields, ...pkt(alertTesin) } },
   cancel: { fields: cancelFields, ...pkt(cancel) },
   faq: { fields: faqFields, ...pkt(faq) },
   question: { fields: question, packet: questionPacket, ref: questionRef },
+  status: { fields: status, packet: statusPacket },
+  status_alert: { fields: statusAlert, packet: statusAlertPacket },
+  receipt: { refs: receiptRefs, packet: receiptPacket },
   kem: { unit_mlkem_coins: kemCoins, unit_mlkem_public: unitKem.publicKey, unit_mlkem_secret: unitKem.secretKey, unit_x25519_secret: unitX, unit_x25519_public: unitXpub,
     station_mlkem_ciphertext: station.mlkemCt, station_x25519_public: station.x25519StationPk, unit_id: UNIT_ID, key: station.key, confirm: station.confirm },
   negative,
@@ -208,6 +228,11 @@ for (const [n, a] of Object.entries(vectors.alerts)) {
 if (!hl.verifyRoot(bulletinCZ.header, bulletinCZ.message, pubRoot(rootCZ)) || hl.verifyRoot(halfBulletin.header, hl.unseal(halfBulletin.sealed).message, pubRoot(rootCZ))) throw new Error('self-check failed: bulletin');
 { const d = hl.decodeKeys(bulletinPLold.body); if (d.keys.length !== 2 || d.keys[1].node_ids[0] !== 0x43430003 || d.keys[0].scope[1] !== 'CZ-0803') throw new Error('self-check failed: keys decode'); }
 { const d = hl.decodeBundle(bundle.body); if (d.extra_roots[0].mldsa65.length !== 1952 || d.keys.length !== 2 || d.channel_name !== 'OLZA' || d.question_max_per_day !== 10) throw new Error('self-check failed: bundle decode'); }
+{ const d = hl.decodeBundle(bundleReports.body); if (d.report_interval_s !== DAY / 2) throw new Error('self-check failed: report interval'); }
+{ const o = hl.openStatus(statusPacket, unitKey); const { version, ...details } = o.details;
+  if (version !== '0.0.4' || JSON.stringify({ ...o, details }) !== JSON.stringify(status)) throw new Error('self-check failed: status'); }
+if (JSON.stringify(hl.openStatus(statusAlertPacket, unitKey)) !== JSON.stringify(statusAlert)) throw new Error('self-check failed: status after an alert');
+if (hl.decodeReceipt(receiptPacket).join() !== receiptRefs.join()) throw new Error('self-check failed: receipt');
 { const o = hl.openQuestion(questionPacket, unitKey); if (o.text !== question.text || o.battery !== 87 || o.lang !== 'cs') throw new Error('self-check failed: question'); }
 { const ss = ml_kem768.decapsulate(station.mlkemCt, unitKem.secretKey); const xs = x25519.getSharedSecret(unitX, station.x25519StationPk);
   const u = hl.deriveUnitKey({ mlkemPk: unitKem.publicKey, x25519UnitPk: unitXpub, mlkemCt: station.mlkemCt, x25519StationPk: station.x25519StationPk, mlkemSs: ss, x25519Ss: xs, unitId: UNIT_ID });
@@ -232,5 +257,5 @@ if (process.argv.includes('--check')) {
   mkdirSync(outDir, { recursive: true });
   for (const [f, c] of Object.entries(files)) writeFileSync(join(outDir, f), c);
   const sz = (a) => `${a.body.length} B body, ${a.message.length} B signed, ${a.packets.length} packet(s)`;
-  console.log(`alert PL: ${sz(alerts.pl_only)}\nalert PL+CS: ${sz(alerts.pl_cs)}\nalert PL+CS+EN: ${sz(alerts.all_langs)}\nFAQ: ${sz(faq)}\nKEYS CZ: ${sz(bulletinCZ)}\nbundle: ${bundle.sealed.length} B sealed\nquestion: ${questionPacket.length} B packet`);
+  console.log(`alert PL: ${sz(alerts.pl_only)}\nalert PL+CS: ${sz(alerts.pl_cs)}\nalert PL+CS+EN: ${sz(alerts.all_langs)}\nFAQ: ${sz(faq)}\nKEYS CZ: ${sz(bulletinCZ)}\nbundle: ${bundle.sealed.length} B sealed\nquestion: ${questionPacket.length} B packet\nstatus: ${statusPacket.length} B, after an alert ${statusAlertPacket.length} B`);
 }

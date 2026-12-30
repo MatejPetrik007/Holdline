@@ -7,9 +7,11 @@ The firmware for Holdline **household units** and the authority's **relay router
 ## What a household unit does
 
 - Receives authority alerts and shows them on the E-Ink screen in the unit's language: Czech, Polish or English.
+- Asks whoever reads an alert to confirm it with the button, or in the phone app.
 - Relays authority packets to its neighbours, so the alert spreads through the whole town with no cell network.
 - Sleeps between messages, so that its battery lasts. The radio wakes it, and so does the button; a phone can connect for two minutes after a press.
-- Lets the owner **ask the authority** a question. It does not let anyone message anyone else.
+- Lets the owner **ask the authority** a question, and shows when it has arrived. It does not let anyone message anyone else.
+- Reports to the crisis centre, about once a day and after every alert: firmware version, battery, the last alerts and whether somebody has confirmed them, signal, restarts and errors. Only the crisis centre can read it, and it never contains the position. The household can see on the unit what is reported and when.
 - Shows the authority's answers as a trilingual FAQ.
 - Drives the accessibility add-ons: Braille keyboard, haptic band Pro, listening hub and sign-language screen.
 - Installs only updates signed with the publisher's post-quantum (ML-DSA-65) and Ed25519 keys.
@@ -56,7 +58,11 @@ cmake --build build/core -j
 ctest --test-dir build/core --output-on-failure
 ```
 
-This runs more than 1,000 checks against the test vectors (codec, signatures, bulletins and revocation, forged and altered parts, stolen keys and the clock, tampered storage, relay policy and rate limits, questions, key agreement, the provisioning protocol of the local link, the signed demo release from `site/releases/`) and the flooding simulator on the website demo's topology. `build/core/hl_unit_sim` is a unit on stdin/stdout for testing other tooling; its commands are at the top of [`household/core/test/hl_unit_sim.cpp`](household/core/test/hl_unit_sim.cpp).
+This runs more than 1,000 checks against the test vectors (codec, signatures, bulletins and revocation, forged and altered parts, stolen keys and the clock, tampered storage, relay policy and rate limits, questions, reports and receipts, key agreement, the provisioning protocol of the local link, the signed demo release from `site/releases/`) and the flooding simulator on the website demo's topology. `build/core/hl_unit_sim` is a unit on stdin/stdout for testing other tooling; its commands are at the top of [`household/core/test/hl_unit_sim.cpp`](household/core/test/hl_unit_sim.cpp). A small crisis centre that talks to it:
+
+```bash
+node tools/hl/centre-example.mjs build/core/hl_unit_sim
+```
 
 ## Build the firmware
 

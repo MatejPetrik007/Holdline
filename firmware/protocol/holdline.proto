@@ -12,7 +12,8 @@
 //   * The chunks of all parts, concatenated, are the "message".
 //       ALERT / FAQ / CANCEL:  message = body || ed25519_signature(64)
 //       KEYS / BUNDLE:         message = body || ed25519_signature(64) || mldsa65_signature(3309)
-//       QUESTION:              message = aes256gcm_ciphertext || tag(12)   (single part, see README)
+//       QUESTION / STATUS:     message = aes256gcm_ciphertext || tag(12)   (single part, see README)
+//       RECEIPT:               message = 32-bit references                 (single part, see README)
 //   * "body" is one of the protobuf messages below, in proto3 wire encoding.
 //     Signatures cover the exact body bytes that were sent, so a verifier never
 //     has to re-encode. Unknown fields must be skipped.
@@ -34,6 +35,11 @@ enum PacketType {
   // Provisioning bundle. Root-signed like KEYS. Delivered over the wired
   // provisioning link only; a unit never relays or accepts it from the radio.
   BUNDLE = 6;
+  // What a unit reports to the crisis centre about itself, encrypted. Fully
+  // binary, like QUESTION (README, section 8).
+  STATUS = 7;
+  // The crisis centre has these questions and reports (README, section 9).
+  RECEIPT = 8;
 }
 
 enum Severity {
@@ -62,6 +68,10 @@ message Alert {
   string original_lang = 5;
   // 1 to 3 entries. The crisis centre chooses which languages are sent.
   repeated LangText texts = 6;
+  // How long the units may take to report that they have this alert (README,
+  // section 8), in seconds. 0 = 1800, enough for 60 units; 30 per unit is a good
+  // value for a larger network. 0xffffffff = they do not report because of it.
+  uint32 report_window_s = 7;
 }
 
 message FaqEntry {
@@ -160,4 +170,7 @@ message Bundle {
   // Question limits (SPEC 5.5). 0 = firmware default.
   uint32 question_min_interval_s = 12;
   uint32 question_max_per_day = 13;
+  // Seconds between two regular reports (README, section 8). 0 = 86400, at least
+  // 600. 0xffffffff = the units report nothing at all.
+  uint32 report_interval_s = 14;
 }

@@ -7,9 +7,10 @@
 // Every node except the crisis centre runs the real hl::Unit, provisioned with the
 // published throwaway bundle. The radio model is the one of site/demo.js: range circles,
 // Meshtastic-style managed flooding (a household cancels its pending rebroadcast when it
-// hears another one; a router never does), no collisions, no airtime. It answers three
+// hears another one; a router never does), no collisions, no airtime. It answers four
 // questions: does an alert reach everybody with 1 or 2 routers off, does a question from
-// the farthest household reach the crisis centre, and is anything else ever relayed.
+// the farthest household reach the crisis centre, do the units' reports and the receipts for
+// them, and is anything else ever relayed.
 #include "test_util.h"
 #include <algorithm>
 #include <math.h>
@@ -312,6 +313,50 @@ static void testQuestionDelivery()
     }
 }
 
+// After an alert every unit reports, and the crisis centre confirms all of them with one packet.
+static void testReports()
+{
+    const auto key = V.bytes("unit.key");
+    int perReport = 0, reports = 0;
+    std::vector<uint32_t> refs;
+    std::vector<std::string> lost;
+    for (size_t i = 0; i < sim.nodes.size(); i++) {
+        Node &n = sim.nodes[i];
+        if ((int)i == sim.hq)
+            continue;
+        sim.reset();
+        uint8_t pkt[kMaxPayload];
+        size_t len = 0;
+        uint32_t to = 0;
+        while (!n.unit->nextReport(pkt, len, to))
+            n.platform.uptime++;
+        n.unit->reportSent();
+        sim.transmit(0, (int)i, Frame{0x7000u + (uint32_t)i, n.num, to, kHopLimit, true, std::vector<uint8_t>(pkt, pkt + len)});
+        sim.run();
+        if (sim.hqInbox.empty()) {
+            if (sim.hopsFromHq(n.id) <= kHopLimit + 1)
+                lost.push_back(n.id);
+            continue;
+        }
+        const OpenedStatus s = openStatus(sim.hqInbox[0].payload, key);
+        CHECK_MSG(s.ok && !s.alerts.empty(), n.id);
+        refs.push_back(receiptRef(key.data(), kStatus, V.num("unit.unit_id"), s.report_id));
+        perReport += sim.transmissions;
+        reports++;
+    }
+    printf("    reports: %d of %zu units heard by the crisis centre, %d transmissions each; not heard although in reach: %s\n", reports, sim.nodes.size() - 1,
+           reports ? perReport / reports : 0, join(lost).c_str());
+    CHECK_MSG(lost.empty(), join(lost));
+    sim.reset();
+    sim.transmit(0, sim.hq, Frame{0x8000, sim.authorityNodes[0], 0xffffffffu, kHopLimit, true, receiptFor(refs)});
+    sim.run();
+    int confirmed = 0;
+    for (auto &n : sim.nodes)
+        confirmed += n.unit && n.unit->reportInfo().received;
+    printf("    one receipt for all of them: %zu B, %d transmissions, %d units have it\n", kHeaderLen + 4 * refs.size(), sim.transmissions, confirmed);
+    CHECK_EQ(confirmed, reports);
+}
+
 static void testNothingElseIsRelayed()
 {
     sim.reset();
@@ -343,6 +388,7 @@ int main(int argc, char **argv)
     sim.provisionAll();
     RUN(testAlertReach);
     RUN(testQuestionDelivery);
+    RUN(testReports);
     RUN(testNothingElseIsRelayed);
     for (auto &n : sim.nodes)
         delete n.unit;

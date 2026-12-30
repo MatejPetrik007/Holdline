@@ -57,7 +57,7 @@ Upstream names change. Every Meshtastic feature named below (roles, rebroadcast 
 
 - Region `EU_868`, the authority channel (name, PSK) and modem preset come from provisioning (section 7.3), not from the user.
 - The device is **managed**: local config changes via app, BLE, serial or buttons are refused, except the display language and accessibility settings (section 5.6). Remote admin is accepted only from the authority admin key.
-- Position, environment and device telemetry broadcasting: **off** (privacy). Battery level may be reported only inside a question packet (section 5.5), if the authority asks for it.
+- A unit never sends its position. Meshtastic's own telemetry broadcasts are **off** (privacy). What a unit says about itself goes to the crisis centre only, encrypted: in a question (section 5.5) and in its reports (section 5.9).
 - Wi-Fi: off. BLE: allowed only to pair the owner's phone or an add-on, and only for the operations in 5.5 to 5.8.
 
 ### 5.2 No user-to-user messaging
@@ -76,12 +76,12 @@ Units **do relay**. Without relaying, only units in direct range of the crisis c
 
 A unit rebroadcasts (managed flooding, standard hop-limit handling) **only**:
 
-1. Holdline authority packets (ALERT, FAQ, KEYS, CANCEL) on the authority channel, and
-2. QUESTION packets addressed to an authority node ID.
+1. Holdline authority packets (ALERT, FAQ, KEYS, CANCEL, RECEIPT) on the authority channel, and
+2. QUESTION and STATUS packets addressed to an authority node ID.
 
 Everything else is dropped without rebroadcast. Apply rate limits so that a malicious device cannot use units as an amplifier: per source node ID, at most N relayed QUESTION packets per hour (proposed N = 6), and drop duplicates. Meshtastic recognises them by sender and packet ID alone, which anybody can copy; compare the content as well.
 
-Signature checks (section 7.2) need the whole message. Relaying must therefore **not wait for verification**: relay by type, channel and addressing, verify at display time. A forged ALERT may get relayed, but it is never shown. Keep a share of the air time for alerts the unit has verified, so that recorded or forged packets cannot use up all of it.
+Signature checks (section 7.2) need the whole message. Relaying must therefore **not wait for verification**: relay by type, channel and addressing, verify at display time. A forged ALERT may get relayed, but it is never shown. Keep a share of the air time for alerts the unit has verified, so that recorded or forged packets cannot use up all of it. Reports and receipts (section 5.9) stop first, and alerts go before everything else that waits to be sent.
 
 Authority routers run this same firmware in a router role: they always rebroadcast permitted packets, have no screen UI and accept no questions locally.
 
@@ -93,7 +93,8 @@ An ALERT carries the same text in up to three languages (section 6.2). The unit:
 2. shows the text in the **unit's display language**; if that language was not sent, it shows the original with the note "original {LANG}, no translation was sent" in the display language (as in the website demo),
 3. triggers the alert notification: E-Ink full refresh, LED (blinks for five minutes, for an information one minute, or until somebody presses the button), External Notification vibra pattern "long", Serial output to the haptic band,
 4. shows every alert that is valid. A new one comes first; then all of them, and the pages of a long one, take turns every minute. One that expires or is cancelled leaves the screen at once. A unit that switches off for lack of power leaves the most severe valid alert on the E-Ink screen, with the time until which it is valid and a note that nothing new will come,
-5. shows when the alert was issued: a unit without a clock cannot tell that a replayed alert is old, its reader can.
+5. shows when the alert was issued: a unit without a clock cannot tell that a replayed alert is old, its reader can,
+6. asks the reader to confirm that he has read it (section 5.9).
 
 The **crisis centre** chooses the translation mode, never the unit: original only, the languages its recipients use, or all languages. Units never translate: they have no internet in a blackout.
 
@@ -101,7 +102,7 @@ The **crisis centre** chooses the translation mode, never the unit: original onl
 
 - The user writes a question with the Braille keyboard, the button (predefined categories) or the paired phone. No category asks for medical help: a question can wait for hours, and the answer goes to everybody.
 - Limits: at most 200 UTF-8 bytes of text; at most 1 question per unit per 10 minutes and 10 per day (proposed; configurable by the authority).
-- The unit encrypts the question to the authority (section 7.3), sends it addressed to the authority node ID, keeps it in a local queue and shows "sent" or "waiting".
+- The unit encrypts the question to the authority (section 7.3), sends it addressed to the authority node ID, keeps it in a local queue and shows whether it is waiting, sent or has arrived at the crisis centre (section 5.9).
 - The authority answers by publishing an **FAQ** entry to everyone: the question (anonymised and edited by the authority) and the official answer in CS / PL / EN. The unit stores the last 50 FAQ entries in flash and lets the user browse them in the display language.
 - If an FAQ entry answers this unit's own question (`answers_question_id` matches its queue), the unit marks the question "answered" and notifies the user.
 
@@ -131,6 +132,19 @@ Defined in `hardware/addons/README.md`; the firmware must support:
 | Simple vibration motor | GPIO 21, External Notification (vibra) | patterns: short-short = message, long = alert, repeating = SOS |
 | Listening hub / sign-language screen (Jetson) | via the band or serial | forward the alert's `template_code` so the sign-language screen can play the right pre-recorded clip |
 
+### 5.9 Reports to the crisis centre and confirmations
+
+The crisis centre has to know which units work, which ones still run old firmware, and in which homes somebody has read an alert.
+
+- **What:** firmware version, battery level, the last alerts and what has become of them, signal strength and number of hops, restarts and errors. Never the position.
+- **When:** after the activation, after an update, about once a day, and after an alert.
+- **Who can read it:** only the crisis centre. A report is encrypted with the unit's own key (section 7.3).
+- **An alert:** a unit that has received one says so. One that does not is taken for broken. That a person has read it is a separate step: somebody presses the button on the unit, or the one in the app.
+- **Nothing for eavesdroppers:** the air shows which unit transmits and when. So a report never goes out because of something a person does, and never looks different because of it. A confirmation waits for the next report. Otherwise anybody with a receiver could see who is at home.
+- **The household** can read on the unit and in the app what is reported, when the last report went out and whether it has arrived. It cannot switch the reports off. The crisis centre can: for a group of units with their bundle, for a single alert in the alert itself.
+- **RECEIPT:** the crisis centre confirms questions and reports. A question that has arrived is not sent again.
+- Reports give way to everything else: a unit waits with its own while the channel is busy, and stops relaying those of others when half of its duty cycle is used up.
+
 ## 6. Protocol (shared with the authority firmware)
 
 Carried as Meshtastic data packets on the private-application port number (`PRIVATE_APP` / 256, or a Holdline-specific number above 256; decide and document). Payload limit per packet: 231 bytes (upstream `DATA_PAYLOAD_LEN` is 233; 2 bytes go to the `bitfield` Meshtastic adds). All multi-byte integers little-endian. Define the schema as a protobuf in `firmware/protocol/holdline.proto` and generate code for both firmwares from it.
@@ -140,7 +154,7 @@ Carried as Meshtastic data packets on the private-application port number (`PRIV
 | Field | Size | Notes |
 |---|---|---|
 | `version` | 1 B | 1 |
-| `type` | 1 B | ALERT, FAQ, QUESTION, CANCEL, KEYS |
+| `type` | 1 B | ALERT, FAQ, QUESTION, CANCEL, KEYS, STATUS, RECEIPT |
 | `msg_id` | 4 B | unique per sender; reassembly and dedup key |
 | `part` / `parts` | 1 B + 1 B | 0-based part index and total, max 8 parts |
 | `key_id` | 2 B | which authority key signed it (section 7.2) |
@@ -161,6 +175,10 @@ Carried as Meshtastic data packets on the private-application port number (`PRIV
 ### 6.5 CANCEL and KEYS
 
 CANCEL: `cancels_msg_id`, `signature`. KEYS: authority key bulletin (section 7.2), multi-part, signed by the root.
+
+### 6.6 STATUS and RECEIPT
+
+STATUS: the report of section 5.9, encrypted like a QUESTION, single packet. RECEIPT: a list of 32-bit references that only the crisis centre and the unit concerned can compute. Both are described in [`protocol/README.md`](protocol/README.md), sections 8 and 9.
 
 ## 7. Cryptography
 

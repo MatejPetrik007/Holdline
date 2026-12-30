@@ -33,14 +33,17 @@ class HoldlineApplet : public Applet
 
 // The alerts that are valid now, in the unit's language (SPEC 5.4). Several alerts, and the pages of a long
 // one, take turns every minute. Long press: the next one at once, or the text size if there is only one page.
+// Short press on an alert that nobody has confirmed: confirm it (SPEC 5.9). After that it leads to the next screen.
 class HoldlineAlertApplet : public HoldlineApplet
 {
   public:
     void showNew(uint32_t msg_id); // a new alert: this screen now, with a full refresh
     bool tick(uint32_t uptime);    // about once a second. True: the screen is about to change
     void changed() override;
+    void onForeground() override { shownId = 0; }
     void onRender(bool full) override;
     void onButtonLongPress() override;
+    void onButtonShortPress() override;
     void onShutdown() override;
 
   private:
@@ -48,6 +51,7 @@ class HoldlineAlertApplet : public HoldlineApplet
     size_t index = 0;            // which of the valid alerts
     uint8_t page = 0, pages = 1; // of its text
     uint32_t msgId = 0;          // the alert on the screen, 0 = none
+    uint32_t shownId = 0, shownAt = 0; // the one drawn last, and the uptime when it came to the screen
     uint32_t known = 0;          // the valid alerts at the last look, as one number
     bool off = false;            // the picture that stays while the unit has no power
 };
@@ -65,9 +69,9 @@ class HoldlineFaqApplet : public HoldlineApplet
     uint8_t page = 0, pages = 1;
 };
 
-// Ask the authority with predefined questions, see the state of own questions, and
-// change the display language (SPEC 5.5, 5.6). Long press opens the list; then short
-// press = next item, long press = choose.
+// Ask the authority with predefined questions, see the state of own questions, change
+// the display language (SPEC 5.5, 5.6), and read what the unit reports to the crisis centre
+// (SPEC 5.9). Long press opens the list; then short press = next item, long press = choose.
 class HoldlineAskApplet : public HoldlineApplet
 {
   public:
@@ -79,9 +83,12 @@ class HoldlineAskApplet : public HoldlineApplet
 
   private:
     void setSelecting(bool on);
+    void renderReport();
     uint8_t firstItem();
     bool selecting = false;
-    uint8_t item = 0;       // number of a question category, then kLanguage, then kBack
+    bool report = false; // the text about the reports is open
+    uint8_t page = 0, pages = 1;
+    uint8_t item = 0;       // number of a question category, then kLanguage, kReport, kBack
     std::string lastResult; // feedback line after sending
 };
 } // namespace NicheGraphics::InkHUD

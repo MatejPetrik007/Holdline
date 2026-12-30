@@ -33,6 +33,26 @@ static const char *const kUi[(size_t)Ui::Count][kUiLangs] = {
     {"Baterie je vybitá, nové zprávy nepřijdou. Dejte panel na slunce.", "Bateria jest rozładowana, nowe wiadomości nie dotrą. Wystaw panel na słońce.",
      "The battery is empty, no new messages will arrive. Put the panel in the sun."},
     {"Jednotka je vypnutá, nové zprávy nepřijdou.", "Urządzenie jest wyłączone, nowe wiadomości nie dotrą.", "The unit is switched off, no new messages will arrive."},
+    {"Dotaz dorazil štábu", "Pytanie dotarło do sztabu", "Question reached the centre"},
+    {"krátce: další · dlouze: vybrat", "krótko: dalej · długo: wybierz", "short: next · long: choose"},
+    {"Přečteno? Stiskněte tlačítko.", "Przeczytane? Naciśnij przycisk.", "Read it? Press the button."},
+    {"potvrzeno", "potwierdzono", "confirmed"},
+    {"potvrzeno, štáb ví", "potwierdzono, sztab wie", "confirmed, centre knows"},
+    {"Hlášení štábu", "Raport dla sztabu", "Report to the centre"},
+    {"Jednotka asi jednou denně, a když dorazí výstraha, posílá krizovému štábu šifrované hlášení: verzi firmwaru, stav baterie, přijaté výstrahy "
+     "a jestli je někdo potvrdil, sílu signálu, restarty a chyby. Polohu neposílá. Hlášení přečte jen štáb a jen štáb ho může vypnout.",
+     "Mniej więcej raz dziennie, a także po nadejściu alertu, urządzenie wysyła do sztabu kryzysowego zaszyfrowany raport: wersję oprogramowania, "
+     "stan baterii, odebrane alerty i czy ktoś je potwierdził, siłę sygnału, restarty i błędy. Nie wysyła położenia. Raport przeczyta tylko sztab "
+     "i tylko sztab może go wyłączyć.",
+     "About once a day, and when an alert arrives, the unit sends the crisis centre an encrypted report: firmware version, battery level, the alerts "
+     "received and whether somebody has confirmed them, signal strength, restarts and errors. It does not send its location. Only the crisis centre "
+     "can read the report or switch it off."},
+    {"Tato jednotka štábu nic nehlásí.", "To urządzenie nie wysyła raportów do sztabu.", "This unit sends no reports to the crisis centre."},
+    {"Od zapnutí zatím žádné hlášení štábu.", "Od włączenia nie wysłano jeszcze raportu do sztabu.", "No report to the centre since the unit was switched on."},
+    {"Poslední hlášení štábu před %u %s", "Ostatni raport dla sztabu %u %s temu", "Last report to the centre %u %s ago"},
+    {", přijato.", ", odebrany.", ", received."},
+    {", zatím nepotvrzeno.", ", jeszcze niepotwierdzony.", ", not confirmed yet."},
+    {" Další za %u %s.", " Następny za %u %s.", " Next one in %u %s."},
 };
 
 static constexpr size_t kOffered = kQuestionCategories - kFirstQuestionCategory + 1;
@@ -151,5 +171,25 @@ size_t timeNote(Ui what, const char *display_lang, uint32_t t, char *out, size_t
     int n = snprintf(out, cap, "%s %u.%u.%u %u:%02u", uiText(what, display_lang), (unsigned)d, (unsigned)m, (unsigned)y,
                      (unsigned)(local % 86400 / 3600), (unsigned)(local % 3600 / 60));
     return n < 0 ? 0 : ((size_t)n >= cap ? cap - 1 : (size_t)n);
+}
+
+size_t reportNote(const char *lang, uint32_t sent_ago_s, bool received, uint32_t next_s, char *out, size_t cap)
+{
+    size_t n = 0;
+    auto add = [&](Ui id, uint32_t seconds) {
+        const bool hours = seconds >= 7200;
+        const uint32_t count = hours ? (seconds + 1800) / 3600 : seconds < 90 ? 1 : (seconds + 30) / 60; // never "in 0 min"
+        const int k = snprintf(out + n, cap - n, uiText(id, lang), (unsigned)count, hours ? "h" : "min");
+        n = k < 0 ? n : n + (size_t)k < cap ? n + (size_t)k : cap - 1;
+    };
+    if (sent_ago_s == 0xffffffff)
+        add(Ui::ReportNone, 0);
+    else {
+        add(Ui::ReportLast, sent_ago_s);
+        add(received ? Ui::ReportReceived : Ui::ReportUnconfirmed, 0);
+    }
+    if (next_s != 0xffffffff)
+        add(Ui::ReportNext, next_s);
+    return n;
 }
 } // namespace hl

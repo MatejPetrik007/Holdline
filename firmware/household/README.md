@@ -25,7 +25,7 @@ The Holdline overlay for upstream `meshtastic/firmware`.
 | `NextHopRouter::sniffReceived` | (none) | An answer to somebody else's packet, which anybody can forge, does not stop its relay |
 | `FloodingRouter::perhapsCancelDupe` | `holdlineMayCancelDupe` | Cancel a rebroadcast after two duplicates |
 | `FloodingRouter::shouldFilterReceived` | `holdlineCompareCopy`, `holdlineNotYetRelayed` | Recognise a duplicate by its content, not only by sender and id |
-| `Router::send` | `holdlineSendAllowed` | Nothing a user could originate leaves the node, except a question (SPEC 5.2), and nothing is relayed that the unit cannot read (SPEC 5.3) |
+| `Router::send` | `holdlineSendAllowed` | Nothing a user could originate leaves the node, except a question (SPEC 5.2) and the unit's own reports (SPEC 5.9), and nothing is relayed that the unit cannot read (SPEC 5.3). Alerts go to the front of the queue |
 | `wouldEncryptWithPKC` | `holdlineIsOwnPort` | Holdline packets stay readable for relays |
 | `MeshModule::callModules` | `holdlineDeliverAllowed` | Foreign traffic reaches neither the modules nor the phone; no command that comes by radio erases or re-keys a unit |
 | `PhoneAPI` | `holdlineClientRestricted` | A locked unit gives a connected client neither its keys nor its files |
@@ -44,10 +44,10 @@ Two functions are weak symbols, so a private build replaces them by defining the
 
 | Function | In the public firmware |
 |---|---|
-| `holdlineGatewayMayOriginate` | `false`: a unit never originates ALERT, FAQ, CANCEL or KEYS |
+| `holdlineGatewayMayOriginate` | `false`: a unit never originates ALERT, FAQ, CANCEL, KEYS or RECEIPT |
 | `holdlineRestrictsClients` | `true`: once locked, a unit gives a connected client neither its keys nor its files |
 
-A build that replaces the first one is a crisis-centre radio. There, `holdlineRestrictsClients` returns `false` by itself, and the console reaches its own radio as before. Replace it too to lock that radio like a household unit.
+A build that replaces the first one is a crisis-centre radio. There, `holdlineRestrictsClients` returns `false` by itself, and the console reaches its own radio as before. Replace it too to lock that radio like a household unit. What the software behind it has to do with reports and receipts is in [`../protocol/CRISIS-CENTRE.md`](../protocol/CRISIS-CENTRE.md).
 
 ## Moving to a new upstream release
 

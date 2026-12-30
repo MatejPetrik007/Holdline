@@ -21,7 +21,12 @@ export const MLDSA_SIG_LEN = 3309;
 export const MLDSA_PK_LEN = 1952;
 export const GCM_TAG_LEN = 12;
 export const QUESTION_TEXT_MAX = 200;
-export const Type = { ALERT: 1, FAQ: 2, QUESTION: 3, CANCEL: 4, KEYS: 5, BUNDLE: 6 };
+export const Type = { ALERT: 1, FAQ: 2, QUESTION: 3, CANCEL: 4, KEYS: 5, BUNDLE: 6, STATUS: 7, RECEIPT: 8 };
+export const StatusReason = { REGULAR: 1, FIRST: 2, ALERT: 3 };
+export const AlertState = { RECEIVED: 1, CONFIRMED: 2, CONFIRMED_IN_APP: 4 }; // bits
+export const RestartReason = { UNKNOWN: 0, POWER_ON: 1, REQUESTED: 2, CRASH: 3, VOLTAGE_DROP: 4, WOKEN: 5 };
+export const REPORTS_OFF = 0xffffffff; // Alert.report_window_s, Bundle.report_interval_s: none
+export const MAX_RECEIPTS = 54; // in one packet
 export const Severity = { INFO: 1, WARNING: 2, DANGER: 3 };
 export const BATTERY_UNKNOWN = 0xff;
 
@@ -30,6 +35,7 @@ const td = new TextDecoder('utf-8', { fatal: true });
 const CTX_MSG = te.encode('HLv1-msg');
 const CTX_ROOT = te.encode('HLv1-root');
 const CTX_QREF = te.encode('HLv1-qref');
+const CTX_RECEIPT = te.encode('HLv1-rcpt');
 const CTX_UNITKEY_SALT = te.encode('HLv1 unit-key');
 const CTX_UNITKEY_INFO = te.encode('holdline unit key v1');
 const CTX_KEYCONFIRM = te.encode('HLv1-kc');
@@ -42,7 +48,7 @@ const u32le = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); retu
 const u16le = (v) => { const b = Buffer.alloc(2); b.writeUInt16LE(v); return new Uint8Array(b); };
 
 // ---------------------------------------------------------------- protobuf
-class Writer {
+export class Writer {
   constructor() { this.b = []; }
   varint(v) { v = Number(v); if (v < 0 || !Number.isSafeInteger(v)) throw new Error('varint range'); while (v > 0x7f) { this.b.push((v % 128) | 0x80); v = Math.floor(v / 128); } this.b.push(v); return this; }
   tag(field, wt) { return this.varint(field * 8 + wt); }
@@ -55,7 +61,7 @@ class Writer {
   done() { return new Uint8Array(this.b); }
 }
 
-function* fields(u8) {
+export function* fields(u8) {
   let p = 0;
   const varint = () => { let v = 0, m = 1; for (let i = 0; i < 10; i++) { if (p >= u8.length) throw new Error('truncated varint'); const c = u8[p++]; v += (c & 0x7f) * m; m *= 128; if (!(c & 0x80)) return v; } throw new Error('varint too long'); };
   while (p < u8.length) {
@@ -73,7 +79,7 @@ function* fields(u8) {
 export function encodeAlert(a) {
   const w = new Writer().uint(1, a.severity).fixed32(2, a.issued_at).fixed32(3, a.expires_at).uint(4, a.template_code).str(5, a.original_lang);
   for (const t of a.texts) w.msg(6, new Writer().str(1, t.lang).str(2, t.text).done());
-  return w.done();
+  return w.uint(7, a.report_window_s).done();
 }
 export function decodeAlert(u8) {
   const a = { severity: 0, issued_at: 0, expires_at: 0, template_code: 0, original_lang: '', texts: [] };
@@ -84,6 +90,7 @@ export function decodeAlert(u8) {
     else if (f.field === 4 && f.wt === 0) a.template_code = f.value;
     else if (f.field === 5 && f.wt === 2) a.original_lang = td.decode(f.value);
     else if (f.field === 6 && f.wt === 2) { const t = { lang: '', text: '' }; for (const g of fields(f.value)) { if (g.field === 1 && g.wt === 2) t.lang = td.decode(g.value); else if (g.field === 2 && g.wt === 2) t.text = td.decode(g.value); } a.texts.push(t); }
+    else if (f.field === 7 && f.wt === 0) a.report_window_s = f.value; // left out = the unit's default
   }
   return a;
 }
@@ -145,12 +152,12 @@ export function encodeBundle(b) {
   w.str(5, b.channel_name).bytes(6, b.channel_psk).uint(7, b.modem_preset).bytes(8, b.admin_key);
   for (const r of b.extra_roots ?? []) w.msg(9, new Writer().uint(1, r.root_id).bytes(2, r.ed25519).bytes(3, r.mldsa65).done());
   for (const k of b.keys ?? []) w.msg(10, k);
-  return w.uint(11, b.role).uint(12, b.question_min_interval_s).uint(13, b.question_max_per_day).done();
+  return w.uint(11, b.role).uint(12, b.question_min_interval_s).uint(13, b.question_max_per_day).uint(14, b.report_interval_s).done();
 }
 export function decodeBundle(u8) {
-  const b = { root_id: 0, serial: 0, issued_at: 0, regions: [], channel_name: '', channel_psk: new Uint8Array(0), modem_preset: 0, admin_key: new Uint8Array(0), extra_roots: [], keys: [], role: 0, question_min_interval_s: 0, question_max_per_day: 0 };
+  const b = { root_id: 0, serial: 0, issued_at: 0, regions: [], channel_name: '', channel_psk: new Uint8Array(0), modem_preset: 0, admin_key: new Uint8Array(0), extra_roots: [], keys: [], role: 0, question_min_interval_s: 0, question_max_per_day: 0, report_interval_s: 0 };
   for (const f of fields(u8)) {
-    if (f.wt === 0) { if (f.field === 1) b.root_id = f.value; else if (f.field === 2) b.serial = f.value; else if (f.field === 7) b.modem_preset = f.value; else if (f.field === 11) b.role = f.value; else if (f.field === 12) b.question_min_interval_s = f.value; else if (f.field === 13) b.question_max_per_day = f.value; }
+    if (f.wt === 0) { if (f.field === 1) b.root_id = f.value; else if (f.field === 2) b.serial = f.value; else if (f.field === 7) b.modem_preset = f.value; else if (f.field === 11) b.role = f.value; else if (f.field === 12) b.question_min_interval_s = f.value; else if (f.field === 13) b.question_max_per_day = f.value; else if (f.field === 14) b.report_interval_s = f.value; }
     else if (f.wt === 5) { if (f.field === 3) b.issued_at = f.value; }
     else if (f.wt === 2) {
       if (f.field === 4) b.regions.push(td.decode(f.value)); else if (f.field === 5) b.channel_name = td.decode(f.value);
@@ -173,7 +180,7 @@ export function decodeHeader(u8) {
   if (h.version !== VERSION) throw new Error('unsupported version');
   return h;
 }
-export const maxParts = (type) => (type === Type.KEYS || type === Type.BUNDLE ? MAX_PARTS_ROOT : type === Type.QUESTION ? 1 : MAX_PARTS);
+export const maxParts = (type) => (type === Type.KEYS || type === Type.BUNDLE ? MAX_PARTS_ROOT : [Type.QUESTION, Type.STATUS, Type.RECEIPT].includes(type) ? 1 : MAX_PARTS);
 
 /** Split a message into radio packets (header + chunk each). */
 export function split(h, message) {
@@ -258,6 +265,73 @@ export function questionRef(unitKey, unitId, questionId) {
   const v = createHmac('sha256', unitKey).update(concat(CTX_QREF, u32le(unitId), u32le(questionId))).digest().readUInt32LE(0);
   return v === 0 ? 1 : v;
 }
+
+// ---------------------------------------------------------------- reports of the units, receipts of the centre
+// One place for the layout of the details at the end of a report: [name, bytes].
+const DETAILS = [['version_packed', 4], ['uptime_h', 2], ['starts', 2], ['crashes', 1], ['restart_reason', 1], ['error', 1], ['refused', 1], ['refused_why', 1],
+  ['hops', 1], ['snr', 1], ['rssi', 1], ['silent_min', 2], ['bulletin', 4]];
+const statusNonce = (unitId, reportId) => concat(u32le(unitId), u32le(reportId), [0, 0, 0, 2]);
+/** Versions as units pack them: a higher number is a newer version. */
+export const packVersion = (major, minor, patch, prerelease = false) => ((major << 22) | (minor << 12) | (patch << 1) | (prerelease ? 0 : 1)) >>> 0;
+export const versionText = (v) => `${v >>> 22}.${(v >>> 12) & 1023}.${(v >>> 1) & 2047}${v & 1 ? '' : '-pre'}`;
+
+/** Unit side, for tests: the single radio packet of a STATUS. `details` left out = a report about an alert. */
+export function sealStatus({ unit_id, report_id, reason, battery = BATTERY_UNKNOWN, external_power = false, router = false, alerts = [], details }, unitKey) {
+  const parts = [[1, reason, battery, (external_power ? 1 : 0) | (router ? 2 : 0), alerts.length], ...alerts.flatMap((a) => [u32le(a.msg_id), [a.state]])];
+  if (details) {
+    const raw = { ...details, hops: details.hops ?? 0xff, snr: (details.snr ?? 0) & 0xff, rssi: Math.min(255, -(details.rssi ?? 0)), silent_min: details.silent_min ?? 0xffff };
+    for (const [name, n] of DETAILS) parts.push(u32le(raw[name]).subarray(0, n));
+  }
+  const header = encodeHeader({ type: Type.STATUS, msg_id: report_id, part: 0, parts: 1, key_id: 0, epoch: unit_id });
+  const c = createCipheriv('aes-256-gcm', unitKey, statusNonce(unit_id, report_id), { authTagLength: GCM_TAG_LEN });
+  c.setAAD(header);
+  const ct = Buffer.concat([c.update(concat(...parts)), c.final()]);
+  return concat(header, ct, c.getAuthTag());
+}
+/** Authority side. Throws when the tag does not verify. A report_id seen before from this unit is a replay: ignore it. */
+export function openStatus(packet, unitKey) {
+  const h = decodeHeader(packet);
+  if (h.type !== Type.STATUS || h.parts !== 1 || h.part !== 0 || h.key_id !== 0) throw new Error('not a status packet');
+  const body = packet.subarray(HEADER_LEN);
+  if (body.length < GCM_TAG_LEN + 5) throw new Error('short status');
+  const d = createDecipheriv('aes-256-gcm', unitKey, statusNonce(h.epoch, h.msg_id), { authTagLength: GCM_TAG_LEN });
+  d.setAAD(packet.subarray(0, HEADER_LEN));
+  d.setAuthTag(body.subarray(body.length - GCM_TAG_LEN));
+  const pt = Buffer.concat([d.update(body.subarray(0, body.length - GCM_TAG_LEN)), d.final()]);
+  if (pt[0] !== 1) throw new Error(`unknown status format ${pt[0]}`);
+  const s = { unit_id: h.epoch, report_id: h.msg_id, reason: pt[1], battery: pt[2], external_power: !!(pt[3] & 1), router: !!(pt[3] & 2), alerts: [] };
+  let p = 5;
+  for (let i = 0; i < pt[4]; i++, p += 5) s.alerts.push({ msg_id: pt.readUInt32LE(p), state: pt[p + 4] });
+  if (pt.length > p) { // a later firmware may append more: read what is known, ignore the rest
+    const x = s.details = {};
+    for (const [name, n] of DETAILS) { x[name] = pt.readUIntLE(p, n); p += n; }
+    x.version = versionText(x.version_packed);
+    x.snr = x.snr << 24 >> 24;
+    x.rssi = -x.rssi;
+    if (x.hops === 0xff) x.hops = x.snr = x.rssi = x.silent_min = null; // has heard no crisis-centre radio since its start
+  }
+  return s;
+}
+/** How a RECEIPT names a QUESTION or STATUS. Only the unit and the authority can compute it. */
+export function receiptRef(unitKey, type, unitId, msgId) {
+  return createHmac('sha256', unitKey).update(concat(CTX_RECEIPT, [type], u32le(unitId), u32le(msgId))).digest().readUInt32LE(0);
+}
+/** The packet that confirms up to MAX_RECEIPTS messages, for a broadcast. `msg_id`: any number not used lately. */
+export function encodeReceipt(refs, msg_id) {
+  if (!refs.length || refs.length > MAX_RECEIPTS) throw new Error(`a receipt confirms 1 to ${MAX_RECEIPTS} messages`);
+  return concat(encodeHeader({ type: Type.RECEIPT, msg_id, part: 0, parts: 1, key_id: 0, epoch: 0 }), ...refs.map(u32le));
+}
+export function decodeReceipt(packet) {
+  const h = decodeHeader(packet); const n = packet.length - HEADER_LEN;
+  if (h.type !== Type.RECEIPT || h.parts !== 1 || h.part !== 0 || h.key_id !== 0 || n === 0 || n % 4) throw new Error('not a receipt packet');
+  return Array.from({ length: n / 4 }, (_, i) => Buffer.from(packet).readUInt32LE(HEADER_LEN + 4 * i));
+}
+/**
+ * Alert.report_window_s for a network of `homes` units. A report after an alert takes 0.7 s of air time (LongFast), and the
+ * place where most copies of it are heard, usually the crisis centre, hears about seven (test_sim.cpp). With 30 s for
+ * each home the reports use a sixth of the channel there. A faster modem preset needs less.
+ */
+export const reportWindow = (homes, secondsPerHome = 30) => Math.min(86400, Math.max(60, Math.ceil(homes * secondsPerHome)));
 
 // ---------------------------------------------------------------- per-unit key agreement (provisioning)
 /** Both sides: derive the per-unit AES-256 key and the key-confirmation tag. */

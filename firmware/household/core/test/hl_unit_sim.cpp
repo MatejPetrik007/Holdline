@@ -11,7 +11,12 @@
 //   local <frame>            local-link request (core/hl_local.h)      -> local <reply frame>
 //   radio <packet>           a Holdline broadcast heard on the radio   -> radio <result>
 //   relay <from> <to> <pkt>  would the unit rebroadcast it? (to = ffffffff for broadcast) -> relay 0|1
-//   tx                       next packet the unit wants to transmit    -> tx <to> <packet> | tx none
+//   tx                       next question packet the unit wants to transmit -> tx <to> <packet> | tx none
+//   report [seconds]         let time pass until the unit sends its next report to the crisis centre, at most that
+//                            long (default 2 days)                     -> report <seconds> <to> <packet> | report none
+//   confirm <msg_id>         somebody presses the button on this alert -> confirm 0|1
+//   board <battery> <hops> <snr> <rssi>
+//                            what the next reports say about the unit; its version is that of `publisher` -> board ok
 //   show [n]                 valid alert number n, 0 = newest          -> show <msg_id> <severity> <lang> <fallback 0|1> 0 <text> | show none
 //   faq <index>              FAQ entry, 0 = newest                     -> faq <faq_id> <lang> <question> <answer> | faq none
 //   questions                state of the unit's own questions         -> questions <id>:<state>,...
@@ -106,6 +111,7 @@ struct SimHost : LocalHost, Listener {
     void onAlertCancelled(uint32_t id) override { printf("event cancelled %08x\n", id); }
     void onFaq(uint32_t id, uint32_t q) override { printf("event faq %u %u\n", id, q); }
     void onKeysUpdated(uint32_t root, uint32_t serial) override { printf("event keys %u %u\n", root, serial); }
+    void onReceipt(uint32_t question) override { printf("event receipt %u\n", question); } // 0 = a report
 };
 
 std::string hexOf(const uint8_t *p, size_t n) { return n ? tohex(p, n) : std::string("-"); }
@@ -130,6 +136,9 @@ int main(int argc, char **argv)
     memcpy(pinned.mldsa65, V.bytes("roots.cz.mldsa65_public").data(), kMldsaPubLen);
     LocalLink *link = nullptr;
     auto boot = [&]() {
+        Version v;
+        parseVersion(host.runs.c_str(), host.runs.size(), v);
+        platform.board.version = packVersion(v);
         delete link;
         delete host.unit;
         host.unit = new Unit(storage, platform, host);
@@ -166,6 +175,31 @@ int main(int argc, char **argv)
                 printf("tx %08x %s\n", to, hexOf(out, n).c_str());
             } else
                 printf("tx none\n");
+        } else if (cmd == "report") {
+            const uint32_t limit = a.empty() ? 2 * 86400 : (uint32_t)strtoul(a.c_str(), nullptr, 10);
+            uint8_t out[kMaxPayload];
+            size_t n = 0;
+            uint32_t to = 0, waited = 0;
+            bool sent = false;
+            for (; waited < limit && !(sent = u.nextReport(out, n, to)); waited += 5) {
+                platform.uptime += 5;
+                if (platform.rtc)
+                    platform.rtc += 5;
+            }
+            if (sent) {
+                u.reportSent();
+                printf("report %u %08x %s\n", waited, to, hexOf(out, n).c_str());
+            } else
+                printf("report none\n");
+        } else if (cmd == "confirm") {
+            printf("confirm %d\n", u.confirmAlert((uint32_t)strtoul(a.c_str(), nullptr, 16), false) ? 1 : 0);
+        } else if (cmd == "board") {
+            platform.board.battery = (uint8_t)strtoul(a.c_str(), nullptr, 10);
+            platform.board.hops = (uint8_t)strtoul(b.c_str(), nullptr, 10);
+            platform.board.snr = (int8_t)strtol(c.c_str(), nullptr, 10);
+            platform.board.rssi = (int16_t)strtol(d.c_str(), nullptr, 10);
+            platform.board.heard_at = platform.uptime;
+            printf("board ok\n");
         } else if (cmd == "show") {
             AlertInfo info;
             Alert al;
@@ -182,7 +216,7 @@ int main(int argc, char **argv)
             } else
                 printf("faq none\n");
         } else if (cmd == "questions") {
-            static const char *names[] = {"empty", "waiting", "sent", "answered"};
+            static const char *names[] = {"empty", "waiting", "sent", "answered", "arrived"};
             std::string out;
             for (size_t i = 0; i < kQuestionSlots; i++) {
                 QuestionInfo q = u.questionAt(i);

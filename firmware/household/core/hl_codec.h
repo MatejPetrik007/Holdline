@@ -25,6 +25,7 @@ struct Alert {
     uint8_t severity = 0;
     uint32_t issued_at = 0, expires_at = 0;
     uint16_t template_code = 0;
+    uint32_t report_window_s = 0; // 0 = kReportWindowS, kReportsOff = no reports about this alert
     Str original_lang;
     LangText texts[kMaxTexts];
     size_t n_texts = 0;
@@ -73,6 +74,7 @@ struct Bundle {
     size_t n_keys = 0;
     uint8_t role = 0;
     uint32_t question_min_interval_s = 0, question_max_per_day = 0;
+    uint32_t report_interval_s = 0; // 0 = kReportIntervalS, kReportsOff = the unit reports nothing
 };
 
 bool decodeAlert(Bytes body, Alert &out);

@@ -232,6 +232,9 @@ bool decodeAlert(Bytes body, Alert &a)
             }
             if (!rr.ok() || !langValid(t.lang) || t.text.size == 0)
                 return false;
+        } else if (f.num == 7 && f.wire == kVarint) {
+            if (!u32(f, a.report_window_s))
+                a.report_window_s = 0; // no reason to refuse an alert
         }
     }
     if (!r.ok() || a.n_texts == 0 || a.severity < kInfo || a.severity > kDanger || !langValid(a.original_lang))
@@ -396,6 +399,8 @@ bool decodeBundle(Bytes body, Bundle &b)
                 b.question_min_interval_s = v;
             else if (f.num == 13)
                 b.question_max_per_day = v;
+            else if (f.num == 14)
+                b.report_interval_s = v;
         } else if (f.wire == kFixed32) {
             if (f.num == 3)
                 b.issued_at = (uint32_t)f.value;
