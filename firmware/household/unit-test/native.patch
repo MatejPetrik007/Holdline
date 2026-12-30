@@ -1,0 +1,52 @@
+diff --git a/src/Power.cpp b/src/Power.cpp
+index 6c9d7d8..86a16a2 100644
+--- a/src/Power.cpp
++++ b/src/Power.cpp
+@@ -1074,8 +1074,10 @@ void Power::reboot()
+     // before the ARCH_PORTDUINO arm: the wasm build defines both macros.
+     ::reboot();
+ #elif defined(ARCH_PORTDUINO)
++#if !MESHTASTIC_EXCLUDE_WIFI
+     deInitApiServer();
+-#ifdef __linux__
++#endif
++#if defined(__linux__) && !MESHTASTIC_EXCLUDE_INPUTBROKER
+     if (aLinuxInputImpl)
+         aLinuxInputImpl->deInit();
+     if (aLinuxJoystick)
+diff --git a/src/input/InputBroker.cpp b/src/input/InputBroker.cpp
+index ee0ff3e..58a38b6 100644
+--- a/src/input/InputBroker.cpp
++++ b/src/input/InputBroker.cpp
+@@ -9,7 +9,7 @@
+ #include "security/LockdownDisplay.h"
+ #endif
+ 
+-#if ARCH_PORTDUINO
++#if ARCH_PORTDUINO && !MESHTASTIC_EXCLUDE_INPUTBROKER
+ #include "input/ArcadeBonnet.h"
+ #include "input/LinuxInputImpl.h"
+ #include "input/LinuxJoystick.h"
+@@ -479,7 +479,7 @@ void InputBroker::Init()
+ #endif // INPUTBROKER_MATRIX_TYPE
+     }
+ #endif // HAS_BUTTON
+-#if ARCH_PORTDUINO
++#if ARCH_PORTDUINO && !MESHTASTIC_EXCLUDE_INPUTBROKER
+     if (config.display.displaymode != meshtastic_Config_DisplayConfig_DisplayMode_COLOR) {
+         if (portduino_config.i2cdev != "") {
+             seesawRotary = new SeesawRotary("SeesawRotary");
+diff --git a/src/main.cpp b/src/main.cpp
+index 9cbb380..2e72ff1 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -1233,7 +1233,9 @@ void setup()
+         std::atexit([] { delete piwebServerThread; });
+     }
+ #endif
++#if !MESHTASTIC_EXCLUDE_WIFI
+     initApiServer(TCPPort);
++#endif
+ #ifndef ARCH_PORTDUINO_WASM
+     startNativeDiscovery(TCPPort);
+ #endif

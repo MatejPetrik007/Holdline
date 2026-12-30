@@ -210,5 +210,6 @@ A future quantum attacker would have to forge an Ed25519 signature live, within 
 
 - Unit tests for the protocol codec (encode, split, reassemble, oversize rejection), signature and bulletin verification, relay policy and rate limits, using **published test vectors** in `firmware/protocol/test-vectors/` (generated with throwaway keys, never production keys).
 - A host-side simulator, or the existing `site/demo.js` topology, to test managed flooding with the relay policy: alert reach with 1 or 2 routers off, question delivery from the farthest node.
+- The whole firmware, Meshtastic included, as a program on a computer with a simulated radio and display: what it really transmits, relays and shows.
 - Hardware-in-the-loop on at least the reference board and the DIY board.
 - Deliverables: `firmware/household/` overlay and module, `firmware/protocol/holdline.proto` plus test vectors, a CI workflow (build all target boards, publish hashes), signing integration with `tools/sign.mjs`, and an updated `firmware/README.md` with build, flash and verify steps.

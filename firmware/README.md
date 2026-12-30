@@ -30,6 +30,7 @@ The crisis-centre firmware, the alert signing keys and the provisioning system a
 | [`household/core/`](household/core/) | The unit engine: portable C++17, no Arduino. All decisions are made here |
 | [`household/module/`](household/module/) | The Meshtastic module: a thin adapter around the engine |
 | [`household/patches/`](household/patches/) | The hooks into upstream Meshtastic, about 130 lines |
+| [`household/unit-test/`](household/unit-test/) | The whole firmware as a program on a computer, and its tests |
 | [`household/variants/`](household/variants/) | The DIY board for the E-Ink UI |
 | [`../tools/hl/`](../tools/hl/) | Reference codec in JavaScript; generates the test vectors |
 | [`../tools/sign.mjs`](../tools/sign.mjs) | Release signing (ML-DSA-65 + Ed25519) |
@@ -62,6 +63,16 @@ This runs more than 1,000 checks against the test vectors (codec, signatures, bu
 
 ```bash
 node tools/hl/centre-example.mjs build/core/hl_unit_sim
+```
+
+The host tests see only our own code. The whole firmware, Meshtastic included, also runs as a program on Linux, with a simulated radio and display (needs the build tools of the next section; the packages for Ubuntu are listed in the script):
+
+```bash
+export UNIT="$(firmware/household/unit-test/build.sh | tail -1)"
+```
+
+```bash
+node --test firmware/household/unit-test/unit.test.mjs
 ```
 
 ## Build the firmware

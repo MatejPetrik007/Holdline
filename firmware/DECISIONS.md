@@ -83,7 +83,7 @@
 
 ## Not done, and why
 
-- **Hardware tests.** Nothing here has run on a board. The core is tested on a host; the Meshtastic module is compiled in CI only. By hand, the whole firmware was run as a program on a computer, with a simulated radio and screen, and its image in an ESP32-S3 emulator, for the start and for the trial of a new firmware. Neither has a radio, Bluetooth, a battery or sleep.
+- **Hardware tests.** Nothing here has run on a board. The core is tested on a host, and CI runs the whole firmware as a program on a computer, with a simulated radio and screen (`household/unit-test`). By hand, its image was run in an ESP32-S3 emulator, for the start and for the trial of a new firmware. None of these has a radio, Bluetooth, a battery or sleep.
 - **Secure Boot V2 and flash encryption.** Burning eFuses is irreversible and is listed as the authority's decision. See [`README.md`](README.md), "Production units".
 - **Reproducible builds: shown on CI only.** The inputs are pinned (upstream commit, dependency commits, build tools in `household/requirements-build.txt`, `SOURCE_DATE_EPOCH`). Two independent CI builds of commit `69c231c`, on different days and runners, produced byte-identical images for all five boards. Both ran on the same runner image and the same absolute paths; a rebuild on a different operating system or in a different directory has not been compared yet.
 - **Real root keys.** `household/keys/roots.json` does not exist; builds pin the throwaway root and say so at boot.

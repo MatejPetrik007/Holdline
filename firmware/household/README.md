@@ -9,6 +9,7 @@ The Holdline overlay for upstream `meshtastic/firmware`.
 | `build.sh` | `apply-overlay.sh`, then `pio run`, then the image hash |
 | `fetch-deps.sh` | The crypto dependencies for the host tests |
 | `core/` | Unit engine and host tests (`core/test/`) |
+| `unit-test/` | The whole firmware as a program on a computer, and the tests that drive it |
 | `module/Holdline/` | Copied to `src/modules/optional/Holdline/`; upstream's optional-module mechanism registers it |
 | `patches/0001-holdline-hooks.patch` | The hooks into the router and the modules, all inside `#ifdef HOLDLINE` |
 | `patches/0002-holdline-hostile-radio-and-client.patch` | The hooks against hostile packets and connected clients, likewise |
@@ -54,4 +55,4 @@ A build that replaces the first one is a crisis-centre radio. There, `holdlineRe
 1. Change the pins in `UPSTREAM`.
 2. Run `apply-overlay.sh`. If a patch no longer applies, redo the hunks by hand in a checkout and regenerate the patch with `git diff`.
 3. Re-check every upstream name the module uses (`module/Holdline/*.cpp`); the files say which tag they were written against.
-4. Run the host tests and the CI build of all boards before tagging.
+4. Run the host tests, the tests of the whole unit (`unit-test/`) and the CI build of all boards before tagging. The host tests alone are not enough: with 2.8.4 everything compiled and passed them while no unit relayed anything.
