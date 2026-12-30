@@ -16,6 +16,9 @@ export HOLDLINE_VERSION="${HOLDLINE_VERSION:-0.0.0-dev}"
 export PIP_CONSTRAINT="${PIP_CONSTRAINT:-$household/constraints-build.txt}"
 export UV_CONSTRAINT="${UV_CONSTRAINT:-$household/constraints-build.txt}"
 export PLATFORMIO_SETTING_ENABLE_TELEMETRY=0
+# The tests live at the time of the test vectors, and a unit takes no clock from before its build.
+now="$(sed -n 's/^now = //p' "$household/../protocol/test-vectors/vectors.txt")"
+export SOURCE_DATE_EPOCH=$((now - 86400))
 
 "$household/apply-overlay.sh" "$build" --dev-keys
 git -C "$build" apply --whitespace=nowarn "$here/native.patch"

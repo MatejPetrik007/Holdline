@@ -57,7 +57,7 @@ export class Unit {
       else if (kind === 'picture') this.pictures.push(join(out, w[0]));
       else if (kind === 'sent') this.sent.push({ from: parseInt(w[0], 16), to: parseInt(w[1], 16), id: parseInt(w[2], 16), hops: Number(w[3]), port: Number(w[4]), payload: hl.unhex(w[5]) });
     });
-    if (clock) await this.run(`clock ${clock}`);
+    if (clock && (await this.run(`clock ${clock}`)) !== 'ok') throw new Error(`the unit refuses the time, see ${this.log}`);
   }
   async switchOff() { this.child.stdio[3].end(); return this.ended; }
   async restart() { const { now } = this; await this.switchOff(); await this.switchOn(now); }
