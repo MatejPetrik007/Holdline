@@ -19,6 +19,9 @@ export PLATFORMIO_SETTING_ENABLE_TELEMETRY=0
 
 "$household/apply-overlay.sh" "$build" --dev-keys
 git -C "$build" apply --whitespace=nowarn "$here/native.patch"
+# Three libraries come from the PlatformIO registry, which does not always have them: a display driver and two parts that
+# no unit has. The build does without. All the others are pinned archives.
+sed -i -E '\#^[[:space:]]*[A-Za-z0-9_-]+/[^:]*@[0-9.]+$#d' "$build"/variants/native/portduino.ini "$build"/variants/native/portduino/platformio.ini
 mkdir -p "$build/variants/native/holdline"
 cp "$here"/{nicheGraphics.h,variant.h,platformio.ini} "$build/variants/native/holdline/"
 (cd "$build" && pio run -e holdline-native)
