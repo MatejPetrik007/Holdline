@@ -15,10 +15,17 @@ import kotlin.time.Duration.Companion.milliseconds
  * A pretend unit inside the app, to look around without hardware. It answers the same messages as a real one, but it has
  * no radio, verifies nothing and its alert is made up. The app marks everything from it as a demo.
  */
-class DemoUnit(private val scope: CoroutineScope, private val pace: Duration = 4.milliseconds, private val state: State = State()) : UnitPort {
+class DemoUnit(
+    private val scope: CoroutineScope,
+    private val pace: Duration = 4.milliseconds,
+    private val state: State = State(),
+    /** Its clock. Tests let time pass faster. */
+    private val now: () -> Instant = Instant::now,
+) : UnitPort {
     /** What a real unit keeps in flash, so that it survives the restart after an update. */
     class State(var language: String = "cs", var version: Version = Version(1, 0, 0)) {
         internal var askedAt = 0L
+        internal var confirmedAt = 0L
     }
 
     private val out = Channel<ByteArray>(Channel.UNLIMITED)
@@ -51,15 +58,19 @@ class DemoUnit(private val scope: CoroutineScope, private val pace: Duration = 4
         }
     }
 
+    /** The make-believe crisis centre needs a few seconds for everything. */
+    private fun arrived(sentAt: Long) = sentAt != 0L && now().epochSecond - sentAt >= 8
+
     private fun answer(r: LocalLink.Request): ByteArray = when (r.op) {
         Op.HELLO -> {
             val v = state.version.pack().le()
-            LocalLink.reply(r, Status.OK, data = byteArrayOf(0x07) + 0xde300001u.le() + v + state.language.toByteArray() + NODE.le() + v + BOARD.toByteArray())
+            LocalLink.reply(r, Status.OK, data = byteArrayOf(0x17) + 0xde300001u.le() + v + state.language.toByteArray() + NODE.le() + v + BOARD.toByteArray())
         }
         Op.ALERT -> {
-            val now = Instant.now().epochSecond
+            val now = now().epochSecond
             val text = TEXT.getValue(state.language).toByteArray()
-            download = 7u.le() + byteArrayOf(2, 0) + (now - 1500).toUInt().le() + (now + 6 * 3600).toUInt().le() + state.language.toByteArray() + text
+            val flags = (if (state.confirmedAt != 0L) 4 else 0) or (if (arrived(state.confirmedAt)) 8 else 0)
+            download = 7u.le() + byteArrayOf(2, flags.toByte()) + (now - 1500).toUInt().le() + (now + 6 * 3600).toUInt().le() + state.language.toByteArray() + text
             LocalLink.reply(r, Status.OK, total = (download.size + READ - 1) / READ)
         }
         Op.READ ->
@@ -70,9 +81,20 @@ class DemoUnit(private val scope: CoroutineScope, private val pace: Duration = 4
             if (code in TEXT) { state.language = code; LocalLink.reply(r, Status.OK) } else LocalLink.reply(r, Status.MALFORMED)
         }
         Op.ASK -> {
-            val wait = state.askedAt + 600 - Instant.now().epochSecond
+            val now = now().epochSecond
+            val wait = state.askedAt + 600 - now
             if (wait > 0) LocalLink.reply(r, Status.RATE_LIMITED, data = wait.toUInt().le())
-            else { state.askedAt = Instant.now().epochSecond; LocalLink.reply(r, Status.OK, data = 0u.le()) }
+            else { state.askedAt = now; LocalLink.reply(r, Status.OK, data = 0u.le()) }
+        }
+        Op.CONFIRM -> { if (state.confirmedAt == 0L) state.confirmedAt = now().epochSecond; LocalLink.reply(r, Status.OK) }
+        Op.REPORT -> LocalLink.reply(r, Status.OK, data = byteArrayOf(3) + (5u * 3600u).le() + (19u * 3600u).le())
+        Op.QUESTIONS -> {
+            val progress = when {
+                arrived(state.askedAt) -> QuestionState.ARRIVED
+                now().epochSecond - state.askedAt >= 3 -> QuestionState.SENT
+                else -> QuestionState.WAITING
+            }
+            LocalLink.reply(r, Status.OK, data = if (state.askedAt == 0L) ByteArray(0) else 1u.le() + progress.code.toByte())
         }
         Op.UPDATE_BEGIN -> { received = 0; LocalLink.reply(r, Status.OK) }
         Op.UPDATE_DATA -> { received += r.data.size; LocalLink.reply(r, Status.OK) }

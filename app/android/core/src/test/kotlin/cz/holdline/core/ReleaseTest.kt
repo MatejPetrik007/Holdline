@@ -15,7 +15,7 @@ class ReleaseTest {
     private val releases = Release.list(File(site, "releases.json").readText())
     private fun file(release: Release, name: String) = File(site, "${release.path}/$name").readBytes()
     private fun unit(floor: String, testKeys: Boolean = false, board: String = "heltec-wireless-paper") =
-        Version.parse(floor)!!.let { UnitInfo(true, false, testKeys, 1u, it, "cs", it, board) }
+        Version.parse(floor)!!.let { UnitInfo(true, false, true, testKeys, 1u, it, "cs", it, board) }
 
     @Test
     fun acceptsEveryReleaseOnTheWebsite() {

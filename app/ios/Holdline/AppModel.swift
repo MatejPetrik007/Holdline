@@ -19,7 +19,10 @@ final class AppModel {
         case idle(Message?), searching([FoundUnit]), connecting(String), connected(demo: Bool)
     }
     enum AlertState: Equatable { case loading, nothing, unsupported, shown(UnitAlert) }
-    enum AskState: Equatable { case ready, sending, accepted, problem(Message) }
+    /// Accepted: the unit has the question. The state says how far it has come since, if the unit's firmware tells.
+    enum AskState: Equatable { case ready, sending, accepted(QuestionState), problem(Message) }
+    /// The unit's reports to the crisis centre, by the phone's clock.
+    struct ReportState: Equatable { let on: Bool, received: Bool, last: Date?, next: Date? }
     enum UpdateState: Equatable {
         case checking, upToDate, available(Release), downloading, sending(percent: Int), restarting, done(Version)
         /// The release can be tried again, when there is one.
@@ -40,6 +43,8 @@ final class AppModel {
     private(set) var alert = AlertState.loading
     private(set) var ask = AskState.ready
     private(set) var update = UpdateState.checking
+    /// Nil as long as the unit has not told, or when its firmware does not know reports.
+    private(set) var report: ReportState?
 
     /// How to reach the unit, also again after its restart.
     private struct Source { let demo: Bool; let open: () async throws -> any UnitPort }
@@ -47,6 +52,8 @@ final class AppModel {
     @ObservationIgnored private lazy var store = ReleaseStore()
     @ObservationIgnored private var source: Source?
     @ObservationIgnored private var client: UnitClient?
+    /// The unit's number of the question asked last.
+    @ObservationIgnored private var question: UInt32?
     @ObservationIgnored private var linkTask: Task<Void, Never>?
     @ObservationIgnored private var watchTask: Task<Void, Never>?
     @ObservationIgnored private var updateTask: Task<Void, Never>?
@@ -82,7 +89,7 @@ final class AppModel {
         updateTask?.cancel()
         bluetooth.stopSearch()
         client?.close()
-        (client, source, unit) = (nil, nil, nil)
+        (client, source, unit, question, report) = (nil, nil, nil, nil, nil)
         (alert, ask, update) = (.loading, .ready, .checking)
         link = .idle(error)
     }
@@ -131,25 +138,52 @@ final class AppModel {
         if !update.busy { checkForUpdate() }
         watchTask?.cancel()
         watchTask = Task {
-            // At once when the unit reports something; every half a minute for what it does not report.
+            // At once when the unit has something new; every half a minute for what it does not tell by itself.
             let clock = Task {
                 while !Task.isCancelled {
-                    await refreshAlert(client)
+                    await refresh(client)
                     try? await Task.sleep(for: .seconds(30))
                 }
             }
             defer { clock.cancel() }
-            for await _ in client.news { await refreshAlert(client) }
+            for await _ in client.news { await refresh(client) }
             // An update ends the connection on purpose and deals with it itself.
             if !Task.isCancelled, self.client === client, !update.busy { disconnect(Message(key: "error_lost")) }
         }
     }
 
     // MARK: alert, language, question
-    private func refreshAlert(_ client: UnitClient) async {
+    private func refresh(_ client: UnitClient) async {
         let shown: AlertState
         do { shown = try await client.alert().map(AlertState.shown) ?? .nothing } catch UnitError.refused(_, .unsupported) { shown = .unsupported } catch { return }
-        if self.client === client { alert = shown }
+        guard self.client === client else { return }
+        alert = shown
+        if unit?.reports == true { await refreshReports(client) }
+    }
+
+    /// What has become of the last question, and the unit's reports to the crisis centre.
+    private func refreshReports(_ client: UnitClient) async {
+        do {
+            if case .accepted = ask, let question {
+                let known = try await client.questions().first { $0.id == question }
+                if self.client === client, let known, case .accepted = ask { ask = .accepted(known.state) }
+            }
+            let report = try await client.report(), now = Date()
+            guard self.client === client else { return }
+            self.report = ReportState(
+                on: report.on, received: report.received,
+                last: report.sentAgo.map { now.addingTimeInterval(-$0) }, next: report.next.map { now.addingTimeInterval($0) })
+        } catch { log.info("reports: \(String(describing: error))") } // the next round asks again
+    }
+
+    /// The person has read the alert. The unit tells the crisis centre with its next report.
+    func confirm(_ alert: UnitAlert) {
+        guard let client else { return }
+        Task {
+            // Refused when the alert has just ended, which the screen then shows.
+            do { try await client.confirm(alert) } catch { log.info("confirm: \(String(describing: error))") }
+            await refresh(client)
+        }
     }
 
     func setLanguage(_ code: String) {
@@ -159,7 +193,7 @@ final class AppModel {
                 try await client.setLanguage(code)
                 let info = try await client.info()
                 if self.client === client { unit = info }
-                await refreshAlert(client)
+                await refresh(client)
             } catch { log.info("language: \(String(describing: error))") }
         }
     }
@@ -171,12 +205,22 @@ final class AppModel {
             let result: AskState
             do {
                 switch try await client.ask(category: UInt8(topic), text: question) {
-                case .accepted: result = .accepted
+                case .accepted: result = .accepted(.waiting)
                 case .wait(let seconds): result = .problem(Message(key: "ask_wait", args: [String((seconds + 59) / 60)]))
                 }
             } catch { result = .problem(message(error)) }
-            if self.client === client { ask = result }
+            guard self.client === client else { return }
+            ask = result
+            if case .accepted = result, unit?.reports == true { await follow(client) }
         }
+    }
+
+    /// Notes which question it was and looks at it sooner than usual: the unit sends it within seconds.
+    private func follow(_ client: UnitClient) async {
+        guard let newest = try? await client.questions().first, self.client === client else { return }
+        question = newest.id
+        try? await Task.sleep(for: .seconds(10))
+        if self.client === client { await refresh(client) }
     }
 
     func askAgain() { ask = .ready }

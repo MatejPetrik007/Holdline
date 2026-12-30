@@ -177,6 +177,15 @@ final class UnitClient {
     return UnitAlert.parse(all.takeBytes()) ?? (throw const Refused(Op.alert, Status.malformed));
   });
 
+  /// Somebody has read this alert. The unit tells the crisis centre with its next report.
+  Future<void> confirm(UnitAlert alert) => _call(Op.confirm, le32(alert.id));
+
+  Future<UnitReport> report() async =>
+      UnitReport.parse((await _call(Op.report)).data) ?? (throw const Refused(Op.report, Status.malformed));
+
+  /// What has become of the questions the unit has taken over, the newest first.
+  Future<List<UnitQuestion>> questions() async => UnitQuestion.parse((await _call(Op.questions)).data);
+
   Future<void> setLanguage(String code) => _call(Op.setLang, ascii.encode(code));
 
   /// Hands a question to the unit, which encrypts it for the crisis centre and sends it by radio.

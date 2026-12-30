@@ -102,6 +102,16 @@ class UnitClient(private val port: UnitPort, scope: CoroutineScope) {
         UnitAlert.parse(all) ?: throw UnitException.Refused(Op.ALERT, Status.MALFORMED)
     }
 
+    /** Somebody has read this alert. The unit tells the crisis centre with its next report. */
+    suspend fun confirm(alert: UnitAlert) {
+        call(Op.CONFIRM, alert.id.le())
+    }
+
+    suspend fun report(): UnitReport = UnitReport.parse(call(Op.REPORT).data) ?: throw UnitException.Refused(Op.REPORT, Status.MALFORMED)
+
+    /** What has become of the questions the unit has taken over, the newest first. */
+    suspend fun questions(): List<UnitQuestion> = UnitQuestion.parse(call(Op.QUESTIONS).data)
+
     suspend fun setLanguage(code: String) {
         call(Op.SET_LANG, code.toByteArray(Charsets.US_ASCII))
     }

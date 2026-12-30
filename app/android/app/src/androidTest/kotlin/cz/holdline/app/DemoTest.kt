@@ -17,7 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** Goes through the whole app with the demo unit: alert, language, question, update, restart. Leaves pictures behind. */
+/** Goes through the whole app with the demo unit: alert, confirmation, language, question, update, restart. Leaves pictures behind. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class DemoTest {
@@ -40,6 +40,8 @@ class DemoTest {
         waitFor(s(R.string.banner_demo))
         waitFor("Ukázka: Voda")
         picture("2-unit")
+        tap(R.string.alert_confirm)
+        waitFor(s(R.string.alert_confirmed))
 
         rule.onNodeWithText("English").performScrollTo().performClick()
         waitFor("Example: Tap water")
@@ -49,6 +51,10 @@ class DemoTest {
         picture("3-question")
         tap(R.string.ask_send)
         waitFor(s(R.string.ask_accepted))
+        // Ten seconds later the app looks at what has become of both.
+        waitFor(s(R.string.ask_arrived), 20_000)
+        waitFor(s(R.string.alert_known))
+        waitFor(s(R.string.report_received))
 
         rule.onNodeWithText(s(R.string.update_start, "1.1.0")).performScrollTo()
         picture("4-update")

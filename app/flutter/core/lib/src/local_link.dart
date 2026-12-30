@@ -42,6 +42,9 @@ enum Op {
   setLang(0x07),
   ask(0x09),
   alert(0x0b),
+  confirm(0x0c),
+  report(0x0d),
+  questions(0x0e),
   updateBegin(0x10),
   updateData(0x11),
   updateEnd(0x12);
@@ -102,6 +105,7 @@ final class UnitInfo {
   const UnitInfo({
     required this.activated,
     required this.router,
+    required this.reports,
     required this.testKeys,
     required this.unitId,
     required this.version,
@@ -112,6 +116,9 @@ final class UnitInfo {
 
   final bool activated;
   final bool router;
+
+  /// Knows [Op.confirm], [Op.report] and [Op.questions]. Firmware before 0.0.4 does not.
+  final bool reports;
 
   /// The unit trusts the published test keys: anybody can sign an alert for it.
   final bool testKeys;
@@ -128,6 +135,7 @@ final class UnitInfo {
     return UnitInfo(
       activated: d[0] & 1 != 0,
       router: d[0] & 8 != 0,
+      reports: d[0] & 16 != 0,
       testKeys: d[0] & 0x80 != 0,
       unitId: d.u32(1),
       version: Version.unpack(d.u32(5)),
@@ -147,6 +155,8 @@ final class UnitAlert {
     required this.severity,
     required this.expired,
     required this.original,
+    this.confirmed = false,
+    this.known = false,
     required this.issuedAt,
     required this.expiresAt,
     required this.language,
@@ -159,6 +169,12 @@ final class UnitAlert {
 
   /// No translation into the unit's language was sent, so this is the original text.
   final bool original;
+
+  /// Somebody has confirmed that he has read it, here or on the unit.
+  final bool confirmed;
+
+  /// The crisis centre knows about the confirmation.
+  final bool known;
   final DateTime issuedAt;
   final DateTime expiresAt;
   final String language;
@@ -176,6 +192,8 @@ final class UnitAlert {
       },
       expired: d[5] & 1 != 0,
       original: d[5] & 2 != 0,
+      confirmed: d[5] & 4 != 0,
+      known: d[5] & 8 != 0,
       issuedAt: _time(d.u32(6)),
       expiresAt: _time(d.u32(10)),
       language: _ascii(d, 14, 16),
@@ -188,11 +206,67 @@ final class UnitAlert {
   @override
   bool operator ==(Object other) =>
       other is UnitAlert &&
-      (id, severity, expired, original, issuedAt, expiresAt, language, text) ==
-          (other.id, other.severity, other.expired, other.original, other.issuedAt, other.expiresAt, other.language, other.text);
+      (id, severity, expired, original, confirmed, known, issuedAt, expiresAt, language, text) ==
+          (
+            other.id,
+            other.severity,
+            other.expired,
+            other.original,
+            other.confirmed,
+            other.known,
+            other.issuedAt,
+            other.expiresAt,
+            other.language,
+            other.text,
+          );
 
   @override
-  int get hashCode => Object.hash(id, severity, expired, original, issuedAt, expiresAt, language, text);
+  int get hashCode => Object.hash(id, severity, expired, original, confirmed, known, issuedAt, expiresAt, language, text);
+}
+
+/// What the unit reports to the crisis centre about itself: only when. Times are from now.
+final class UnitReport {
+  const UnitReport({required this.on, required this.received, this.sentAgo, this.next});
+
+  /// The crisis centre can switch the reports off.
+  final bool on;
+
+  /// The crisis centre has confirmed the last one.
+  final bool received;
+
+  /// Null when the unit has sent none since its start.
+  final Duration? sentAgo;
+  final Duration? next;
+
+  static UnitReport? parse(Uint8List d) {
+    if (d.length < 9) return null;
+    Duration? time(int at) => d.u32(at) == 0xffffffff ? null : Duration(seconds: d.u32(at));
+    return UnitReport(on: d[0] & 1 != 0, received: d[0] & 2 != 0, sentAgo: time(1), next: time(5));
+  }
+}
+
+/// The unit's numbers for them, in the order of what happens to a question.
+enum QuestionState {
+  waiting(1),
+  sent(2),
+  arrived(4),
+  answered(3);
+
+  const QuestionState(this.code);
+  final int code;
+}
+
+/// A question the unit has taken over. Its text stays with whoever has written it.
+final class UnitQuestion {
+  const UnitQuestion(this.id, this.state);
+  final int id;
+  final QuestionState state;
+
+  /// The newest first. A state that this app does not know counts as sent.
+  static List<UnitQuestion> parse(Uint8List d) => [
+    for (var i = 0; i + 5 <= d.length; i += 5)
+      UnitQuestion(d.u32(i), QuestionState.values.where((s) => s.code == d[i + 4]).firstOrNull ?? QuestionState.sent),
+  ];
 }
 
 String _ascii(Uint8List d, int from, [int? to]) => ascii.decode(Uint8List.sublistView(d, from, to), allowInvalid: true);

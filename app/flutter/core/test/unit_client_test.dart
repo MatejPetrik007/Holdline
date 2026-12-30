@@ -3,11 +3,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show Hmac, sha256;
 import 'package:cryptography/cryptography.dart' show SimpleKeyPair, SimplePublicKey;
 import 'package:cryptography/dart.dart' show DartEd25519;
 import 'package:holdline_core/holdline_core.dart';
 import 'package:holdline_core/src/release.dart' show toHex;
-import 'package:holdline_core/src/wire.dart' show Wire;
+import 'package:holdline_core/src/wire.dart' show LittleEndian, Wire, le32;
 import 'package:pqcrypto/pqcrypto.dart' show DilithiumParams, MlDsa;
 import 'package:test/test.dart';
 
@@ -49,6 +50,14 @@ class Publisher {
   }
 
   Future<void> install(SimUnit sim) => sim.command('publisher ${toHex(keys.ed25519)} ${toHex(keys.mldsa65)} test-board 1.0.0');
+}
+
+/// What a crisis centre broadcasts when a message of the simulated unit has reached it (firmware/protocol/README.md,
+/// section 9). [type]: 3 for a question, 7 for a report.
+String receipt(int type, int id) {
+  final unit = le32(int.parse(vectors['unit.unit_id']!));
+  final code = Hmac(sha256, unhex(vectors['unit.key']!)).convert([...ascii.encode('HLv1-rcpt'), type, ...unit, ...le32(id)]);
+  return toHex(Uint8List.fromList([1, 8, ...le32(id + 1000), 0, 1, ...Uint8List(6), ...code.bytes.take(4)]));
 }
 
 void main() {
@@ -94,6 +103,41 @@ void main() {
     expect(await client.ask(0, 'ř' * 100), isA<AskAccepted>());
     await expectLater(client.ask(0, '${'ř' * 100}.'), throwsArgumentError);
     await expectLater(client.ask(6, '?'), throwsArgumentError);
+  });
+
+  withSim('what the crisis centre gets to know', (sim, client) async {
+    await sim.command('provision');
+    expect((await client.open()).reports, isTrue);
+    var report = await client.report();
+    expect((report.on, report.received, report.sentAgo), (true, false, null));
+    expect(report.next!.inSeconds, inInclusiveRange(1, 600));
+
+    await sim.command('radio ${vectors['alerts.with_window.packets.0']}');
+    var alert = (await client.alert())!;
+    expect((alert.confirmed, alert.known), (false, false));
+    await client.confirm(alert);
+    alert = (await client.alert())!;
+    expect((alert.confirmed, alert.known), (true, false));
+    expect((await client.report()).sentAgo, isNull, reason: 'whoever listens must not learn that somebody is at home');
+    // Its next report carries the confirmation.
+    final [_, _, packet] = (await sim.command('report')).split(' ');
+    expect(await sim.command('radio ${receipt(7, unhex(packet).u32(2))}'), 'ok');
+    expect((await client.alert())!.known, isTrue);
+    report = await client.report();
+    expect((report.received, report.sentAgo), (true, Duration.zero));
+
+    Future<QuestionState> state() async => (await client.questions()).single.state;
+    expect(await client.questions(), isEmpty);
+    await client.ask(2, 'Kde je cisterna s vodou?');
+    expect(await state(), QuestionState.waiting);
+    await sim.command('tx');
+    expect(await state(), QuestionState.sent);
+    await sim.command('radio ${receipt(3, (await client.questions()).single.id)}');
+    expect(await state(), QuestionState.arrived);
+
+    // The alert is over: there is nothing left to confirm.
+    await sim.command('advance ${7 * 86400}');
+    await expectLater(client.confirm(alert), throwsA(isA<Refused>()));
   });
 
   withSim('a unit that is not activated', (_, client) async {
@@ -184,13 +228,23 @@ void main() {
 
   test('the demo unit', () async {
     final flash = DemoFlash();
-    final client = UnitClient(DemoUnit(flash, pace: Duration.zero));
+    var now = DateTime.now();
+    final client = UnitClient(DemoUnit(flash, pace: Duration.zero, now: () => now));
     final info = await client.open();
-    expect(info.language, 'cs');
+    expect((info.language, info.reports), ('cs', true));
     await client.setLanguage('en');
-    expect((await client.alert())!.language, 'en');
+    final alert = (await client.alert())!;
+    expect((alert.language, alert.confirmed), ('en', false));
+    await client.confirm(alert);
+    expect((await client.alert())!.confirmed, isTrue);
+    expect(await client.questions(), isEmpty);
     expect(await client.ask(0, '?'), isA<AskAccepted>());
     expect(await client.ask(0, '?'), isA<AskLater>());
+    expect((await client.questions()).single.state, QuestionState.waiting);
+    now = now.add(const Duration(seconds: 10));
+    expect((await client.questions()).single.state, QuestionState.arrived);
+    expect((await client.alert())!.known, isTrue);
+    expect((await client.report()).received, isTrue);
     final firmware = DemoUnit.firmware();
     expect(firmware.release.installableOn(info), isTrue);
     await client.update(firmware, ignore);

@@ -47,6 +47,67 @@ final class UnitClientTests: XCTestCase {
         XCTAssertEqual(second, .accepted)
     }
 
+    /// What a crisis centre broadcasts when a message of the simulated unit has reached it (firmware/protocol/README.md,
+    /// section 9). `type`: 3 for a question, 7 for a report.
+    private func receipt(_ type: UInt8, _ id: UInt32) -> String {
+        var named = Data("HLv1-rcpt".utf8)
+        named.append(type)
+        named.append(UInt32(vectors["unit.unit_id"]!)!.le)
+        named.append(id.le)
+        let code = Data(HMAC<SHA256>.authenticationCode(for: named, using: SymmetricKey(data: Data(hex: vectors["unit.key"]!)!)))
+        var packet = Data([1, 8])
+        packet.append((id + 1000).le)
+        packet.append(Data([0, 1, 0, 0, 0, 0, 0, 0]))
+        packet.append(code.prefix(4))
+        return packet.hex
+    }
+
+    func testWhatTheCrisisCentreGetsToKnow() async throws {
+        let sim = try SimUnit()
+        sim.command("provision")
+        let client = UnitClient(sim)
+        let info = try await client.open()
+        XCTAssertTrue(info.reports)
+        var report = try await client.report()
+        XCTAssertTrue(report.on && !report.received && report.sentAgo == nil)
+        XCTAssertTrue((1...600).contains(try XCTUnwrap(report.next)))
+
+        sim.command("radio " + vectors["alerts.with_window.packets.0"]!)
+        var alert = try await unwrapped(client)
+        XCTAssertTrue(!alert.confirmed && !alert.known)
+        try await client.confirm(alert)
+        alert = try await unwrapped(client)
+        XCTAssertTrue(alert.confirmed && !alert.known)
+        report = try await client.report()
+        XCTAssertNil(report.sentAgo, "whoever listens must not learn that somebody is at home")
+        // Its next report carries the confirmation.
+        let packet = Data(hex: String(sim.command("report").split(separator: " ")[2]))!
+        XCTAssertEqual(sim.command("radio " + receipt(7, packet.u32(2))), "ok")
+        alert = try await unwrapped(client)
+        XCTAssertTrue(alert.confirmed && alert.known)
+        report = try await client.report()
+        XCTAssertTrue(report.received && report.sentAgo == 0)
+
+        var questions = try await client.questions()
+        XCTAssertTrue(questions.isEmpty)
+        _ = try await client.ask(category: 2, text: "Kde je cisterna s vodou?")
+        questions = try await client.questions()
+        XCTAssertEqual(questions.map(\.state), [.waiting])
+        sim.command("tx")
+        questions = try await client.questions()
+        XCTAssertEqual(questions.map(\.state), [.sent])
+        sim.command("radio " + receipt(3, questions[0].id))
+        questions = try await client.questions()
+        XCTAssertEqual(questions.map(\.state), [.arrived])
+
+        // The alert is over: there is nothing left to confirm.
+        sim.command("advance \(7 * 86400)")
+        do {
+            try await client.confirm(alert)
+            XCTFail("expected a refusal")
+        } catch UnitError.refused(.confirm, _) {}
+    }
+
     func testUnitThatIsNotActivated() async throws {
         let client = UnitClient(try SimUnit())
         let info = try await client.open()
@@ -101,16 +162,32 @@ final class UnitClientTests: XCTestCase {
     #endif
 
     func testDemo() async throws {
-        let flash = DemoUnit.Flash()
-        let client = UnitClient(DemoUnit(flash: flash, pace: .zero))
+        final class Clock: @unchecked Sendable { var now = Date() }
+        let flash = DemoUnit.Flash(), clock = Clock()
+        let client = UnitClient(DemoUnit(flash: flash, pace: .zero) { clock.now })
         let info = try await client.open()
         XCTAssertEqual(info.language, "cs")
+        XCTAssertTrue(info.reports)
         try await client.setLanguage("en")
-        let alert = try await client.alert()
-        XCTAssertEqual(alert?.language, "en")
+        var alert = try await unwrapped(client)
+        XCTAssertEqual(alert.language, "en")
+        try await client.confirm(alert)
+        alert = try await unwrapped(client)
+        XCTAssertTrue(alert.confirmed && !alert.known)
+        var questions = try await client.questions()
+        XCTAssertTrue(questions.isEmpty)
         let first = try await client.ask(category: 0, text: "?"), second = try await client.ask(category: 0, text: "?")
         XCTAssertEqual(first, .accepted)
-        XCTAssertNotEqual(second, .accepted)
+        XCTAssertEqual(second, .wait(seconds: 600))
+        questions = try await client.questions()
+        XCTAssertEqual(questions.map(\.state), [.waiting])
+        clock.now += 10
+        questions = try await client.questions()
+        XCTAssertEqual(questions.map(\.state), [.arrived])
+        alert = try await unwrapped(client)
+        XCTAssertTrue(alert.known)
+        let report = try await client.report()
+        XCTAssertTrue(report.received)
         let firmware = DemoUnit.firmware()
         XCTAssertTrue(firmware.release.installable(on: info))
         try await client.update(firmware) { _, _ in }

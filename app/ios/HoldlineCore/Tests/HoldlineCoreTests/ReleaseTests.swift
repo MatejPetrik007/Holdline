@@ -6,7 +6,7 @@ final class ReleaseTests: XCTestCase {
     private func keys() throws -> PublisherKeys { try XCTUnwrap(PublisherKeys(file("site/pubkey.json"))) }
     private func releases() throws -> [Release] { Release.list(try file("site/releases.json")) }
     private func unit(_ floor: String, testKeys: Bool = false) -> UnitInfo {
-        UnitInfo(activated: true, router: false, testKeys: testKeys, unitID: 1, version: Version(floor)!, language: "cs", versionFloor: Version(floor)!, board: "heltec-wireless-paper")
+        UnitInfo(activated: true, router: false, reports: true, testKeys: testKeys, unitID: 1, version: Version(floor)!, language: "cs", versionFloor: Version(floor)!, board: "heltec-wireless-paper")
     }
 
     func testAcceptsEveryReleaseOnTheWebsite() throws {

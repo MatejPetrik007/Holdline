@@ -30,19 +30,19 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telefon se s jednotkou spojí přes Bluetooth. Internet je potřeba jen ke stažení aktualizace."
+            "value": "Nejdřív stiskněte tlačítko na jednotce, tím ji na dvě minuty probudíte. Telefon se s ní pak spojí přes Bluetooth. Internet je potřeba jen ke stažení aktualizace."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telefon łączy się z urządzeniem przez Bluetooth. Internet jest potrzebny tylko do pobrania aktualizacji."
+            "value": "Najpierw naciśnij przycisk na urządzeniu, to je wybudzi na dwie minuty. Potem telefon połączy się z nim przez Bluetooth. Internet jest potrzebny tylko do pobrania aktualizacji."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The phone connects to the unit over Bluetooth. You need the internet only to download an update."
+            "value": "First press the button on the unit, which wakes it for two minutes. The phone then connects to it over Bluetooth. You need the internet only to download an update."
           }
         }
       }
@@ -99,19 +99,19 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zatím nic. Jděte blíž k jednotce a ověřte, že je zapnutá."
+            "value": "Zatím nic. Stiskněte tlačítko na jednotce a zůstaňte u ní. Když spí, telefon ji nevidí."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Na razie nic. Podejdź bliżej urządzenia i sprawdź, czy jest włączone."
+            "value": "Na razie nic. Naciśnij przycisk na urządzeniu i zostań przy nim. Kiedy śpi, telefon go nie widzi."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing yet. Move closer to the unit and check that it is on."
+            "value": "Nothing yet. Press the button on the unit and stay close to it. While it sleeps, the phone cannot see it."
           }
         }
       }
@@ -622,6 +622,98 @@
         }
       }
     },
+    "alert_confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potvrdit přečtení"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potwierdź przeczytanie"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm that I have read it"
+          }
+        }
+      }
+    },
+    "alert_confirm_note": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krizový štáb uvidí, že výstrahu u vás někdo četl."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sztab kryzysowy zobaczy, że ktoś u Ciebie przeczytał alert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The crisis centre will see that somebody here has read the alert."
+          }
+        }
+      }
+    },
+    "alert_confirmed": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přečtení potvrzeno. Štáb se to dozví s dalším hlášením jednotky."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeczytanie potwierdzone. Sztab dowie się o tym z następnego raportu urządzenia."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmed. The crisis centre will learn it from the unit's next report."
+          }
+        }
+      }
+    },
+    "alert_known": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krizový štáb ví, že jste výstrahu četli."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sztab kryzysowy wie, że alert został przeczytany."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The crisis centre knows that you have read the alert."
+          }
+        }
+      }
+    },
     "alert_note": {
       "extractionState": "manual",
       "localizations": {
@@ -829,6 +921,75 @@
         }
       }
     },
+    "ask_sent": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dotaz je odeslaný. Čeká se, až ho krizový štáb potvrdí."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pytanie wysłane. Czekamy, aż sztab kryzysowy je potwierdzi."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The question has been sent. Waiting for the crisis centre to confirm it."
+          }
+        }
+      }
+    },
+    "ask_arrived": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dotaz dorazil krizovému štábu. Odpověď se ukáže na displeji jednotky."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pytanie dotarło do sztabu kryzysowego. Odpowiedź pojawi się na ekranie urządzenia."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The question has reached the crisis centre. The answer will appear on the unit's screen."
+          }
+        }
+      }
+    },
+    "ask_answered": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přišla odpověď. Přečtěte si ji na displeji jednotky."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jest odpowiedź. Przeczytaj ją na ekranie urządzenia."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is an answer. Read it on the unit's screen."
+          }
+        }
+      }
+    },
     "ask_again": {
       "extractionState": "manual",
       "localizations": {
@@ -871,29 +1032,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "You can send the next question in %1$@ min."
-          }
-        }
-      }
-    },
-    "topic_1": {
-      "extractionState": "manual",
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zdravotní pomoc"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pomoc medyczna"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Medical help"
           }
         }
       }
@@ -986,29 +1124,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Other question"
-          }
-        }
-      }
-    },
-    "topic_1_text": {
-      "extractionState": "manual",
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potřebuji zdravotní pomoc. Kam se mám obrátit?"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potrzebuję pomocy medycznej. Gdzie mam się zgłosić?"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I need medical help. Where should I go?"
           }
         }
       }
@@ -1377,6 +1492,190 @@
           "stringUnit": {
             "state": "translated",
             "value": "The unit still runs version %1$@. The update did not take."
+          }
+        }
+      }
+    },
+    "report_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlášení krizovému štábu"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raport dla sztabu kryzysowego"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report to the crisis centre"
+          }
+        }
+      }
+    },
+    "report_note": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asi jednou denně, a když dorazí výstraha, posílá jednotka štábu šifrované hlášení: verzi firmwaru, stav baterie, přijaté výstrahy a jestli je někdo potvrdil, sílu signálu, restarty a chyby. Polohu neposílá. Vypnout ho může jen štáb."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mniej więcej raz dziennie, a także po nadejściu alertu, urządzenie wysyła do sztabu zaszyfrowany raport: wersję oprogramowania, stan baterii, odebrane alerty i czy ktoś je potwierdził, siłę sygnału, restarty i błędy. Nie wysyła położenia. Wyłączyć raport może tylko sztab."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About once a day, and when an alert arrives, the unit sends the crisis centre an encrypted report: firmware version, battery level, the alerts received and whether somebody has confirmed them, signal strength, restarts and errors. It does not send its location. Only the crisis centre can switch it off."
+          }
+        }
+      }
+    },
+    "report_last": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poslední hlášení %1$@."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostatni raport %1$@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last report %1$@."
+          }
+        }
+      }
+    },
+    "report_received": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Štáb ho přijal."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sztab go odebrał."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The crisis centre has received it."
+          }
+        }
+      }
+    },
+    "report_unconfirmed": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Štáb zatím nepotvrdil, že ho má."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sztab jeszcze nie potwierdził odbioru."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The crisis centre has not confirmed it yet."
+          }
+        }
+      }
+    },
+    "report_none": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Od zapnutí jednotka zatím žádné hlášení neposlala."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Od włączenia urządzenie nie wysłało jeszcze raportu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The unit has sent no report since it was switched on."
+          }
+        }
+      }
+    },
+    "report_next": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Další asi %1$@."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Następny około %1$@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next one at about %1$@."
+          }
+        }
+      }
+    },
+    "report_off": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tato jednotka štábu nic nehlásí."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To urządzenie nie wysyła raportów do sztabu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This unit sends no reports to the crisis centre."
           }
         }
       }

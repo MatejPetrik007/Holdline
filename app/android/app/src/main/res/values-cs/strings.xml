@@ -3,10 +3,10 @@
 <resources>
     <string name="app_name" translatable="false">Holdline</string>
     <string name="connect_title">Vaše jednotka</string>
-    <string name="connect_intro">Telefon se s jednotkou spojí přes Bluetooth. Internet je potřeba jen ke stažení aktualizace.</string>
+    <string name="connect_intro">Nejdřív stiskněte tlačítko na jednotce, tím ji na dvě minuty probudíte. Telefon se s ní pak spojí přes Bluetooth. Internet je potřeba jen ke stažení aktualizace.</string>
     <string name="connect_search">Najít jednotku</string>
     <string name="connect_searching">Hledám jednotky v okolí</string>
-    <string name="connect_none">Zatím nic. Jděte blíž k jednotce a ověřte, že je zapnutá.</string>
+    <string name="connect_none">Zatím nic. Stiskněte tlačítko na jednotce a zůstaňte u ní. Když spí, telefon ji nevidí.</string>
     <string name="connect_connecting">Připojuji se k jednotce %1$s</string>
     <string name="connect_pin">Při prvním spojení ukáže jednotka na displeji šestimístný kód. Opište ho do telefonu.</string>
     <string name="connect_demo">Vyzkoušet bez jednotky</string>
@@ -29,6 +29,10 @@
     <string name="alert_until">Platí do %1$s</string>
     <string name="alert_expired">Už neplatí, platnost skončila %1$s</string>
     <string name="alert_original">Původní text (%1$s). Překlad nebyl odeslán.</string>
+    <string name="alert_confirm">Potvrdit přečtení</string>
+    <string name="alert_confirm_note">Krizový štáb uvidí, že výstrahu u vás někdo četl.</string>
+    <string name="alert_confirmed">Přečtení potvrzeno. Štáb se to dozví s dalším hlášením jednotky.</string>
+    <string name="alert_known">Krizový štáb ví, že jste výstrahu četli.</string>
     <string name="alert_note">Výstrahy hlásí jednotka. Telefon je ukazuje, jen když je připojený a aplikace je otevřená.</string>
     <string name="alert_unsupported">Firmware této jednotky neumí výstrahu předat telefonu. Čtěte ji na displeji jednotky.</string>
     <string name="ask_title">Dotaz krizovému štábu</string>
@@ -38,14 +42,15 @@
     <string name="ask_length">%1$s z %2$s</string>
     <string name="ask_privacy">Dotaz přečte jen krizový štáb. Odpověď zveřejní všem, bez vašeho jména.</string>
     <string name="ask_accepted">Jednotka dotaz převzala a pošle ho krizovému štábu. Odpověď se ukáže na jejím displeji.</string>
+    <string name="ask_sent">Dotaz je odeslaný. Čeká se, až ho krizový štáb potvrdí.</string>
+    <string name="ask_arrived">Dotaz dorazil krizovému štábu. Odpověď se ukáže na displeji jednotky.</string>
+    <string name="ask_answered">Přišla odpověď. Přečtěte si ji na displeji jednotky.</string>
     <string name="ask_again">Další dotaz</string>
     <string name="ask_wait">Další dotaz půjde odeslat za %1$s min.</string>
-    <string name="topic_1">Zdravotní pomoc</string>
     <string name="topic_2">Voda a jídlo</string>
     <string name="topic_3">Elektřina a teplo</string>
     <string name="topic_4">Evakuace a úkryt</string>
     <string name="topic_5">Jiný dotaz</string>
-    <string name="topic_1_text">Potřebuji zdravotní pomoc. Kam se mám obrátit?</string>
     <string name="topic_2_text">Kde je pitná voda a jídlo?</string>
     <string name="topic_3_text">Kdy bude obnovena elektřina a kde se lze ohřát?</string>
     <string name="topic_4_text">Mám se evakuovat? Kde je úkryt?</string>
@@ -62,6 +67,14 @@
     <string name="update_done">Hotovo. V jednotce je verze %1$s.</string>
     <string name="update_unconfirmed">Aktualizace je odeslaná, ale jednotka se po restartu neozvala. Podívejte se na její displej a připojte se znovu.</string>
     <string name="update_unchanged">Jednotka běží dál na verzi %1$s. Aktualizace se neujala.</string>
+    <string name="report_title">Hlášení krizovému štábu</string>
+    <string name="report_note">Asi jednou denně, a když dorazí výstraha, posílá jednotka štábu šifrované hlášení: verzi firmwaru, stav baterie, přijaté výstrahy a jestli je někdo potvrdil, sílu signálu, restarty a chyby. Polohu neposílá. Vypnout ho může jen štáb.</string>
+    <string name="report_last">Poslední hlášení %1$s.</string>
+    <string name="report_received">Štáb ho přijal.</string>
+    <string name="report_unconfirmed">Štáb zatím nepotvrdil, že ho má.</string>
+    <string name="report_none">Od zapnutí jednotka zatím žádné hlášení neposlala.</string>
+    <string name="report_next">Další asi %1$s.</string>
+    <string name="report_off">Tato jednotka štábu nic nehlásí.</string>
     <string name="language_title">Jazyk jednotky</string>
     <string name="language_note">V tomto jazyce ukazuje jednotka výstrahy, pokud v něm přijdou.</string>
     <string name="details_title">O jednotce</string>

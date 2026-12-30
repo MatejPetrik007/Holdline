@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
                 onOpenSettings = {
                     startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
                 },
+                onConfirm = model::confirm,
                 onAsk = model::ask,
                 onAskAgain = model::askAgain,
                 onLanguage = model::setLanguage,

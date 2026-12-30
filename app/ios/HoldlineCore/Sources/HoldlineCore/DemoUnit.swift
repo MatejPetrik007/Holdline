@@ -8,7 +8,8 @@ public final class DemoUnit: UnitPort, @unchecked Sendable {
     public final class Flash: @unchecked Sendable {
         var language = "cs"
         var version = Version(1, 0, 0)
-        var askedAt = Date.distantPast
+        var askedAt: Date?
+        var confirmedAt: Date?
         public init() {}
     }
 
@@ -16,15 +17,18 @@ public final class DemoUnit: UnitPort, @unchecked Sendable {
     private let out: AsyncStream<Data>.Continuation
     private let flash: Flash
     private let pace: Duration
+    /// Its clock. Tests let time pass faster.
+    private let now: @Sendable () -> Date
     // Touched only by the one client, which sends one message after the other.
     private var download = Data()
     private var received = 0
     private var next: Version?
 
-    public init(flash: Flash, pace: Duration = .milliseconds(4)) {
+    public init(flash: Flash, pace: Duration = .milliseconds(4), now: @escaping @Sendable () -> Date = { Date() }) {
         (incoming, out) = AsyncStream.makeStream()
         self.flash = flash
         self.pace = pace
+        self.now = now
     }
 
     public func poll() {}
@@ -62,14 +66,20 @@ public final class DemoUnit: UnitPort, @unchecked Sendable {
         }
     }
 
+    /// Seconds since then, or nil when it has not happened. The make-believe crisis centre needs a few for everything.
+    private func since(_ time: Date?) -> TimeInterval? { time.map { now().timeIntervalSince($0) } }
+    private static let arrival: TimeInterval = 8
+
     private func answer(_ r: LocalLink.Request) -> Data {
         switch r.op {
         case .hello:
             let v = flash.version.packed.le
-            return LocalLink.reply(to: r, .ok, data: Data([0x07]) + UInt32(0xde30_0001).le + v + Data(flash.language.utf8) + Self.node.le + v + Data(Self.board.utf8))
+            return LocalLink.reply(to: r, .ok, data: Data([0x17]) + UInt32(0xde30_0001).le + v + Data(flash.language.utf8) + Self.node.le + v + Data(Self.board.utf8))
         case .alert:
-            let now = UInt32(Date().timeIntervalSince1970)
-            download = UInt32(7).le + Data([2, 0]) + (now - 1500).le + (now + 6 * 3600).le + Data(flash.language.utf8) + Data(Self.text[flash.language]!.utf8)
+            let time = UInt32(now().timeIntervalSince1970)
+            let flags: UInt8 = since(flash.confirmedAt).map { $0 >= Self.arrival ? 12 : 4 } ?? 0
+            download = UInt32(7).le + Data([2, flags]) + (time - 1500).le + (time + 6 * 3600).le + Data(flash.language.utf8)
+            download += Data(Self.text[flash.language]!.utf8)
             return LocalLink.reply(to: r, .ok, total: (download.count + Self.read - 1) / Self.read)
         case .read:
             guard r.seq * Self.read < download.count else { return LocalLink.reply(to: r, .malformed) }
@@ -80,10 +90,18 @@ public final class DemoUnit: UnitPort, @unchecked Sendable {
             flash.language = code
             return LocalLink.reply(to: r, .ok)
         case .ask:
-            let wait = Int(flash.askedAt.addingTimeInterval(600).timeIntervalSinceNow.rounded(.up))
-            if wait > 0 { return LocalLink.reply(to: r, .rateLimited, data: UInt32(wait).le) }
-            flash.askedAt = Date()
+            if let asked = since(flash.askedAt), asked < 600 { return LocalLink.reply(to: r, .rateLimited, data: UInt32((600 - asked).rounded(.up)).le) }
+            flash.askedAt = now()
             return LocalLink.reply(to: r, .ok, data: UInt32(0).le)
+        case .confirm:
+            if flash.confirmedAt == nil { flash.confirmedAt = now() }
+            return LocalLink.reply(to: r, .ok)
+        case .report:
+            return LocalLink.reply(to: r, .ok, data: Data([3]) + UInt32(5 * 3600).le + UInt32(19 * 3600).le)
+        case .questions:
+            guard let asked = since(flash.askedAt) else { return LocalLink.reply(to: r, .ok) }
+            let state: QuestionState = asked >= Self.arrival ? .arrived : asked >= 3 ? .sent : .waiting
+            return LocalLink.reply(to: r, .ok, data: UInt32(1).le + Data([state.rawValue]))
         case .updateBegin:
             received = 0
             return LocalLink.reply(to: r, .ok)

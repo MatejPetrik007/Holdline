@@ -39,6 +39,7 @@ enum LocalLink {
 
 public enum Op: UInt8, Sendable {
     case hello = 0x01, read = 0x03, write = 0x04, setLanguage = 0x07, ask = 0x09, alert = 0x0b
+    case confirm = 0x0c, report = 0x0d, questions = 0x0e
     case updateBegin = 0x10, updateData = 0x11, updateEnd = 0x12
 }
 
@@ -56,6 +57,8 @@ struct Reply: Sendable {
 public struct UnitInfo: Equatable, Sendable {
     public var activated: Bool
     public var router: Bool
+    /// Knows ``Op/confirm``, ``Op/report`` and ``Op/questions``. Firmware before 0.0.4 does not.
+    public var reports: Bool
     /// The unit trusts the published test keys: anybody can sign an alert for it.
     public var testKeys: Bool
     public var unitID: UInt32
@@ -65,9 +68,10 @@ public struct UnitInfo: Equatable, Sendable {
     public var versionFloor: Version
     public var board: String
 
-    init(activated: Bool, router: Bool, testKeys: Bool, unitID: UInt32, version: Version, language: String, versionFloor: Version, board: String) {
+    init(activated: Bool, router: Bool, reports: Bool, testKeys: Bool, unitID: UInt32, version: Version, language: String, versionFloor: Version, board: String) {
         self.activated = activated
         self.router = router
+        self.reports = reports
         self.testKeys = testKeys
         self.unitID = unitID
         self.version = version
@@ -80,7 +84,7 @@ public struct UnitInfo: Equatable, Sendable {
         guard d.count >= 19 else { return nil }
         let flags = d.u8(0)
         self.init(
-            activated: flags & 1 != 0, router: flags & 8 != 0, testKeys: flags & 0x80 != 0, unitID: d.u32(1),
+            activated: flags & 1 != 0, router: flags & 8 != 0, reports: flags & 16 != 0, testKeys: flags & 0x80 != 0, unitID: d.u32(1),
             version: Version(packed: d.u32(5)), language: String(decoding: d.part(9, 11), as: UTF8.self),
             versionFloor: Version(packed: d.u32(15)), board: String(decoding: d.part(19, d.count), as: UTF8.self))
     }
@@ -95,6 +99,10 @@ public struct UnitAlert: Equatable, Sendable {
     public let expired: Bool
     /// No translation into the unit's language was sent, so this is the original text.
     public let original: Bool
+    /// Somebody has confirmed that he has read it, here or on the unit.
+    public let confirmed: Bool
+    /// The crisis centre knows about the confirmation.
+    public let known: Bool
     public let issuedAt: Date
     public let expiresAt: Date
     public let language: String
@@ -107,9 +115,45 @@ public struct UnitAlert: Equatable, Sendable {
         severity = switch d.u8(4) { case 1: .info; case 2: .warning; default: .danger }
         expired = d.u8(5) & 1 != 0
         original = d.u8(5) & 2 != 0
+        confirmed = d.u8(5) & 4 != 0
+        known = d.u8(5) & 8 != 0
         issuedAt = Date(timeIntervalSince1970: TimeInterval(d.u32(6)))
         expiresAt = Date(timeIntervalSince1970: TimeInterval(d.u32(10)))
         language = String(decoding: d.part(14, 16), as: UTF8.self)
         text = String(decoding: d.part(16, d.count), as: UTF8.self)
+    }
+}
+
+/// What the unit reports to the crisis centre about itself: only when. Times are from now.
+public struct UnitReport: Equatable, Sendable {
+    /// The crisis centre can switch the reports off.
+    public let on: Bool
+    /// The crisis centre has confirmed the last one.
+    public let received: Bool
+    /// Nil when the unit has sent none since its start.
+    public let sentAgo: TimeInterval?
+    public let next: TimeInterval?
+
+    init?(_ d: Data) {
+        guard d.count >= 9 else { return nil }
+        func time(_ seconds: UInt32) -> TimeInterval? { seconds == .max ? nil : TimeInterval(seconds) }
+        on = d.u8(0) & 1 != 0
+        received = d.u8(0) & 2 != 0
+        sentAgo = time(d.u32(1))
+        next = time(d.u32(5))
+    }
+}
+
+/// The unit's numbers for them, in the order of what happens to a question.
+public enum QuestionState: UInt8, Sendable { case waiting = 1, sent = 2, arrived = 4, answered = 3 }
+
+/// A question the unit has taken over. Its text stays with whoever has written it.
+public struct UnitQuestion: Equatable, Sendable {
+    public let id: UInt32
+    public let state: QuestionState
+
+    /// The newest first. A state that this app does not know counts as sent.
+    static func list(_ d: Data) -> [UnitQuestion] {
+        (0..<d.count / 5).map { UnitQuestion(id: d.u32(5 * $0), state: QuestionState(rawValue: d.u8(5 * $0 + 4)) ?? .sent) }
     }
 }

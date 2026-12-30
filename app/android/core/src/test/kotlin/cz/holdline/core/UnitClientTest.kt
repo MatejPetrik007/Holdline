@@ -23,6 +23,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.security.SecureRandom
+import java.time.Instant
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import kotlin.random.Random
 import kotlin.time.Duration
 
@@ -94,6 +97,54 @@ class UnitClientTest {
         assertEquals(AskResult.Accepted, sim.command("advance 601").let { client.ask(0, "ř".repeat(100)) })
     }
 
+    /**
+     * What a crisis centre broadcasts when a message of the simulated unit has reached it (firmware/protocol/README.md,
+     * section 9). [type]: 3 for a question, 7 for a report.
+     */
+    private fun receipt(type: Int, id: UInt): String {
+        val named = "HLv1-rcpt".toByteArray() + type.toByte() + vectors.getValue("unit.unit_id").toUInt().le() + id.le()
+        val code = Mac.getInstance("HmacSHA256").run { init(SecretKeySpec(unhex(vectors.getValue("unit.key")), algorithm)); doFinal(named) }
+        return hex(byteArrayOf(1, 8) + (id + 1000u).le() + byteArrayOf(0, 1) + ByteArray(6) + code.copyOf(4))
+    }
+
+    @Test
+    fun whatTheCrisisCentreGetsToKnow() = withSim { sim, client ->
+        sim.command("provision")
+        assertTrue(client.open().reports)
+        var report = client.report()
+        assertEquals(listOf(true, false, null), listOf(report.on, report.received, report.sentAgo))
+        assertTrue(report.next!!.inWholeSeconds in 1..600)
+
+        sim.command("radio " + vectors["alerts.with_window.packets.0"])
+        val alert = client.alert()!!
+        assertTrue(!alert.confirmed && !alert.known)
+        client.confirm(alert)
+        assertEquals(alert.copy(confirmed = true), client.alert())
+        assertNull("whoever listens must not learn that somebody is at home", client.report().sentAgo)
+        // Its next report carries the confirmation.
+        val packet = unhex(sim.command("report").split(" ")[2])
+        assertEquals("ok", sim.command("radio " + receipt(7, packet.u32(2))))
+        assertEquals(alert.copy(confirmed = true, known = true), client.alert())
+        report = client.report()
+        assertEquals(true to Duration.ZERO, report.received to report.sentAgo)
+
+        assertTrue(client.questions().isEmpty())
+        client.ask(2, "Kde je cisterna s vodou?")
+        assertEquals(QuestionState.WAITING, client.questions().single().state)
+        sim.command("tx")
+        assertEquals(QuestionState.SENT, client.questions().single().state)
+        sim.command("radio " + receipt(3, client.questions().single().id))
+        assertEquals(QuestionState.ARRIVED, client.questions().single().state)
+
+        // The alert is over: there is nothing left to confirm.
+        sim.command("advance ${7 * 86400}")
+        try {
+            client.confirm(alert)
+            fail("expected a refusal")
+        } catch (_: UnitException.Refused) {
+        }
+    }
+
     @Test
     fun unitThatIsNotActivated() = withSim { _, client ->
         assertTrue(!client.open().activated)
@@ -157,13 +208,23 @@ class UnitClientTest {
         val scope = CoroutineScope(Dispatchers.Default)
         try {
             val state = DemoUnit.State()
-            val client = UnitClient(DemoUnit(scope, Duration.ZERO, state), scope)
+            var now = Instant.now()
+            val client = UnitClient(DemoUnit(scope, Duration.ZERO, state) { now }, scope)
             val info = client.open()
-            assertEquals("cs", info.language)
+            assertEquals("cs" to true, info.language to info.reports)
             client.setLanguage("en")
-            assertEquals("en", client.alert()!!.language)
+            val alert = client.alert()!!
+            assertEquals("en", alert.language)
+            client.confirm(alert)
+            assertEquals(alert.copy(confirmed = true), client.alert())
+            assertTrue(client.questions().isEmpty())
             assertEquals(AskResult.Accepted, client.ask(0, "?"))
             assertTrue(client.ask(0, "?") is AskResult.Wait)
+            assertEquals(QuestionState.WAITING, client.questions().single().state)
+            now = now.plusSeconds(10)
+            assertEquals(QuestionState.ARRIVED, client.questions().single().state)
+            assertTrue(client.alert()!!.known)
+            assertTrue(client.report().received)
             val firmware = DemoUnit.firmware()
             assertTrue(firmware.release.installableOn(info))
             client.update(firmware) { _, _ -> }

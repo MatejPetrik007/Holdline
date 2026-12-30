@@ -3,9 +3,12 @@
 Apps for Android and iPhone that connect to a household unit over Bluetooth and can:
 
 - **update its firmware**: download the newest signed release for its board from holdline.cz, check it, send it, and confirm the version after the restart;
-- show the alert that is on the unit's screen;
-- hand a question for the crisis centre to the unit;
+- show the alert that is on the unit's screen, and let the person confirm that he has read it;
+- hand a question for the crisis centre to the unit, and show whether it has arrived there;
+- show what the unit reports to the crisis centre about itself, and when;
 - change the unit's language.
+
+A unit with firmware up to 0.0.3 knows no confirmations and no reports. The apps then leave them out.
 
 ## Two versions
 
@@ -77,13 +80,13 @@ app/android/emulator-test.sh                             # goes through the whol
 A unit refuses the version it already runs and everything older. The newest test builds on the website are `0.0.3-dev` and know the ALERT command. For a first test:
 
 1. Flash a unit by cable with a build of your own from `main`: `firmware/household/build.sh <board>`. It is `0.0.0-dev`. The ALERT command (`firmware/protocol/README.md`, section 5) is missing in builds from before 26 December 2026.
-2. The app then offers 0.0.3-dev.
+2. The app then offers 0.0.3-dev. It does so for every build without a version, also for one from a newer branch, and the update then brings older code. To keep a newer build, do not take that update.
 
 ## How the transfer works
 
 `Meshtastic GATT service → ToRadio/FromRadio → packet to the unit itself on port 300 → local link frame`. The image goes in pieces of 227 bytes, three on the way at a time: the unit's Bluetooth queue holds three messages and silently drops a fourth. A piece carries no position, so after a lost answer the app starts over, once. A broken transfer does not harm the unit; it runs the old version until the new image is complete and verified.
 
-A 1.46 MB image is about 6,400 pieces. How long that takes depends on the phone and has not been measured. The unit asks for a slow, power-saving connection after the handshake; Android can ask for a fast one, iOS cannot. If the iPhone turns out too slow, let the unit ask for the fast connection during an update (`requestHighThroughputConnection` in Meshtastic's `NimbleBluetooth.cpp`).
+A 1.7 MB image is about 7,400 pieces. How long that takes depends on the phone and has not been measured. The unit asks for a slow, power-saving connection after the handshake; Android can ask for a fast one, iOS cannot. If the iPhone turns out too slow, let the unit ask for the fast connection during an update (`requestHighThroughputConnection` in Meshtastic's `NimbleBluetooth.cpp`).
 
 The phone's screen stays on during an update. If the person leaves the app, the system may suspend the transfer.
 
