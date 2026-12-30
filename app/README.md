@@ -86,7 +86,7 @@ A unit refuses the version it already runs and everything older. The newest test
 
 `Meshtastic GATT service → ToRadio/FromRadio → packet to the unit itself on port 300 → local link frame`. The image goes in pieces of 227 bytes, three on the way at a time: the unit's Bluetooth queue holds three messages and silently drops a fourth. A piece carries no position, so after a lost answer the app starts over, once. A broken transfer does not harm the unit; it runs the old version until the new image is complete and verified.
 
-A 1.7 MB image is about 7,400 pieces. How long that takes depends on the phone and has not been measured. The unit asks for a slow, power-saving connection after the handshake; Android can ask for a fast one, iOS cannot. If the iPhone turns out too slow, let the unit ask for the fast connection during an update (`requestHighThroughputConnection` in Meshtastic's `NimbleBluetooth.cpp`).
+A 1.5 MB image is about 6,600 pieces. How long that takes depends on the phone and has not been measured. The unit asks for a slow, power-saving connection after the handshake; Android can ask for a fast one, iOS cannot. If the iPhone turns out too slow, let the unit ask for the fast connection during an update (`requestHighThroughputConnection` in Meshtastic's `NimbleBluetooth.cpp`).
 
 The phone's screen stays on during an update. If the person leaves the app, the system may suspend the transfer.
 

@@ -57,5 +57,5 @@ With the first board, look at these:
 - **Pairing.** Android is asked to pair before anything is read. An iPhone asks on the first protected read (`fromNum`). Try a wrong code too, and a unit that was flashed again and has forgotten the phone.
 - **Handshake.** The unit holds a read back until it has something to say. On Android a write waits behind that read.
 - **An empty read.** It means "nothing more". The plugin reports it as an error on an iPhone if iOS leaves the value out; `lib/bluetooth.dart` takes that for empty.
-- **Speed.** A 1.7 MB image is about 7,400 pieces, three on the way at a time. An iPhone cannot be asked for a fast connection.
+- **Speed.** A 1.5 MB image is about 6,600 pieces, three on the way at a time. An iPhone cannot be asked for a fast connection.
 - **The restart.** The app looks for the unit again for two minutes and compares the version.
