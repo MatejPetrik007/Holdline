@@ -1,6 +1,6 @@
 // Pin maps. Pin numbers are ESP32-S3 GPIOs. Function text is translated per language.
-// Heltec values follow the upstream variant file at the time of writing; always re-check
-// variants/<board>/variant.h in github.com/meshtastic/firmware before wiring or flashing.
+// Heltec values follow variants/esp32s3/<board>/variant.h in github.com/meshtastic/firmware, the DIY values
+// firmware/household/variants/diy_s3_eink/variant.h. Re-check them before wiring or flashing.
 
 export const PINS = {
   // Heltec Wireless Paper: everything is already on the PCB, this is for reference / debugging.
@@ -56,7 +56,7 @@ export const PINS = {
       { en: '+ / − into the charger SOLAR / IN input', cs: '+ / − do vstupu SOLAR / IN nabíječky', pl: '+ / − do wejścia SOLAR / IN ładowarki' }],
     ['2', { en: 'Solar charger for 1S Li-ion (e.g. CN3791 MPPT, or TP4056 with protection)', cs: 'Solární nabíječka pro 1S Li-ion (např. CN3791 MPPT nebo TP4056 s ochranou)', pl: 'Ładowarka solarna 1S Li-ion (np. CN3791 MPPT lub TP4056 z zabezpieczeniem)' },
       { en: 'BAT+ / BAT− to the cell; OUT+ / OUT− to the regulator', cs: 'BAT+ / BAT− na článek; OUT+ / OUT− na regulátor', pl: 'BAT+ / BAT− do ogniwa; OUT+ / OUT− do regulatora' }],
-    ['3', { en: '18650 Li-ion cell(s) in parallel, or LiFePO4 for frost', cs: 'Článek(y) 18650 Li-ion paralelně, nebo LiFePO4 na mráz', pl: 'Ogniwo(a) 18650 Li-ion równolegle lub LiFePO4 na mróz' },
+    ['3', { en: 'One 18650 Li-ion cell, or two in parallel', cs: 'Jeden článek 18650 Li-ion, nebo dva paralelně', pl: 'Jedno ogniwo 18650 Li-ion lub dwa równolegle' },
       { en: 'Use protected cells or a BMS', cs: 'Použijte chráněné články nebo BMS', pl: 'Użyj ogniw z zabezpieczeniem lub BMS' }],
     ['4', { en: 'Low-quiescent 3.3 V LDO (e.g. ME6211, HT7333)', cs: 'LDO 3,3 V s malým klidovým proudem (např. ME6211, HT7333)', pl: 'LDO 3,3 V o małym prądzie spoczynkowym (np. ME6211, HT7333)' },
       { en: 'VOUT to DevKitC 3V3, GND to GND', cs: 'VOUT na 3V3 DevKitC, GND na GND', pl: 'VOUT do 3V3 DevKitC, GND do GND' }],
@@ -97,7 +97,7 @@ export const BOM = [
     note: L('PSRAM recommended', 'Doporučena PSRAM', 'Zalecana PSRAM'), buy: [SHOP.mouser('ESP32-S3-DevKitC-1'), SHOP.laska('ESP32-S3'), SHOP.botland('ESP32-S3'), SHOP.ali('ESP32-S3-DevKitC-1')] },
   { part: L('LoRa radio', 'LoRa rádio', 'Radio LoRa'), ex: 'Waveshare Core1262-868M / Ebyte E22-900M',
     note: L('868 MHz for EU. E22 needs RXEN/TXEN wiring', '868 MHz pro EU. E22 potřebuje zapojit RXEN/TXEN', '868 MHz dla UE. E22 wymaga podłączenia RXEN/TXEN'), buy: [SHOP.wave('Core1262'), SHOP.laska('SX1262'), SHOP.botland('SX1262'), SHOP.ali('SX1262 868MHz')] },
-  { part: L('E-paper display', 'E-paper displej', 'Wyświetlacz e-paper'), ex: '2.13″ / 2.9″ SPI, B/W',
+  { part: L('E-paper display', 'E-paper displej', 'Wyświetlacz e-paper'), ex: '2.13″ SPI, B/W, 250 × 122, SSD1680',
     note: L('Must match the driver in the variant', 'Musí odpovídat ovladači ve variantě', 'Musi pasować do sterownika w wariancie'), buy: [SHOP.wave('2.13inch e-Paper Module'), SHOP.laska('e-paper'), SHOP.botland('e-paper 2,13'), SHOP.ali('2.13 inch e-paper SPI')] },
   { part: L('Antenna', 'Anténa', 'Antena'), ex: '868 MHz + u.FL→SMA pigtail',
     note: L('Never power the radio without it', 'Rádio bez ní nikdy nezapínejte', 'Nigdy nie zasilaj radia bez niej'), buy: [SHOP.laska('anténa 868'), SHOP.botland('antena 868MHz'), SHOP.ali('868MHz antenna SMA')] },
@@ -105,7 +105,7 @@ export const BOM = [
     note: L('With a plug-in lead. On a ready-made node it would be the only part you connect yourself', 'S konektorem. U hotového uzlu by to byla jediná část, kterou připojíte sami', 'Z wtyczką. W gotowym węźle byłaby to jedyna część do samodzielnego podłączenia'), buy: [SHOP.laska('solární panel 6V'), SHOP.botland('panel słoneczny 6V'), SHOP.ali('6V solar panel 3W')] },
   { part: L('Charger', 'Nabíječka', 'Ładowarka'), ex: 'CN3791 MPPT / TP4056 + protection',
     note: L('1S Li-ion, 4.2 V', '1S Li-ion, 4,2 V', '1S Li-ion, 4,2 V'), buy: [SHOP.laska('CN3791'), SHOP.botland('TP4056'), SHOP.ali('CN3791 MPPT')] },
-  { part: L('Battery', 'Baterie', 'Akumulator'), ex: '1–2 × protected 18650 / LiFePO4',
+  { part: L('Battery', 'Baterie', 'Akumulator'), ex: '1–2 × protected 18650',
     note: L('Li-ion: no charging below 0 °C', 'Li-ion: nenabíjet pod 0 °C', 'Li-ion: nie ładować poniżej 0 °C'), buy: [SHOP.laska('18650'), SHOP.botland('18650 zabezpieczeniem')] },
   { part: L('Regulator', 'Regulátor', 'Regulator'), ex: 'ME6211 / HT7333 3.3 V LDO',
     note: L('Low quiescent current', 'Malý klidový proud', 'Mały prąd spoczynkowy'), buy: [SHOP.mouser('HT7333'), SHOP.ali('ME6211 3.3V')] },

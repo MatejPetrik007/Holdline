@@ -3,8 +3,8 @@ export const META = {
   cs: {
     home: ['Holdline: varování při blackoutu bez internetu a signálu', 'Holdline je návrh otevřené rádiové sítě pro obce. Solární uzly s E-Ink displejem ukážou domácnostem varování i bez proudu, mobilní sítě a internetu.'],
     demo: ['Simulace blackoutu: varování obyvatel přes mesh | Holdline', 'Interaktivní simulace výpadku proudu v Českém Těšíně a Cieszyně: mobilní vysílače utichnou a varování doputuje do domácností přes rádiovou síť Meshtastic.'],
-    hardware: ['Meshtastic uzel s E-Ink displejem: díly a zapojení | Holdline', 'Open hardware uzel s ESP32-S3, rádiem LoRa SX1262 a E-Ink displejem. Seznam dílů, zapojení pinů a postup připojení do sítě Meshtastic v pásmu 868 MHz.'],
-    firmware: ['Firmware Meshtastic pro ESP32-S3: stažení a ověření | Holdline', 'Stáhněte si firmware Holdline pro ESP32-S3 a E-Ink displej, zkontrolujte jeho pravost v prohlížeči, nebo si ho sestavte ze zdrojových kódů Meshtastic.'],
+    hardware: ['Meshtastic uzel s E-Ink displejem: díly a zapojení | Holdline', 'Open hardware uzel s ESP32-S3, rádiem LoRa SX1262 a E-Ink displejem. Seznam dílů, zapojení pinů a postup pro vlastní stavbu v pásmu 868 MHz.'],
+    firmware: ['Firmware Meshtastic pro ESP32-S3: stažení a ověření | Holdline', 'Stáhněte si firmware Holdline pro ESP32-S3 a E-Ink displej, zkontrolujte jeho pravost v prohlížeči a nahrajte ho do desky, nebo si ho sestavte sami.'],
     solar: ['Solární napájení Meshtastic uzlu mimo síť | Holdline', 'Jaký solární panel a baterii potřebuje LoRa uzel, aby běžel bez elektrické sítě. Součástí jsou kalkulačky výdrže a doby vysílání.'],
     access: ['Krizová komunikace pro neslyšící a nevidomé | Holdline', 'Doplňky k uzlu Holdline pro neslyšící, nevidomé a hluchoslepé: Braillova klávesnice a haptický náramek. Obojí je open hardware.'],
     form: ['Registrace | Holdline', 'Místo pro registrační formulář provozovatele sítě. Holdline je prototyp a registrace zatím nikdo nesbírá.'],
@@ -16,8 +16,8 @@ export const META = {
   en: {
     home: ['Holdline: blackout alerts without internet or mobile signal', 'Holdline is a proposed open radio network for municipalities. Solar nodes with E-Ink screens show alerts at home without power, mobile network or internet.'],
     demo: ['Blackout simulation: alerting homes over mesh radio | Holdline', 'Interactive simulation of a power outage in Cieszyn and Český Těšín: the cell towers go silent and the alert reaches homes over a Meshtastic radio network.'],
-    hardware: ['Meshtastic E-Ink node on ESP32-S3: parts and pinout | Holdline', 'Open-hardware node with an ESP32-S3, SX1262 LoRa radio and E-Ink screen. Parts list, pinout and how to join a Meshtastic network on 868 MHz.'],
-    firmware: ['Meshtastic firmware for ESP32-S3: download and verify | Holdline', 'Download Holdline firmware for an ESP32-S3 with an E-Ink screen, check that it is genuine right in your browser, or build it from Meshtastic source code.'],
+    hardware: ['Meshtastic E-Ink node on ESP32-S3: parts and pinout | Holdline', 'Open-hardware node with an ESP32-S3, SX1262 LoRa radio and E-Ink screen. Parts list, pinout and the steps for building your own on 868 MHz.'],
+    firmware: ['Meshtastic firmware for ESP32-S3: download and verify | Holdline', 'Download Holdline firmware for an ESP32-S3 with an E-Ink screen, check that it is genuine right in your browser and flash your board, or build it yourself.'],
     solar: ['Solar power for an off-grid Meshtastic node | Holdline', 'What solar panel and battery a LoRa node needs to run without the grid, with calculators for battery life and airtime.'],
     access: ['Emergency messaging for deaf and blind people | Holdline', 'Add-ons for the Holdline node for deaf, blind and deafblind people: a Braille keyboard and a haptic band, both open hardware.'],
     form: ['Registration | Holdline', "The place for the network operator's registration form. Holdline is a prototype and nobody collects registrations yet."],
@@ -29,8 +29,8 @@ export const META = {
   pl: {
     home: ['Holdline: ostrzeżenia podczas blackoutu bez internetu', 'Holdline to projekt otwartej sieci radiowej dla gmin. Solarne węzły z ekranem E-Ink pokazują ostrzeżenia bez prądu, sieci komórkowej i internetu.'],
     demo: ['Symulacja blackoutu: ostrzeżenia przez sieć mesh | Holdline', 'Interaktywna symulacja braku prądu w Cieszynie i Czeskim Cieszynie: stacje komórkowe milkną, a ostrzeżenie dociera do domów przez sieć radiową Meshtastic.'],
-    hardware: ['Węzeł Meshtastic z ekranem E-Ink: części i pinout | Holdline', 'Węzeł open hardware z ESP32-S3, radiem LoRa SX1262 i ekranem E-Ink. Lista części, pinout i podłączenie do sieci Meshtastic w paśmie 868 MHz.'],
-    firmware: ['Firmware Meshtastic dla ESP32-S3: pobieranie i weryfikacja | Holdline', 'Pobierz firmware Holdline dla ESP32-S3 z ekranem E-Ink, sprawdź w przeglądarce, czy jest autentyczny, albo skompiluj go ze źródeł Meshtastic.'],
+    hardware: ['Węzeł Meshtastic z ekranem E-Ink: części i pinout | Holdline', 'Węzeł open hardware z ESP32-S3, radiem LoRa SX1262 i ekranem E-Ink. Lista części, pinout i kroki dla własnej budowy w paśmie 868 MHz.'],
+    firmware: ['Firmware Meshtastic dla ESP32-S3: pobieranie i weryfikacja | Holdline', 'Pobierz firmware Holdline dla ESP32-S3 z ekranem E-Ink, sprawdź w przeglądarce, czy jest autentyczny, i wgraj go na płytkę albo skompiluj go samodzielnie.'],
     solar: ['Zasilanie solarne węzła Meshtastic poza siecią | Holdline', 'Jaki panel słoneczny i akumulator pozwolą węzłowi LoRa działać bez sieci elektrycznej. Z kalkulatorami czasu pracy i czasu nadawania.'],
     access: ['Komunikacja kryzysowa dla osób głuchych i niewidomych | Holdline', 'Dodatki do węzła Holdline dla osób głuchych, niewidomych i głuchoniewidomych: klawiatura brajlowska i opaska haptyczna, oba open hardware.'],
     form: ['Rejestracja | Holdline', 'Miejsce na formularz rejestracyjny operatora sieci. Holdline to prototyp i nikt jeszcze nie zbiera rejestracji.'],

@@ -156,8 +156,8 @@ export default {
 </section>
 
 <div class="grid">
-  <div class="card"><div class="feature-icon">⌁</div><span class="num">01</span><h3>Messages without internet</h3><p>Nodes form a LoRa mesh and hand each message on to the next one. They need no internet, SIM cards or mobile network. The <a href="https://meshtastic.org/docs/" rel="noopener">official docs</a> cover supported boards and channel settings.</p></div>
-  <div class="card"><div class="feature-icon">▤</div><span class="num">02</span><h3>Low-power E-Ink display</h3><p>E-Ink holds the last image without power, so you can still read the message after the battery runs out. The pin configuration is in the <a href="https://github.com/meshtastic/firmware" rel="noopener">firmware repository</a>.</p></div>
+  <div class="card"><div class="feature-icon">⌁</div><span class="num">01</span><h3>Messages without internet</h3><p>Nodes form a LoRa mesh and hand each message on to the next one. They need no internet, SIM cards or mobile network. The supported boards are on the <a href="#/hardware#boards">Hardware</a> page.</p></div>
+  <div class="card"><div class="feature-icon">▤</div><span class="num">02</span><h3>Low-power E-Ink display</h3><p>E-Ink holds the last image without power, so you can still read the message after the battery runs out. The pinout is on the <a href="#/hardware#pins">Hardware</a> page.</p></div>
   <div class="card"><div class="feature-icon">✓</div><span class="num">03</span><h3>Verifiable firmware</h3><p>Every release has a manifest with SHA-256 hashes, signed with post-quantum ML-DSA-65 (FIPS 204) and with Ed25519. A valid signature proves that the file comes from the publisher. It does not mean that any authority has approved it.</p></div>
   <a class="card" href="#/solar"><div class="feature-icon">☀</div><span class="num">04</span><h3>Runs on sunlight</h3><p>A 2–6 W panel and one 18650 cell keep a node running through nights and cloudy days. →</p></a>
   <a class="card" href="#/hardware#pins"><div class="feature-icon">⚒</div><span class="num">05</span><h3>Ready-made or self-built</h3><p>In the proposed model the node arrives assembled, and you only plug in the solar panel and mount it. Schematics, pinout and parts list are public for anyone who wants to build one. →</p></a>
@@ -170,7 +170,7 @@ export default {
   <div>
     <h2>Checking the firmware</h2>
     <p>The <a href="#/firmware#verify">Firmware page</a> calculates the SHA-256 hash of your <code>.bin</code>, compares it with the manifest and checks the ML-DSA-65 and Ed25519 signatures with the publisher's public key. All of it happens in your browser. Then compare the key fingerprint it shows with the one in the GitHub repository or on a printed card. The <a href="#/security">Security page</a> has the details.</p>
-    <p>Board lists, build targets and flashing steps change. The <a href="https://github.com/meshtastic/firmware" rel="noopener">Meshtastic firmware repository</a> and <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org</a> always take precedence.</p>
+    <p>Holdline firmware is Meshtastic with our own module and changes. The <a href="#/firmware#flash">Firmware</a> page shows how to build it and flash a board, and the <a href="{{REPO}}/blob/main/firmware/README.md" rel="noopener">Holdline repository</a> has the details.</p>
   </div>
   <div>
     <h2>Questions and answers</h2>
@@ -235,7 +235,7 @@ export default {
     <li><h3>Screw on the antenna</h3><p>Always first, before the node gets power.</p></li>
     <li><h3>Plug in the solar panel</h3><p>There is nothing else to connect, and you don't need tools.</p></li>
     <li><h3>Mount it high, panel facing south</h3><p>On a window sill, balcony or roof. Height matters most.</p></li>
-    <li><h3>Press the button</h3><p>The screen shows <code>MESH · n nodes</code>.</p></li>
+    <li><h3>Look at the screen</h3><p>It shows “No current messages.” or the latest alert.</p></li>
   </ol>
 </div>
 
@@ -248,31 +248,31 @@ export default {
 
 <h2 id="boards">ESP32-S3 boards with E-Ink displays</h2>
 <p>The node is designed around an ESP32-S3 board with an E-Ink (e-paper) display, which shows messages and telemetry on almost no power. If you want to wire everything yourself, see the <a href="#/hardware#pins">DIY build</a>.</p>
-<div class="callout warn"><p>The Meshtastic project maintains the display sizes, radio chips, pin mappings and the list of supported boards, and they change over time. Before you buy or flash, confirm every item in the <a href="https://github.com/meshtastic/firmware" rel="noopener">firmware repository</a> (board definitions, <code>platformio.ini</code>) and on <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">meshtastic.org</a>.</p></div>
+<div class="callout warn"><p>We build Holdline firmware only for the boards in the table, and it has not run on hardware yet. Buy version V1.1 or newer of the Heltec Wireless Paper. The older V1.0 has a different display, which the firmware does not support. Choose the board and the antenna for the 868 MHz band.</p></div>
 
 <h3>Candidate boards</h3>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Board</th><th>Env hint</th><th>Display</th><th>LoRa radio</th><th>Status</th></tr></thead><tbody>
-<tr><td><b>Heltec Wireless Paper</b></td><td><code>heltec-wireless-paper</code></td><td>{{UP}}</td><td>{{UP}}</td><td>candidate · reference board for this site</td></tr>
-<tr><td><b>Heltec Vision Master E213</b></td><td><code>heltec-vision-master-e213</code></td><td>{{UP}}</td><td>{{UP}}</td><td>candidate</td></tr>
-<tr><td><b>Heltec Vision Master E290</b></td><td><code>heltec-vision-master-e290</code></td><td>{{UP}}</td><td>{{UP}}</td><td>candidate</td></tr>
-<tr><td><b>DIY: ESP32-S3-DevKitC-1 + SX1262 + e-paper</b></td><td><code>diy-s3-eink</code> (our repository)</td><td>2.13″ / 2.9″ SPI</td><td>SX1262 module</td><td>open hardware · <a href="#/hardware#pins">build guide</a></td></tr>
+<tr><td><b>Heltec Wireless Paper</b></td><td><code>heltec-wireless-paper</code></td><td>2.13″</td><td>SX1262</td><td>candidate · reference board for this site</td></tr>
+<tr><td><b>Heltec Vision Master E213</b></td><td><code>heltec-vision-master-e213</code></td><td>2.13″</td><td>SX1262</td><td>candidate</td></tr>
+<tr><td><b>Heltec Vision Master E290</b></td><td><code>heltec-vision-master-e290</code></td><td>2.9″</td><td>SX1262</td><td>candidate</td></tr>
+<tr><td><b>DIY: ESP32-S3-DevKitC-1 + SX1262 + e-paper</b></td><td><code>diy-s3-eink</code></td><td>2.13″ SPI</td><td>SX1262 module</td><td>open hardware · <a href="#/hardware#pins">build guide</a></td></tr>
 </tbody></table></div>
 
 <h3 id="heltec-pins">Heltec Wireless Paper: pinout</h3>
-<p>Everything is already wired on the board. The table helps with debugging, connecting add-ons and reading the variant file. Source: <code>variants/heltec_wireless_paper/variant.h</code> ({{UP}}).</p>
+<p>Everything is already wired on the board. The table helps with debugging, connecting add-ons and reading the variant file. Source: <code>variants/esp32s3/heltec_wireless_paper/variant.h</code> ({{UP}}).</p>
 {{PINS_HELTEC}}
 <p class="small">Which GPIOs stay free for add-ons (Braille keyboard, haptic band) depends on the board revision. Check the header labels on your board and the variant file before connecting anything.</p>
 
 <h3>How to check a board</h3>
 <ol>
-  <li>Open the <a href="https://github.com/meshtastic/firmware" rel="noopener">firmware repository</a> and find the <code>[env:…]</code> section for your board in <code>platformio.ini</code>.</li>
-  <li>Check the display and pin definitions in the <code>variants/</code> folder.</li>
-  <li>Compare them with the <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">official hardware docs</a>, which list supported devices and regional frequencies.</li>
+  <li>In the Holdline repository, open <a href="{{REPO}}/blob/main/firmware/household/platformio/holdline.ini" rel="noopener"><code>holdline.ini</code></a> and find the <code>[env:holdline-…]</code> section for your board.</li>
+  <li>Check the display and the pins. The DIY board is defined in <a href="{{REPO}}/tree/main/firmware/household/variants/diy_s3_eink" rel="noopener"><code>firmware/household/variants/diy_s3_eink</code></a>. The Heltec boards come from Meshtastic, in the version written in <a href="{{REPO}}/blob/main/firmware/household/UPSTREAM" rel="noopener"><code>UPSTREAM</code></a>.</li>
+  <li>Compare them with the labels on your board and with the <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">device pages in the Meshtastic docs</a>.</li>
 </ol>
 
 <h2 id="pins">DIY build pinout (ESP32-S3-DevKitC-1)</h2>
 <p>You only need the pinout if you build or repair a node yourself. Delivered nodes would be wired the same way.</p>
-<p>The table shows how to connect an SX1262 module and an SPI e-paper module to the ESP32-S3-DevKitC-1. GPIO numbers match the Heltec Wireless Paper. The firmware definition is in the repository in <code>variants/diy_s3_eink/variant.h</code>.</p>
+<p>The table shows how to connect an SX1262 module and an SPI e-paper module to the ESP32-S3-DevKitC-1. GPIO numbers match the Heltec Wireless Paper. The firmware definition is in the repository in <a href="{{REPO}}/blob/main/firmware/household/variants/diy_s3_eink/variant.h" rel="noopener"><code>firmware/household/variants/diy_s3_eink/variant.h</code></a> and expects a 2.13″ display (250 × 122, SSD1680 controller).</p>
 {{BOARD}}
 {{PINS_DIY}}
 <div class="callout warn"><p><b>Before you power up,</b> attach the antenna. Run the radio and the display on <b>3.3 V</b>, never 5 V. Check that all modules share GND. Don't feed the 3V3 pin from the regulator while USB is plugged in, unless your board has protection. Disconnect the battery when flashing.</p></div>
@@ -280,7 +280,7 @@ export default {
 
 <h2 id="bom">Parts and where to buy</h2>
 {{BOM}}
-<p>The design files are in <code>hardware/</code> and <code>variants/diy_s3_eink/</code> in the <a href="{{REPO}}">repository</a>. The hardware licence is CERN-OHL-S-2.0 and the firmware is GPL-3.0, like Meshtastic. Add-on parts: <a href="#/access#build">Accessibility → your own build</a>.</p>
+<p>The design files are in <code>hardware/</code> in the <a href="{{REPO}}">repository</a>, and the board definition for the firmware is in <code>firmware/household/variants/diy_s3_eink/</code>. The hardware licence is CERN-OHL-S-2.0 and the firmware is GPL-3.0, like Meshtastic. Add-on parts: <a href="#/access#build">Accessibility → your own build</a>.</p>
 
 <h2 id="sign">Sign-language screen: parts and where to buy</h2>
 <p>For Deaf people whose first language is a sign language, the hub is meant to show messages in sign language. It runs on the same NVIDIA Jetson Orin Nano as the live captions, so a listening hub only needs a screen, a battery and a button added. The system is normally off. When a message arrives, the band vibrates so that you know to switch it on. Details: <a href="#/access#sign">Accessibility → messages in sign language</a>.</p>
@@ -290,19 +290,19 @@ export default {
 <h2 id="connect">Connect a self-built node</h2>
 <p class="small">These steps are for nodes you built yourself. Delivered nodes would already be configured.</p>
 <ol class="steps">
-  <li><h3>Set the region</h3><p>In the Meshtastic app or CLI, set the LoRa region to <code>EU_868</code>, which covers both Czechia and Poland. For other countries {{UP_DOCS}}.</p><pre><code>meshtastic --set lora.region EU_868</code></pre></li>
-  <li><h3>Add the network channel</h3><p>The network operator publishes the channel URL or QR code in the <a href="#/faq#channel">read-only channel</a>.</p><pre><code>meshtastic --seturl "&lt;channel URL from the read-only channel&gt;"</code></pre></li>
-  <li><h3>Check the connection</h3><p>Neighbours should appear in your node list within minutes. If nobody does, raise the antenna, check the region and read the <a href="#/faq">questions and answers</a>.</p></li>
+  <li><h3>Flash Holdline firmware</h3><p>The steps are on the <a href="#/firmware#flash">Firmware</a> page. The EU 868 MHz band, which covers both Czechia and Poland, is fixed in it.</p></li>
+  <li><h3>Check that the node runs</h3><p>The screen shows “Unit is not activated”. You change the language with the button on the node or in the <a href="{{REPO}}/releases" rel="noopener">Holdline app</a>, which connects to it over Bluetooth.</p></li>
+  <li><h3>The crisis centre activates the node</h3><p>It loads the channel and the network keys over a cable. Until then the node transmits nothing and shows no alerts. No centre is running yet, because Holdline is still a proposal.</p></li>
 </ol>`,
 
     firmware: `
 <p class="eyebrow">firmware</p>
 <h1>Firmware: download, verify or build it yourself</h1>
 <p class="lede">Download the files for your board and check that nobody has changed them. If you don't want to trust a prebuilt binary, build the firmware from source with the steps below.</p>
-<div class="toc"><a href="#/firmware#releases">Download firmware</a><a href="#/firmware#verify">Verify a firmware file</a><a href="#/firmware#build">Build it yourself</a></div>
+<div class="toc"><a href="#/firmware#releases">Download firmware</a><a href="#/firmware#verify">Verify a firmware file</a><a href="#/firmware#flash">First flash by cable</a><a href="#/firmware#build">Build it yourself</a></div>
 
 <h2 id="releases">Download</h2>
-<p>Pick your board and download three files: <code>firmware.bin</code>, <code>manifest.json</code> and <code>manifest.sig</code>. Then <a href="#/firmware#verify">verify them below</a>.</p>
+<p>Pick your board and download three files: <code>firmware.bin</code>, <code>manifest.json</code> and <code>manifest.sig</code>. Then <a href="#/firmware#verify">verify them below</a>. These are updates for a node that already runs Holdline. A new board needs the <a href="#/firmware#flash">complete image</a> first.</p>
 <div id="rel-list"><p>…</p></div>
 
 <h2 id="verify">Verify a firmware file</h2>
@@ -316,24 +316,35 @@ export default {
 <div class="cta" style="margin-top:0"><button class="btn" id="v-demo" type="button">Try with the demo release</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">waiting for files: 0/3</span></div>
 <div id="v-result" aria-live="polite"></div>
 
-<h2 id="build">Build it yourself</h2>
-<p>Building from source is the strongest form of verification, because you compile the exact commit and don't have to trust a prebuilt binary. Environment names, targets and flashing steps can change; for current values {{UP}}.</p>
+<h2 id="flash">First flash by cable</h2>
+<p>The first time, a new board gets its firmware over USB, as a complete image that ends in <code>.factory.bin</code>. With <code>firmware.bin</code> alone an empty board does not start.</p>
 <ol class="steps">
-  <li><h3>Install PlatformIO</h3><p>Meshtastic firmware is built with PlatformIO. Install the CLI or the VS Code extension by following <a href="https://platformio.org" rel="noopener">platformio.org</a>.</p><pre><code>pip install platformio</code></pre></li>
-  <li><h3>Clone the Meshtastic firmware repository</h3><p>Note the commit you build from and compare it with <code>upstream_commit</code> in the release manifest.</p><pre><code>git clone https://github.com/meshtastic/firmware.git
-cd firmware
-git rev-parse HEAD   # must match upstream_commit in the manifest</code></pre></li>
-  <li><h3>Choose the environment for your board</h3><p>Environments are the <code>[env:…]</code> sections in <code>platformio.ini</code>. For the DIY board, first copy <code>variants/diy_s3_eink</code> from <a href="{{REPO}}">our repository</a> into the firmware tree. For the exact <code>&lt;env-name&gt;</code>, {{UP}}.</p><pre><code>pio project config | grep "env:"   # or browse platformio.ini</code></pre></li>
-  <li><h3>Build</h3><pre><code>pio run -e &lt;env-name&gt;</code></pre></li>
-  <li><h3>Flash it</h3><p><b>Attach the antenna first.</b> Then flash over USB with PlatformIO or with the official web flasher at <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a>.</p><pre><code>pio run -e &lt;env-name&gt; --target upload</code></pre></li>
-  <li><h3>Check the result</h3><p>Check a downloaded <code>.bin</code> <a href="#/firmware#verify">higher up on this page</a>. If you built from source, compare your binary's hash with the manifest hash for the same upstream commit.</p></li>
+  <li><h3>Download the image for your board</h3><p>On <a href="{{REPO}}/releases" rel="noopener">GitHub</a>, find the newest release that has an image for your board among its files. The file has the board in its name and ends in <code>.factory.bin</code>. If there is none, <a href="#/firmware#build">build it yourself</a>.</p><p>The publisher does not sign these images. Compare the hash of the file you downloaded with <code>SHA256SUMS</code> from the same release.</p></li>
+  <li><h3>Connect the antenna and USB</h3><p><b>The antenna goes on first.</b> Transmitting without it can destroy the radio. Disconnect the battery while you flash. On the ESP32-S3-DevKitC-1, use the port labelled UART.</p></li>
+  <li><h3>Write the image to address 0x0</h3><p>The easiest way is the <a href="https://espressif.github.io/esptool-js/" rel="noopener">web tool from Espressif</a>, the maker of the chip. Open it in Chrome or Edge, choose the file and enter <code>0x0</code> as the address.</p><p>On the command line, use <a href="https://docs.espressif.com/projects/esptool/en/latest/esp32s3/installation.html" rel="noopener">esptool</a> and replace <code>firmware.factory.bin</code> with the name of your file:</p><pre><code>esptool --chip esp32s3 write-flash 0x0 firmware.factory.bin</code></pre><p>If the tool cannot connect to the board, hold the BOOT button (PRG on Heltec boards) and press RST briefly.</p></li>
+  <li><h3>Look at the screen</h3><p>After the restart it shows “Unit is not activated”. <a href="#/hardware#connect">Connect a self-built node</a> says what comes next.</p></li>
 </ol>
-<h3>Official sources</h3>
-<ul>
-  <li>Source and build environments: <a href="https://github.com/meshtastic/firmware" rel="noopener">github.com/meshtastic/firmware</a></li>
-  <li>Documentation: <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org/docs</a></li>
-  <li>Web flasher: <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a></li>
-</ul>`,
+
+<h2 id="build">Build it yourself</h2>
+<p>Building from source is the strongest form of verification, because you compile the exact commit and don't have to trust a prebuilt binary. Holdline firmware is a fixed version of Meshtastic with our own module and changes. The script downloads the Meshtastic source by itself. Plain Meshtastic does not show Holdline alerts.</p>
+<ol class="steps">
+  <li><h3>Prepare your computer</h3><p>You need Linux, macOS or WSL on Windows, and on it git, Node.js 20 or newer and Python 3.10 to 3.14. On Ubuntu, install the <code>python3-venv</code> package as well.</p></li>
+  <li><h3>Choose a folder</h3><p>Its path must not contain a space, otherwise the build fails.</p><p>To compare the result with a release at the top, you need Linux and the same folders that GitHub’s server uses, because the paths affect the file. This prepares them:</p><pre><code>sudo mkdir -p /home/runner/work/Holdline
+sudo chown -R "$USER" /home/runner
+cd /home/runner/work/Holdline
+export PLATFORMIO_CORE_DIR=/home/runner/.platformio</code></pre></li>
+  <li><h3>Clone the Holdline repository</h3><p>Set <code>version</code> to the version you want to build. It is in the list of releases at the top.</p><pre><code>version=0.0.4-dev
+git clone https://github.com/MatejPetrik007/Holdline.git
+cd Holdline
+git checkout "firmware-v$version"</code></pre></li>
+  <li><h3>Install the tools</h3><p>PlatformIO and its packages have fixed versions, so that the result always comes out the same.</p><pre><code>python3 -m venv build/venv
+source build/venv/bin/activate
+PIP_CONSTRAINT=firmware/household/constraints-build.txt pip install -r firmware/household/requirements-build.txt</code></pre></li>
+  <li><h3>Build the firmware</h3><p>For another board, write <code>heltec-vision-master-e213</code>, <code>heltec-vision-master-e290</code> or <code>diy-s3-eink</code>. The first build takes about 10 to 20 minutes and needs 8 GB of disk space.</p><pre><code>HOLDLINE_VERSION="$version" firmware/household/build.sh heltec-wireless-paper</code></pre></li>
+  <li><h3>Compare the hash</h3><p>At the end the script prints the <code>sha256</code> of <code>firmware.bin</code>. In the folders from step 2 it should be the same as for that release at the top.</p></li>
+  <li><h3>Flash it</h3><p>For a new board, <code>build/out/heltec-wireless-paper/</code> has the file <code>firmware.factory.bin</code>. Continue as with the <a href="#/firmware#flash">first flash by cable</a>.</p></li>
+</ol>
+<p>Details and the tests without hardware are in <a href="{{REPO}}/blob/main/firmware/README.md" rel="noopener">firmware/README.md</a> in the Holdline repository. Holdline is built on <a href="https://github.com/meshtastic/firmware" rel="noopener">Meshtastic</a>.</p>`,
 
     solar: `
 <p class="eyebrow">off-grid power</p>
@@ -361,9 +372,9 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <h2>Installation tips</h2>
 <ul>
   <li>Point the panel south (in the northern hemisphere) and tilt it about 45–60° for winter. Snow slides off a steeper panel more easily.</li>
-  <li><b>Li-ion cells must not be charged below 0 °C.</b> For frost, use a charger with a temperature cutoff or a LiFePO4 cell with a matching charger.</li>
+  <li><b>Li-ion cells must not be charged below 0 °C.</b> For frost, use a charger with a temperature cutoff that stops charging in time. LiFePO4 cells do not help. They must not be charged below zero either, and the firmware is not made for their voltage.</li>
   <li>Use a waterproof IP65 box with a breathable vent and mount the outdoor antenna as high as possible. Height matters more than power.</li>
-  <li>Turn on the firmware's power-saving options for solar clients ({{UP_DOCS}}).</li>
+  <li>There is no power saving to turn on. Once a node is activated, Holdline firmware sleeps between messages by itself.</li>
 </ul>`,
 
 
@@ -376,7 +387,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <h2 id="who">Who would get what</h2>
 <div class="grid">
   <div class="card"><div class="feature-icon">⠿</div><h3>Blind or partially sighted</h3>
-    <ul><li>A Braille keyboard (6- or 8-dot, chorded) that types straight into the node.</li><li>Your phone's screen reader reads messages aloud through the Meshtastic app ({{UP_DOCS}}).</li><li>Tactile markings on the case and buttons, and a quick guide in Braille and as audio.</li></ul>
+    <ul><li>A Braille keyboard (6- or 8-dot, chorded) that types straight into the node.</li><li>Your phone's screen reader reads the messages in the Holdline app aloud.</li><li>Tactile markings on the case and buttons, and a quick guide in Braille and as audio.</li></ul>
     <p class="small">Delivery by courier, or by a technician if needed.</p></div>
   <div class="card"><div class="feature-icon">≋</div><h3>Deaf or hard of hearing</h3>
     <ul><li>Haptic band Pro with 8 motors around the wrist.</li><li>The band itself recognises important sounds (siren, smoke alarm, doorbell, knock, your name) and gives each its own vibration pattern.</li><li>Mesh messages vibrate and appear on the E-Ink screen.</li><li>An optional listening hub shows live captions of speech in the room on the E-Ink screen and your phone.</li><li>The hub also takes a sign-language screen, with messages and alerts in Czech or Polish Sign Language. <a href="#/access#sign">How it works →</a></li></ul>
@@ -481,24 +492,24 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
   <li>Screw on the antenna, always before the node gets power.</li>
   <li>Plug in the solar panel. The connector can't go in the wrong way round.</li>
   <li>Mount the node as high as you can, panel facing south.</li>
-  <li>Press the button. The screen shows <code>MESH · n nodes</code>.</li>
+  <li>Look at the screen. It shows “No current messages.” or the latest alert.</li>
 </ol></div></details>
 <details class="qa"><summary>Do I need to solder?</summary><div><p>No. Delivered nodes would come fully assembled. Only people who build their own need to solder, and the schematics and pinout are published for them.</p></div></details>
 <details class="qa"><summary>I want to build my own node. What are the steps?</summary><div>
 <ol>
-  <li><b>Test on the bench first.</b> Plug the DevKitC into USB, flash the firmware (see <a href="#/firmware#build">Build it yourself</a>) and check that the board boots before you wire anything.</li>
+  <li><b>Test on the bench first.</b> Plug the DevKitC into USB and flash the <code>diy-s3-eink</code> image (see <a href="#/firmware#flash">First flash by cable</a>). Connect GPIO1 and GPIO7 to GND for this test, otherwise the firmware may read an empty battery or wait for the display. The serial log (115200 baud) shows <code>Holdline … on diy-s3-eink</code> and then an error, because the radio is missing. Remove both jumpers afterwards.</li>
   <li><b>Antenna on the radio module.</b> Always connect the antenna before the radio gets power. Transmitting without one can destroy the SX1262.</li>
   <li><b>Wire the radio</b> (SPI + BUSY, DIO1, RESET) using the <a href="#/hardware#pins">DIY build pinout</a>. Keep the wires short, under 10 cm.</li>
   <li><b>Wire the e-paper module</b> (SPI + DC, RST, BUSY). It shares 3V3 and GND.</li>
-  <li><b>Flash the DIY variant</b> and check that the screen draws and the radio initialises (serial log at 115200 baud).</li>
+  <li><b>Power the node up again</b> and check that the screen draws and the log no longer reports a missing radio.</li>
   <li><b>Add power:</b> panel → charger → battery → 3.3 V regulator → 3V3 pin. Connect the 100k/100k battery divider to GPIO1.</li>
   <li><b>Put it in a box:</b> an IP65 case with a cable gland for the panel lead. The antenna goes outside, as high as possible.</li>
 </ol>
 <p>Parts and where to buy them: <a href="#/hardware#bom">Hardware → parts</a>.</p></div></details>
-<details class="qa"><summary>Can I use an SX1276 / RFM95 radio instead of the SX1262?</summary><div><p>Meshtastic supports several radios, but the pin set differs (DIO0 instead of BUSY/DIO1) and you have to change the variant file. We recommend the SX1262 for its lower power use and better sensitivity. Radio support: {{UP}}.</p></div></details>
-<details class="qa"><summary>Which frequency do I use in Czechia and Poland?</summary><div><p>The EU 868 MHz band, region <code>EU_868</code> in Meshtastic. For your own build, buy the 868 MHz version of the radio and antenna. Delivered nodes would already be set. In other countries, check the local rules and the region list ({{UP_DOCS}}).</p></div></details>
+<details class="qa"><summary>Can I use an SX1276 / RFM95 radio instead of the SX1262?</summary><div><p>Not without changes. Holdline firmware expects an SX1262. The SX1276 has different pins (DIO0 instead of BUSY and DIO1), so you would have to change the board definition and build the firmware yourself. The SX1262 also uses less power and is more sensitive.</p></div></details>
+<details class="qa"><summary>Which frequency do I use in Czechia and Poland?</summary><div><p>The EU 868 MHz band. It is fixed in Holdline firmware, which supports no other. For your own build, buy the 868 MHz version of the radio and antenna.</p></div></details>
 <details class="qa"><summary>The screen stays blank. What now?</summary><div><p>On a ready-made node, check the solar plug and let the battery charge in daylight for a few hours. If that doesn't help, <a href="#/faq#ask">ask a question</a>. On your own build, check the BUSY and RST wiring, make sure the display model in the variant matches your panel (2.13″ and 2.9″ use different drivers) and measure 3.3 V on the module. On Heltec boards the display is powered through Vext (GPIO45, LOW = on).</p></div></details>
-<details class="qa"><summary>How do I connect my node to the network?</summary><div><p>On your own build, set the region and then use the channel URL that the operator publishes in the read-only channel. Delivered nodes would already be connected. Steps: <a href="#/hardware#connect">Hardware → connect a self-built node</a>.</p></div></details>
+<details class="qa"><summary>How do I connect my node to the network?</summary><div><p>Delivered nodes would already be connected. On your own node, flash Holdline firmware first. The crisis centre then loads the channel and the network keys over a cable. Steps: <a href="#/hardware#connect">Hardware → connect a self-built node</a>.</p></div></details>
 <details class="qa"><summary>How do I know the firmware is genuine?</summary><div><p>The <a href="#/firmware#verify">Firmware page</a> checks the SHA-256 hash and the ML-DSA-65 and Ed25519 signatures in your browser. Then compare the key fingerprint with the one in the GitHub README.</p></div></details>
 <details class="qa"><summary>Can I connect a Braille keyboard or a haptic band myself?</summary><div><p>Yes. Both add-ons are open hardware. The keyboard uses I²C on GPIO17/18, and the haptic band Pro uses the serial module on GPIO15/16. Steps: <a href="#/access#build">Accessibility → your own build</a>.</p></div></details>
 <details class="qa"><summary>What does the mesh do in a blackout?</summary><div><p>It keeps delivering messages after the cell towers go silent. The <a href="#/demo">blackout simulation</a> shows how that looks.</p></div></details>

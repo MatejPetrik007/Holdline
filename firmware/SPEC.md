@@ -35,7 +35,7 @@ Security must **not** depend on keeping the public firmware secret. A unit that 
 
 | Path | Use |
 |---|---|
-| `variants/diy_s3_eink/` | Meshtastic variant for the DIY board (ESP32-S3-DevKitC-1 + SX1262 + SPI e-paper). Pin map in `variant.h`; marked "not yet tested on hardware". |
+| `firmware/household/variants/diy_s3_eink/` | Meshtastic variant for the DIY board (ESP32-S3-DevKitC-1 + SX1262 + SPI e-paper). Pin map in `variant.h`; marked "not yet tested on hardware". |
 | `site/pins.js` | Pin maps for the DIY board and the Heltec Wireless Paper, plus add-on pins |
 | `hardware/`, `hardware/addons/README.md` | Parts list, wiring, Braille keyboard and haptic band Pro reference designs |
 | `tools/sign.mjs` | Release signing: ML-DSA-65 (FIPS 204) + Ed25519 over a JSON manifest with SHA-256 per file |

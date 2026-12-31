@@ -27,7 +27,7 @@ Holdline is a proposed radio network for municipalities. Each home would have a 
 What you can find here:
 
 - A [blackout simulation](https://holdline.cz/en/blackout) of Cieszyn and Český Těšín, where an alert fails over the cell network and then reaches homes through the mesh.
-- [Instructions for building a node](https://holdline.cz/en/hardware#pins): a parts list with shop links, an interactive pin diagram, a wiring guide and a firmware variant for the DIY board ([`hardware/`](hardware/), [`variants/diy_s3_eink/`](variants/diy_s3_eink/)). It runs on a 2–6 W solar panel and one 18650 cell.
+- [Instructions for building a node](https://holdline.cz/en/hardware#pins): a parts list with shop links, an interactive pin diagram, a wiring guide and a firmware variant for the DIY board ([`hardware/`](hardware/), [`firmware/household/variants/diy_s3_eink/`](firmware/household/variants/diy_s3_eink/)). It runs on a 2–6 W solar panel and one 18650 cell.
 - Reference designs of add-ons for deaf, blind and deafblind people ([`hardware/addons/`](hardware/addons/)). They include a Braille keyboard and a haptic band that recognises sounds, with an optional speech-to-text hub.
 - [Calculators](https://holdline.cz/en/solar#lab) for airtime, link budget and solar power. They also draw the LoRa chirps of your message for every preset.
 - A phone app for Android and iPhone that updates a node's firmware over Bluetooth ([`app/`](app/README.md)).
@@ -69,7 +69,6 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 | `hardware/` | Parts list, wiring and accessibility add-ons |
 | `firmware/` | Public firmware of the household unit: [specification](firmware/SPEC.md), [protocol and test vectors](firmware/protocol/), the unit engine with tests that run on a computer, and the Meshtastic module. [Not yet run on hardware](firmware/README.md) |
 | `app/` | Phone app for Android and iPhone, in a Flutter and a native version. It installs signed firmware updates over Bluetooth, shows the current alert and lets a person confirm it, sends questions, shows whether they have arrived, and changes the unit's language. [Not yet tried with a real unit](app/README.md) |
-| `variants/diy_s3_eink/` | Firmware variant for the DIY board, to be copied into `meshtastic/firmware/variants/` |
 
 ## How the question channel works
 
