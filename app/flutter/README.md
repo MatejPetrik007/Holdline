@@ -29,25 +29,36 @@ flutter run                         # on a connected phone
 
 A ready APK is on the [Releases page](https://github.com/MatejPetrik007/Holdline/releases), together with the firmware. Every push also builds one: GitHub → Actions → App (Flutter) → the run → Artifacts → `holdline-flutter-android`, compiled ahead and signed with a one-time key. `holdline-flutter-android-debug` is the slower one for developers.
 
-### The permanent Android key
+### The permanent Android keys
 
-Android installs a new version over an old one only if both are signed with the same key. `release.yml` uses a permanent key as soon as it finds one. Until then the app on the Releases page has a one-time key, too, and has to be removed before the next version. Create the key before the first release that people keep.
+Android installs a new version over an old one only if both are signed with the same keys. `release.yml` uses permanent keys as soon as it finds them. Until then the app on the Releases page has a one-time key, too, and has to be removed before the next version. Create the keys before the first release that people keep.
 
-1. On your own computer, outside the repository, with a long random password from a password manager:
+There are three of them, in one file:
+
+| Alias | Algorithm | Checked by |
+|---|---|---|
+| `holdline` | ECDSA P-384 | Android 8 to 16, which know no post-quantum signature |
+| `hybrid-classical` | ECDSA P-384 | Android 17 and newer, together with `hybrid-pqc` |
+| `hybrid-pqc` | ML-DSA-65 | Android 17 and newer, together with `hybrid-classical` |
+
+[`sign-release.sh`](sign-release.sh) signs with all three. Android 17 refuses an update without a right ML-DSA-65 signature, even if somebody breaks both classical keys; older versions cannot do that. The pair is Android's [APK Signature Scheme v3.2](https://source.android.com/docs/security/features/apksigning/v3-2), which asks for a classical key of its own, so `holdline` cannot be half of it. [`signature-test.sh`](signature-test.sh) tries all this on emulators.
+
+1. On your own computer, outside the repository, with Java 24 or newer and a long random password from a password manager:
 
    ```bash
-   keytool -genkeypair -keystore holdline-android.jks -storetype PKCS12 -alias holdline -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Holdline"
-   keytool -list -v -keystore holdline-android.jks -alias holdline | grep SHA256:
+   keytool -genkeypair -keystore holdline-android.jks -storetype PKCS12 -alias holdline -keyalg EC -groupname secp384r1 -validity 10000 -dname "CN=Holdline"
+   keytool -genkeypair -keystore holdline-android.jks -alias hybrid-classical -keyalg EC -groupname secp384r1 -validity 10000 -dname "CN=Holdline"
+   keytool -genkeypair -keystore holdline-android.jks -alias hybrid-pqc -keyalg ML-DSA-65 -validity 10000 -dname "CN=Holdline"
    ```
 
-2. Keep the file and the password in two places. GitHub does not give a secret back, and without the key everybody has to remove the app.
+2. Keep the file and the password in two places. GitHub does not give a secret back, and without the keys everybody has to remove the app.
 3. GitHub → Settings → Environments → New environment `release`. Allow only tags `v*` and add yourself as a required reviewer.
-4. Store the key, its password and the SHA256 fingerprint from step 1:
+4. Store the keys, their password and the three SHA256 fingerprints:
 
    ```bash
    base64 < holdline-android.jks | gh secret set ANDROID_KEYSTORE --env release --repo MatejPetrik007/Holdline
    gh secret set ANDROID_KEYSTORE_PASSWORD --env release --repo MatejPetrik007/Holdline
-   gh variable set ANDROID_CERT_SHA256 --env release --repo MatejPetrik007/Holdline
+   keytool -list -v -keystore holdline-android.jks | sed -n 's/^.*SHA256: //p' | gh variable set ANDROID_CERT_SHA256 --env release --repo MatejPetrik007/Holdline
    ```
 
 For each release raise the number after `+` in `pubspec.yaml`. Android refuses a lower one.
