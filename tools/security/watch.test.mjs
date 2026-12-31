@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { editFile, setVersion } from './agent.mjs';
+import { editFile, publishable, setVersion } from './agent.mjs';
+import { articles, compareWithNist, cryptoUses, isAboutCrypto } from './guidance.mjs';
 import { compose, mime, requireMail } from './report.mjs';
 import { dedupe, inRange, inventory, osvAffects, scan } from './sources.mjs';
 
@@ -30,8 +31,51 @@ test('OSV events for GitHub Actions', () => {
 
 test('the inventory finds every kind of pin', () => {
   const found = inventory(root).map((i) => i.component);
-  for (const c of ['npm:esbuild', 'npm:http-server', 'npm:@noble/post-quantum', 'pypi:pioarduino', 'action:actions/checkout',
+  for (const c of ['pub:universal_ble', 'maven:org.bouncycastle:bcprov-jdk18on', 'npm:esbuild', 'npm:http-server', 'npm:@noble/post-quantum', 'pypi:pioarduino', 'action:actions/checkout',
     'upstream:MESHTASTIC', 'upstream:CRYPTO', 'upstream:MLDSA', 'upstream:MLKEM']) assert.ok(found.includes(c), c);
+});
+
+// The shape of https://csrc.nist.gov/csrc/media/Projects/crypto-transitions/data/crypto-status.json on 30 December 2026
+const ends = [{ status: 'deprecated', until: '2027-12-31' }, { status: 'disallowed', from: '2028-01-01' }];
+const fine = [{ status: 'acceptable' }];
+const catalogue = (mldsa = fine) => ({
+  records: [
+    { name: 'EdDSA', status: [{ uses: ['sign'], parameters: { curve: ['edwards25519'] }, timeline: ends }, { uses: ['sign'], parameters: { curve: ['edwards448'] }, timeline: fine }] },
+    { name: 'ECDH', status: [{ uses: ['ke-initiate'], parameters: { curve: ['P-256'] }, timeline: ends }] },
+    { name: 'ML-DSA', parameters: { parameter_set: ['ML-DSA-65'] }, status: [{ uses: ['sign', 'verify'], timeline: mldsa }] },
+    { name: 'ML-KEM', parameters: { parameter_set: ['ML-KEM-768'] }, status: [{ uses: ['key-establish'], timeline: fine }] },
+    { name: 'SHA-256', status: [{ uses: ['sign'], timeline: fine }] },
+  ],
+});
+
+test('a use of cryptography is reported when nothing accepted is left in it', () => {
+  const uses = cryptoUses(root);
+  const found = compareWithNist(uses, catalogue()).map((c) => c.component);
+  const alone = uses.filter((u) => u.components.length === 1 && /Ed25519|X25519|P-256/.test(u.version)).map((u) => u.component);
+  assert.deepEqual(found, alone);
+  assert.ok(!found.includes('crypto:root-signature') && !found.includes('crypto:unit-key')); // hybrids hold
+  assert.ok(compareWithNist(uses, catalogue(ends)).some((c) => c.component === 'crypto:release-signature')); // until both halves fall
+  assert.throws(() => compareWithNist(uses, { records: [] }), /new format/);
+});
+
+test('news: the articles about cryptography, from a page and from a feed', () => {
+  const page = '<a href="/News/2026/accelerating-cryptographic-algorithm-transition"> <h4>Cryptographic Algorithm&nbsp;Transition Timelines</h4></a>'
+    + '<a href="/News/2026/accelerating-cryptographic-algorithm-transition">More</a><a href="/News/2026/privacy-framework-1-1">Privacy</a><a href="/about">x</a>';
+  const nist = articles({ url: 'https://csrc.nist.gov/news', article: /\/News\/20\d\d\/[\w-]+$/i }, page);
+  assert.equal(nist.length, 2);
+  assert.deepEqual(nist.filter(isAboutCrypto), [{ url: 'https://csrc.nist.gov/News/2026/accelerating-cryptographic-algorithm-transition', title: 'Cryptographic Algorithm Transition Timelines' }]);
+  const feed = '<rss><item><title><![CDATA[Weak encryption in X]]></title><link>https://www.cisa.gov/news-events/x</link></item></rss>';
+  assert.equal(articles({ url: 'https://www.cisa.gov/a.xml', article: /news-events\/./ }, feed)[0].title, 'Weak encryption in X');
+  assert.ok(isAboutCrypto({ title: '', url: 'https://nukib.gov.cz/cs/infoservis/aktuality/2500-nukib-vydal-doporuceni-pro-modernizaci-kryptografie' }));
+});
+
+test('what may become a public pull request', () => {
+  assert.ok(publishable('package-lock.json', false));
+  assert.ok(!publishable('firmware/household/core/hl_trust.cpp', false));
+  assert.ok(publishable('firmware/household/core/hl_trust.cpp', true));
+  for (const f of ['.github/workflows/firmware.yml', 'site/pubkey.json', 'app/ios/Holdline/pubkey.json', 'firmware/household/keys/dev-roots.json', 'tools/security/watch.mjs', 'tools/sign.mjs']) {
+    assert.ok(!publishable(f, true), f);
+  }
 });
 
 test('one bug listed in three places is reported once', () => {
@@ -46,6 +90,10 @@ test('a scan combines the databases and survives one that is down', async (t) =>
   const now = new Date().toISOString();
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     const { host, pathname, searchParams } = new URL(url);
+    if (pathname.endsWith('/crypto-status.json')) return json(catalogue());
+    if (url === 'https://csrc.nist.gov/news') return new Response('<a href="/News/2026/new-quantum-advice">New quantum advice</a>');
+    if (pathname === '/News/2026/new-quantum-advice') return new Response('<nav>menu</nav><main><h1>Advice</h1><script>x</script> Stop using  it.</main>');
+    if (/nsa\.gov|cisa\.gov|nukib\.gov\.cz/.test(host)) return new Response('<p>rebuilt</p>');
     if (pathname === '/v1/querybatch') {
       return json({ results: JSON.parse(options.body).queries.map((q) => (q.package?.name === 'esbuild' ? { vulns: [{ id: 'GHSA-esb' }] } : {})) });
     }
@@ -68,9 +116,13 @@ test('a scan combines the databases and survives one that is down', async (t) =>
     return json([]);
   });
   const { candidates, problems } = await scan(root, { nvdPause: 0 });
+  const guidance = candidates.filter((c) => /^crypto:|^guidance$/.test(c.component));
+  assert.ok(guidance.some((c) => c.component === 'crypto:alert-signature' && c.version === 'Ed25519: deprecated until 2027-12-31, disallowed from 2028-01-01'));
+  assert.equal(guidance.at(-1).details, 'Advice Stop using it.');
+  candidates.splice(0, guidance.length);
   assert.deepEqual(candidates.map((c) => c.id), ['GHSA-esb', 'GHSA-new', 'meshtastic/firmware@v99.0.0.abcdef0', 'CVE-chip']);
   assert.equal(candidates[2].details, '- Fix buffer overflow in router');
-  assert.deepEqual(Object.keys(problems), ['GitHub: jgromes/RadioLib']);
+  assert.deepEqual(Object.keys(problems), ['News: NSA', 'News: CISA', 'News: NUKIB', 'GitHub: jgromes/RadioLib']);
 });
 
 test('an agent can edit code, but not pins, keys, this tool or anything outside', async (t) => {

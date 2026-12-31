@@ -1,0 +1,70 @@
+{
+  "about": "The cryptography Holdline relies on. The security watch (tools/security) compares it every day with what NIST, NSA, CISA and NUKIB say. Change it together with the protocol. One use may have several components: it holds as long as one of them does. record, value and use name the entry in NIST's catalogue, https://csrc.nist.gov/projects/crypto-transitions/timelines. A component without a record is not in that catalogue and is only judged from the news.",
+  "uses": [
+    {
+      "id": "alert-signature",
+      "name": "Signature of alerts, FAQ entries and cancellations",
+      "components": [{ "name": "Ed25519", "record": "EdDSA", "value": "edwards25519", "use": "sign" }],
+      "where": ["firmware/household/core/hl_trust.cpp", "tools/hl/codec.mjs", "tools/hl-vectors.mjs", "firmware/protocol/README.md", "firmware/protocol/holdline.proto", "firmware/SPEC.md"],
+      "note": "The only proof that an alert is real. ML-DSA-65 was left out because its 3309 bytes take about 15 radio packets (SPEC 7.2). KeyEntry.alg is there for a successor."
+    },
+    {
+      "id": "root-signature",
+      "name": "Root signature of key bulletins and activation bundles",
+      "components": [
+        { "name": "Ed25519", "record": "EdDSA", "value": "edwards25519", "use": "sign" },
+        { "name": "ML-DSA-65", "record": "ML-DSA", "value": "ML-DSA-65", "use": "sign" }
+      ],
+      "where": ["firmware/household/core/hl_trust.cpp", "tools/hl/codec.mjs"],
+      "note": "Both signatures must verify."
+    },
+    {
+      "id": "release-signature",
+      "name": "Signature of firmware releases",
+      "components": [
+        { "name": "Ed25519", "record": "EdDSA", "value": "edwards25519", "use": "sign" },
+        { "name": "ML-DSA-65", "record": "ML-DSA", "value": "ML-DSA-65", "use": "sign" }
+      ],
+      "where": ["tools/sign.mjs", "firmware/household/core/hl_manifest.cpp", "site/app.js", "app/flutter/core/lib/src/release.dart"],
+      "note": "Both signatures must verify."
+    },
+    {
+      "id": "unit-key",
+      "name": "Agreement on the key between a unit and the crisis centre",
+      "components": [
+        { "name": "X25519", "record": "ECDH", "value": "P-256", "use": "ke-initiate", "note": "NIST never approved X25519. P-256 stands in for it: the same kind of curve and the same strength." },
+        { "name": "ML-KEM-768", "record": "ML-KEM", "value": "ML-KEM-768", "use": "key-establish" }
+      ],
+      "where": ["firmware/household/core/hl_kem.cpp", "tools/hl/codec.mjs"],
+      "note": "Hybrid, over the wired activation link. Questions, reports and receipts are protected with this key."
+    },
+    {
+      "id": "remote-administration",
+      "name": "Meshtastic's remote administration of a unit",
+      "components": [{ "name": "X25519", "record": "ECDH", "value": "P-256", "use": "ke-initiate", "note": "As above." }],
+      "where": ["firmware/household/module/Holdline/HoldlineModule.cpp", "firmware/DECISIONS.md"],
+      "note": "Part of Meshtastic, not of the Holdline protocol. Only for units whose activation bundle carries an admin key, and only one hop. It can be switched off by leaving the key out."
+    },
+    {
+      "id": "bluetooth",
+      "name": "Bluetooth pairing of a phone with a unit",
+      "components": [{ "name": "ECDH P-256", "record": "ECDH", "value": "P-256", "use": "ke-initiate" }],
+      "where": ["app/README.md"],
+      "note": "Set by the Bluetooth standard and cannot be changed here. Firmware updates and alerts are verified by their own signatures as well; a question can be read by whoever breaks the pairing nearby."
+    },
+    {
+      "id": "sha-256",
+      "name": "Hash of images, messages and derived keys",
+      "components": [{ "name": "SHA-256", "record": "SHA-256" }],
+      "where": ["firmware/household/core/hl_sha256.cpp", "tools/sign.mjs"],
+      "note": "Also inside HMAC-SHA-256 and HKDF."
+    },
+    {
+      "id": "symmetric",
+      "name": "Encryption of questions, reports and the radio channel",
+      "components": [{ "name": "AES-256-GCM" }, { "name": "AES-256-CTR" }],
+      "where": ["firmware/household/core/hl_question.cpp", "firmware/household/core/hl_report.cpp"],
+      "note": "GCM for questions and reports, CTR for the Meshtastic channel, which is not relied on for authenticity."
+    }
+  ]
+}

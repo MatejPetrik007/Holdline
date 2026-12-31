@@ -2,13 +2,15 @@
 // Security watch, run by .github/workflows/security-watch.yml.
 //
 //   node tools/security/watch.mjs scan        print what the databases list for our versions; no keys, no e-mail
-//   node tools/security/watch.mjs known       new known bugs: judge them, prepare fixes, send a report
+//   node tools/security/watch.mjs known       new known bugs and new advice on cryptography: judge them, prepare fixes, send a report
 //   node tools/security/watch.mjs review      search one part of our own code for new bugs, prepare fixes, send a report
 //   node tools/security/watch.mjs mail-test   send a test e-mail
-//   node tools/security/watch.mjs publish <dir>   open pull requests from the proposals that "known" wrote
+//   node tools/security/watch.mjs publish <dir>   open pull requests from the proposals that "known" wrote, start test builds
+//   node tools/security/watch.mjs built       wait for those builds ($BUILDS) and send their result
 //
 // The repository is public, and so is every log line and artifact of its workflows. Hence:
-// - Only a fix that changes nothing but pinned versions becomes a pull request. Its text names public ids only.
+// - Two kinds of fixes become a pull request: one that changes nothing but pinned versions, and one that replaces an
+//   algorithm because an authority said so in public. The text names what is public anyway.
 // - Everything else, and every judgement about what it means for Holdline, goes into the e-mail and nowhere else.
 // - "review" prints nothing about its result.
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
@@ -16,7 +18,8 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readd
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PIN_FILES, agent, changedFiles, loadFirmware, run, runChecks } from './agent.mjs';
+import { agent, changedFiles, loadFirmware, publishable, run, runChecks } from './agent.mjs';
+import { cryptoUses } from './guidance.mjs';
 import { bySeverity, compose, requireMail, safe, send } from './report.mjs';
 import { inventory, scan } from './sources.mjs';
 
@@ -28,7 +31,8 @@ const STATE = process.env.STATE_FILE || join(root, 'build', 'security-state');
 const AUTHOR = { name: 'MatejPetrik007', email: '67949791+MatejPetrik007@users.noreply.github.com' };
 const MAX_PER_RUN = 30; // the rest waits for the next day
 const MAX_FIXES = 5;
-const BROKEN_DAYS = 3; // a database may be down for a day or two before the run counts as failed
+const MAX_TRIES = 4; // runs in which a fix may meet the usage limit before a person has to do it
+const BROKEN_DAYS = 3; // a database may be down for a day or two before the run counts as failed, and then every two weeks
 
 const AREAS = {
   protocol: 'the unit engine in firmware/household/core: parsing, reassembly, trust, signatures, key exchange, relay limits, questions, updates',
@@ -44,7 +48,7 @@ const AREAS = {
 const stateKey = () => createHash('sha256').update(`holdline-security-state ${process.env.CLAUDE_CODE_OAUTH_TOKEN || ''}`).digest();
 
 function loadState() {
-  const empty = { handled: {}, broken: {}, findings: [] };
+  const empty = { handled: {}, broken: {}, findings: [], waiting: [] };
   if (!existsSync(STATE)) return empty;
   try {
     const data = readFileSync(STATE);
@@ -78,26 +82,37 @@ const FIX_RESULT = {
   status: { type: 'string', enum: ['fixed', 'manual'], description: 'manual: a person has to do it; explain in manual_sk' },
   summary_sk: { type: 'string', description: 'What you changed and why it is enough. Empty if nothing' },
   manual_sk: { type: 'string', description: 'What the owner still has to do or test, for example on hardware. Empty if nothing' },
+  notes_en: { type: 'string', description: 'English, for the pull request, if you changed cryptography or the protocol: what changes in the bytes, what the crisis centre and the apps must change, what it costs in airtime and memory. Otherwise empty' },
   commit_subject: { type: 'string', description: 'English, under 70 characters, in the style "Firmware: check the length of a KEYS part". Names the change, not the attack' },
 };
 
-function prepareFix({ title, findings, name, subject }) {
+const CRYPTO_TASK = `An authority no longer accepts an algorithm that this use rests on. Move Holdline to one that it accepts, then run run_checks and repair what fails.
+- Take only finished standards and the libraries that are already here (mldsa-native and mlkem-native in the firmware, noble in the tools). Write no cryptography of your own.
+- An approved algorithm next to the old one is enough: a hybrid holds as long as one of the two does.
+- Never drop or weaken a check, and never accept both the old and the new form without a rule that ends the old one.
+- Radio is slow: 231 bytes a packet and a limited duty cycle. Count packets and seconds for a typical alert, before and after, and keep an alert working when single packets are lost. Memory of the unit is short, too.
+- Change everything that has to fit together: the core and its tests, firmware/protocol (README.md, holdline.proto, CRISIS-CENTRE.md for the software of the crisis centre, which is not here), firmware/SPEC.md, firmware/DECISIONS.md, tools/hl, the apps if they read these bytes, and firmware/crypto.json.
+- Say in manual_sk in which order the crisis centre, relays and households have to be updated.
+If no good solution exists, or the use belongs to somebody else's standard, change nothing and answer "manual" with a concrete proposal.`;
+const FIX_TASK = `Fix this problem in the repository with the smallest change that really solves it, then run run_checks and repair what fails.
+Prefer the lowest version that contains the fix. For a bug in our own code, add a test to firmware/household/core/test when the core is affected. Change nothing unrelated.
+If it cannot be fixed by a change here, change nothing and answer "manual".`;
+
+function prepareFix({ title, findings, name, subject, crypto = false }) {
   const tree = join(mkdtempSync(join(tmpdir(), 'holdline-fix-')), 'tree');
   run('git', ['worktree', 'add', '-q', '--detach', tree, 'HEAD'], { cwd: root });
   try {
     loadFirmware(tree);
     const r = agent({
-      root: tree, write: true, result: FIX_RESULT,
-      task: `Fix this problem in the repository with the smallest change that really solves it, then run run_checks and repair what fails.
-Prefer the lowest version that contains the fix. For a bug in our own code, add a test to firmware/household/core/test when the core is affected. Change nothing unrelated.
-If it cannot be fixed by a change here, change nothing and answer "manual".
+      root: tree, write: true, deep: crypto, result: FIX_RESULT,
+      task: `${crypto ? CRYPTO_TASK : FIX_TASK}
 
 <problem title=${JSON.stringify(title)}>
 ${JSON.stringify(findings, null, 1)}
 </problem>`,
     });
     const files = changedFiles(tree);
-    const fix = { summary: r.summary_sk, manual: r.manual_sk, files };
+    const fix = { summary: r.summary_sk, manual: r.manual_sk, notes: r.notes_en, files };
     if (!files.length) return fix;
     fix.passed = runChecks(tree).ok; // the agent's own word is not enough
     fix.files = changedFiles(tree); // the checks may have rebuilt the vendor bundle
@@ -108,7 +123,7 @@ ${JSON.stringify(findings, null, 1)}
     fix.attachment = `${name}.patch`;
     return fix;
   } catch (e) {
-    return { error: e.message.split('\n')[0] };
+    return { error: e.message.split('\n')[0], limit: e.limit };
   } finally {
     run('git', ['worktree', 'remove', '--force', tree], { cwd: root });
     rmSync(dirname(tree), { recursive: true, force: true });
@@ -143,7 +158,7 @@ const VERDICTS = {
         severity: { type: 'string', enum: ['critical', 'high', 'medium', 'low'], description: 'For Holdline as it uses the component, not the published score' },
         why_sk: { type: 'string', description: 'One to three sentences: how it touches Holdline, or why not' },
         action_sk: { type: 'string', description: 'What to change. Empty if nothing' },
-        component: { type: 'string', description: 'The pinned component whose new version would fix it (from the list), or "none"' },
+        component: { type: 'string', description: 'The pinned component whose new version would fix it, or the crypto: use that has to change (both from the lists), or "none"' },
       },
     },
   },
@@ -156,7 +171,7 @@ function triage(candidates, items) {
       why_sk: `${c.title}\nBez posúdenia: chýba secret CLAUDE_CODE_OAUTH_TOKEN.`,
     }));
   }
-  if (candidates.some((c) => !/^(npm|pypi|action):/.test(c.component))) {
+  if (candidates.some((c) => !/^(npm|pypi|action|pub|maven|crypto):|^guidance$/.test(c.component))) {
     loadFirmware(root);
   }
   const { verdicts } = agent({
@@ -166,11 +181,16 @@ function triage(candidates, items) {
 "not_affected": wrong version, wrong product or chip, or a feature that is not compiled in or not used. Check that in the code.
 "needs_human": it cannot be decided from the repository, for example a silicon bug that depends on eFuses.
 Entries with the component "hardware" come from a keyword search. Most are about other products.
+Entries with the component "guidance" are news of an authority, and "crypto:" entries are statuses from NIST. Holdline is "affected" when they reject or end an algorithm and nothing accepted stands next to it in the same use. A hybrid holds as long as one of its parts is accepted. Name the use in "component"; several entries about the same use get the same one. General advice that asks nothing of Holdline is "not_affected".
 Give one verdict for every ref.
 
 <pinned_components>
-${items.map((i) => `${i.component} ${i.version}`).join('\n')}
+${items.filter((i) => !i.components).map((i) => `${i.component} ${i.version}`).join('\n')}
 </pinned_components>
+
+<cryptography>
+${JSON.stringify(items.filter((i) => i.components), null, 1)}
+</cryptography>
 
 <bugs>
 ${JSON.stringify(candidates, null, 1)}
@@ -181,13 +201,34 @@ ${JSON.stringify(candidates, null, 1)}
 
 const shortName = (component) => component.replace(/^\w+:@?/, '').replace(/[^\w.-]+/g, '-').toLowerCase();
 
+function pullRequestText(g, crypto) {
+  const { versions, notes, files } = g.fix;
+  const [main, rest] = [true, false].map((is) => versions.filter((v) => (v.component === g.key) === is));
+  return [
+    crypto ? `Replaces cryptography that authorities no longer accept: ${g.title}.` : 'Fixes publicly known bugs in a pinned dependency:', '',
+    ...g.findings.map((f) => `- ${f.ids}: ${f.url}`), '',
+    ...(crypto && notes ? [notes.replace(/@/g, '(at)'), ''] : []),
+    ...(versions.length ? ['| Component | From | To |', '|---|---|---|', ...[...main, ...rest.slice(0, 8)].map((v) => `| ${v.component} | ${v.from} | ${v.to} |`),
+      ...(rest.length > 8 ? [`| and ${rest.length - 8} packages that come with it | | |`] : []), ''] : []),
+    'An agent wrote this change. The tests of the unit core and the test vectors passed.',
+    workflowsFor(files).length ? 'A test build of this branch runs in Actions. It is not signed, so no unit accepts it over Bluetooth. Try it on hardware before a release.' : '', '',
+  ].join('\n');
+}
+
+// Which workflows build what a change touches.
+const workflowsFor = (files) => [
+  ...(files.some((f) => /^(firmware|tools\/hl)/.test(f)) ? ['firmware.yml'] : []),
+  ...(files.some((f) => /^(app\/|firmware\/(household\/core|protocol\/test-vectors)\/)/.test(f)) ? ['app-flutter.yml'] : []),
+];
+
 async function known() {
   requireMail();
   const state = loadState();
-  const { items, candidates, problems } = await scan(root);
+  const { items: pinned, candidates, problems } = await scan(root, { isKnown: (c) => stateId(c) in state.handled });
+  const items = [...pinned, ...cryptoUses(root)];
   const waiting = candidates.filter((c) => !state.handled[stateId(c)]);
   const fresh = waiting.slice(0, MAX_PER_RUN).map((c, i) => ({ ref: `B${i + 1}`, ...c }));
-  console.log(`${items.length} components, ${candidates.length} listed bugs, ${waiting.length} not judged yet, ${fresh.length} now`);
+  console.log(`${items.length} components, ${candidates.length} entries, ${waiting.length} not judged yet, ${fresh.length} now`);
 
   const byRef = new Map(fresh.map((c) => [c.ref, c]));
   const verdicts = fresh.length ? triage(fresh, items).filter((v) => byRef.has(v.ref)) : [];
@@ -201,49 +242,60 @@ async function known() {
   for (const v of verdicts.filter((x) => x.verdict === 'affected')) {
     const item = items.find((i) => i.component === v.component);
     const key = item ? v.component : byRef.get(v.ref).id;
-    if (!groups.has(key)) groups.set(key, { key, title: item ? `${item.name} ${item.version}` : byRef.get(v.ref).title, findings: [] });
+    if (!groups.has(key)) groups.set(key, { key, title: item ? `${item.name}${item.components ? `: ${item.version}` : ` ${item.version}`}` : byRef.get(v.ref).title, findings: [] });
     groups.get(key).findings.push(finding(v));
   }
   const list = [...groups.values()];
   for (const g of list) g.severity = g.findings.sort(bySeverity)[0].severity;
-  list.sort(bySeverity);
+  // Fixes left over from earlier runs come first. Their report was sent already, so they are reported again only when done.
+  const queue = [...state.waiting, ...list.sort(bySeverity)];
+  state.waiting = [];
 
   const attachments = [];
   let proposals = 0;
-  for (const g of list.slice(0, MAX_FIXES)) {
+  for (const [i, g] of queue.entries()) {
+    const crypto = g.key.startsWith('crypto:');
     const ids = [...new Set(g.findings.map((f) => f.ids.split(', ')[0]))];
     const name = `${shortName(g.key)}-${createHash('sha256').update(ids.join()).digest('hex').slice(0, 6)}`;
+    g.silent = Boolean(g.fix?.later); // reported before, without its fix
+    if (i >= MAX_FIXES) {
+      g.fix = { later: true };
+      state.waiting.push(g);
+      continue;
+    }
     g.fix = prepareFix({
-      title: g.title, findings: g.findings, name,
+      title: g.title, findings: g.findings, name, crypto,
       subject: (all) => {
         const v = all.find((x) => x.component === g.key);
         return v && `Security: update ${shortName(v.component)} to ${v.to}`;
       },
     });
+    if (g.fix.limit && (g.tries = (g.tries ?? 0) + 1) < MAX_TRIES) {
+      g.fix = { later: true };
+      state.waiting.push(g);
+      continue;
+    }
+    g.silent = false;
     if (!g.fix.patch) continue;
     attachments.push({ name: g.fix.attachment, data: g.fix.patch });
-    if (g.fix.passed && g.fix.files.every((f) => PIN_FILES.includes(f))) {
+    if (g.fix.passed && g.fix.files.every((f) => publishable(f, crypto))) {
       const branch = `security/${name}`;
-      mkdirSync(PROPOSALS, { recursive: true });
-      writeFileSync(join(PROPOSALS, `${name}.patch`), g.fix.patch);
-      const [main, rest] = [true, false].map((is) => g.fix.versions.filter((v) => (v.component === g.key) === is));
-      writeFileSync(join(PROPOSALS, `${name}.md`), [
-        'Fixes publicly known bugs in a pinned dependency:', '', ...g.findings.map((f) => `- ${f.ids}: ${f.url}`), '',
-        '| Component | From | To |', '|---|---|---|', ...[...main, ...rest.slice(0, 8)].map((v) => `| ${v.component} | ${v.from} | ${v.to} |`),
-        ...(rest.length > 8 ? [`| and ${rest.length - 8} packages that come with it | | |`] : []), '',
-        'Host tests and test vectors passed. A firmware change also needs the Firmware workflow: approve its run below, then test on hardware.', '',
-      ].join('\n'));
+      const dir = join(PROPOSALS, crypto ? 'crypto' : 'pins');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, `${name}.patch`), g.fix.patch);
+      writeFileSync(join(dir, `${name}.md`), pullRequestText(g, crypto));
       g.fix.proposal = `https://github.com/${REPO}/compare/main...${branch}?expand=1`;
       proposals++;
     }
   }
+  const report = queue.filter((g) => !g.silent);
 
   // A database that fails for days must be noticed; one bad day is normal.
   state.broken = Object.fromEntries(Object.keys(problems).map((k) => [k, (state.broken[k] ?? 0) + 1]));
   const unsure = verdicts.filter((v) => v.verdict === 'needs_human').map(finding).sort(bySeverity);
-  if (list.length || unsure.length) {
+  if (report.length || unsure.length) {
     send({
-      ...compose({ kind: 'známe chyby', groups: list, unsure, cleared: verdicts.filter((v) => v.verdict === 'not_affected').map((v) => byRef.get(v.ref).id), problems, runUrl: RUN_URL }),
+      ...compose({ kind: 'známe chyby a šifrovanie', groups: report, unsure, cleared: verdicts.filter((v) => v.verdict === 'not_affected').map((v) => byRef.get(v.ref).id), problems, runUrl: RUN_URL }),
       attachments,
     });
     console.log('Report sent.');
@@ -252,7 +304,7 @@ async function known() {
   for (const v of verdicts) state.handled[stateId(byRef.get(v.ref))] = new Date().toISOString().slice(0, 10);
   saveState(state);
   if (proposals) output('proposals', 'true');
-  const long = Object.entries(state.broken).filter(([, days]) => days >= BROKEN_DAYS);
+  const long = Object.entries(state.broken).filter(([, days]) => days % 14 === BROKEN_DAYS);
   if (long.length) throw new Error(`No data for ${BROKEN_DAYS} days or more: ${long.map(([k]) => `${k} (${problems[k]})`).join(', ')}`);
 }
 
@@ -322,7 +374,7 @@ ${JSON.stringify(findings.map((f, index) => ({ index, ...f })), null, 1)}
       groups.push({ title: f.title_sk, severity: f.severity, fix, findings: [{ ids: `${f.file}:${f.line}`, why: `${f.scenario_sk}\n${f.reason_sk}` }] });
     }
     const mail = compose({ kind: 'chyby vo vlastnom kóde', groups, runUrl: RUN_URL });
-    mail.text += '\n\nTieto chyby nie sú verejné. Repozitár verejný je: patch pushni, až keď si s ním spokojný.\n';
+    mail.text += '\n\nTieto chyby nie sú verejné. Repozitár verejný je, preto z patchu nevznikol ani testovací build. Zostavíš si ho u seba: git am <patch> a firmware/household/build.sh <doska>.\n';
     send({ ...mail, attachments });
   }
   const today = new Date().toISOString().slice(0, 10);
@@ -332,31 +384,62 @@ ${JSON.stringify(findings.map((f, index) => ({ index, ...f })), null, 1)}
   console.log('Done.');
 }
 
-// ---- pull requests. Runs in its own job, which can write but has no other secrets and runs no agent.
+// ---- pull requests and test builds. These jobs run no agent; the first one can write but has no other secrets.
 
 function publish(dir) {
   const env = { ...gitIdentity(), GH_TOKEN: process.env.GH_TOKEN };
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.patch'))) {
-    const patch = join(dir, file);
-    const name = basename(file, '.patch');
-    const branch = `security/${name}`;
-    const touched = run('git', ['apply', '--numstat', patch], { cwd: root }).split('\n').filter(Boolean).map((l) => l.split('\t')[2]);
-    const other = touched.filter((f) => !PIN_FILES.includes(f));
-    if (!touched.length || other.length) throw new Error(`${file} changes more than pinned versions`);
-    if (run('git', ['ls-remote', 'origin', `refs/heads/${branch}`], { cwd: root, env })) {
-      console.log(`${branch} exists already`);
-      continue;
-    }
-    run('git', ['checkout', '-q', '-B', branch, 'origin/main'], { cwd: root });
-    run('git', ['am', '-q', patch], { cwd: root, env });
-    run('git', ['push', '-q', 'origin', branch], { cwd: root, env });
-    const title = run('git', ['log', '-1', '--format=%s'], { cwd: root }).trim();
-    try {
-      console.log(run('gh', ['pr', 'create', '--repo', REPO, '--base', 'main', '--head', branch, '--title', title, '--body-file', join(dir, `${name}.md`)], { cwd: root, env }).trim());
-    } catch (e) { // not allowed in the repository settings: the branch and the link in the e-mail are enough
-      console.log(`Pushed ${branch}, but no pull request: ${String(e.stderr ?? e.message).trim()}`);
+  const builds = [];
+  for (const kind of ['pins', 'crypto'].filter((k) => existsSync(join(dir, k)))) {
+    for (const file of readdirSync(join(dir, kind)).filter((f) => f.endsWith('.patch'))) {
+      const patch = join(dir, kind, file);
+      const name = basename(file, '.patch');
+      const branch = `security/${name}`;
+      const touched = run('git', ['apply', '--numstat', '-z', patch], { cwd: root }).split('\0').filter(Boolean).map((l) => l.split('\t')[2]);
+      if (!touched.length || !touched.every((f) => publishable(f, kind === 'crypto'))) throw new Error(`${file} changes files that a proposal may not change`);
+      if (run('git', ['ls-remote', 'origin', `refs/heads/${branch}`], { cwd: root, env })) {
+        console.log(`${branch} exists already`);
+        continue;
+      }
+      run('git', ['checkout', '-q', '-B', branch, 'origin/main'], { cwd: root });
+      run('git', ['am', '-q', patch], { cwd: root, env });
+      run('git', ['push', '-q', 'origin', branch], { cwd: root, env });
+      const title = run('git', ['log', '-1', '--format=%s'], { cwd: root }).trim();
+      try {
+        console.log(run('gh', ['pr', 'create', '--repo', REPO, '--base', 'main', '--head', branch, '--title', title, '--body-file', join(dir, kind, `${name}.md`)], { cwd: root, env }).trim());
+      } catch (e) { // not allowed in the repository settings: the branch and the link in the e-mail are enough
+        console.log(`Pushed ${branch}, but no pull request: ${String(e.stderr ?? e.message).trim()}`);
+      }
+      // A push with the token of a workflow starts no other workflow, so start them here.
+      for (const workflow of workflowsFor(touched)) {
+        run('gh', ['workflow', 'run', workflow, '--repo', REPO, '--ref', branch], { cwd: root, env });
+        builds.push({ branch, workflow });
+      }
     }
   }
+  if (builds.length) output('builds', JSON.stringify(builds));
+}
+
+async function built() {
+  const env = { GH_TOKEN: process.env.GH_TOKEN };
+  const lines = [];
+  let failed = 0;
+  for (const { branch, workflow } of JSON.parse(process.env.BUILDS)) {
+    let latest;
+    for (let i = 0; i < 240 && latest?.status !== 'completed'; i++) { // two hours
+      if (i) await new Promise((r) => setTimeout(r, 30_000));
+      [latest] = JSON.parse(run('gh', ['run', 'list', '--repo', REPO, '--workflow', workflow, '--branch', branch, '--event', 'workflow_dispatch', '--limit', '1', '--json', 'status,conclusion,url'], { env }));
+    }
+    const ok = latest?.conclusion === 'success';
+    if (!ok) failed++;
+    lines.push(`${branch}`, `  ${workflow === 'firmware.yml' ? 'Firmvér pre všetky dosky' : 'Appka'}: ${ok ? 'hotový, testy prešli' : latest?.status === 'completed' ? 'ZLYHAL' : 'ešte beží'}`, `  ${latest?.url ?? ''}`, '');
+  }
+  send({
+    subject: `[Holdline] testovací build: ${failed ? 'pozri výsledok' : 'hotový'}`,
+    text: [...lines, 'Súbory sú na stránke behu dole v časti Artifacts, na prvé nahratie káblom je firmware.factory.bin.',
+      'Build nie je podpísaný, jednotky ho cez Bluetooth neprijmú. Vydanie: zlúčiť pull request, vyskúšať na doske,',
+      'dať tag firmware-v<verzia> a na počítači s kľúčmi spustiť tools/sign-ci.sh firmware-v<verzia>.', ''].join('\n'),
+  });
+  console.log('Build report sent.');
 }
 
 // ----
@@ -366,7 +449,7 @@ const work = {
   async scan() {
     const { items, candidates, problems } = await scan(root);
     for (const c of candidates) console.log([c.component, c.version, c.id, c.severity, c.title].join('\t'));
-    console.error(`${items.length} components, ${candidates.length} listed bugs`, problems);
+    console.error(`${items.length} components, ${candidates.length} entries`, problems);
   },
   known,
   review,
@@ -375,9 +458,10 @@ const work = {
     console.log('Test e-mail sent.');
   },
   publish: async () => publish(process.argv[3]),
+  built,
 }[mode];
 if (!work) {
-  console.error('usage: watch.mjs scan|known|review|mail-test|publish <dir>');
+  console.error('usage: watch.mjs scan|known|review|mail-test|publish <dir>|built');
   process.exit(1);
 }
 try {

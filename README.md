@@ -147,9 +147,11 @@ node tools/sign.mjs cosign site/releases/v1.0.0 --key keys/ed25519.json --note-c
 
 `.github/workflows/security-watch.yml` looks for bugs that concern Holdline and writes to bezpecnost@holdline.cz, only when something should change.
 
-- **Every day, known bugs.** `tools/security/sources.mjs` asks OSV, NVD and the GitHub advisories and release notes of the projects we use: npm and PyPI packages, GitHub Actions, Meshtastic, Crypto, mldsa-native, mlkem-native, ESP-IDF, RadioLib, NimBLE and the ESP32 hardware. Claude then checks each new entry against our code. At most 30 a day, so the first days work through the backlog. A day without new entries does not use Claude.
+- **Every day, known bugs.** `tools/security/sources.mjs` asks OSV, NVD and the GitHub advisories and release notes of the projects we use: npm, PyPI, Dart and Android packages, GitHub Actions, Meshtastic, Crypto, mldsa-native, mlkem-native, ESP-IDF, RadioLib, NimBLE and the ESP32 hardware. Claude then checks each new entry against our code. At most 30 a day, so the first days work through the backlog. A day without new entries does not use Claude.
+- **Every day, cryptography.** [`firmware/crypto.json`](firmware/crypto.json) lists which algorithms Holdline uses and for what. `tools/security/guidance.mjs` compares it with the [status that NIST gives each algorithm](https://csrc.nist.gov/projects/crypto-transitions/timelines) and reads the news of NSA, NIST, CISA and NÚKIB. A use is reported when none of its algorithms stays acceptable.
 - **Every Monday, our own code.** One of four parts in turn: `protocol`, `module`, `tools`, `site`. A second agent tries to disprove every finding before it is reported.
-- **Fixes.** An agent prepares the change and the host tests must pass. If only pinned versions change, it becomes a pull request. Any other fix comes as a patch in the e-mail (`git am <file>`), because this repository is public and the bug would be too. Nothing is ever pushed to `main`.
+- **Fixes.** An agent prepares the change and the host tests must pass. If only pinned versions change, or if an authority has publicly rejected an algorithm, it becomes a pull request. Any other fix comes as a patch in the e-mail (`git am <file>`), because this repository is public and the bug would be too. Nothing is ever pushed to `main`.
+- **Builds.** Every such pull request starts a test build of the firmware and the app, and a second e-mail says how it ended. The build is not signed, so no unit takes it over Bluetooth. A release still needs you: merge, try it on a board, tag, and `tools/sign-ci.sh` on the computer with the keys.
 
 The agents have no shell and no network. Code they changed is tested as another user, without a network and without secrets.
 

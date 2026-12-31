@@ -2,6 +2,7 @@
 // Needs no npm packages and no keys. Used by watch.mjs.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { scanGuidance } from './guidance.mjs';
 
 const OSV = 'https://api.osv.dev/v1';
 const NVD = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
@@ -87,6 +88,11 @@ export function inventory(root) {
   }
   for (const file of ['requirements-build.txt', 'constraints-build.txt']) {
     for (const m of read(root, `firmware/household/${file}`).matchAll(/^([\w.-]+)==(\S+)/gm)) add('PyPI', 'pypi', m[1], m[2]);
+  }
+  for (const m of read(root, 'app/flutter/pubspec.lock').matchAll(/^ {2}([\w]+):\n(?: {4}.*\n)*? {4}source: hosted\n {4}version: "([^"]+)"/gm)) add('Pub', 'pub', m[1], m[2]);
+  const toml = read(root, 'app/android/gradle/libs.versions.toml');
+  for (const m of toml.matchAll(/module = "([^"]+)", version\.ref = "([^"]+)"/g)) {
+    add('Maven', 'maven', m[1], new RegExp(`^${m[2]} = "([^"]+)"`, 'm').exec(toml)[1]);
   }
   for (const file of readdirSync(join(root, '.github/workflows'))) {
     for (const m of read(root, `.github/workflows/${file}`).matchAll(/uses:\s*([\w.-]+\/[\w.-]+)[\w./-]*@[0-9a-f]{40}\s*#\s*v(\d[\w.]*)/g)) {
@@ -252,7 +258,7 @@ export function dedupe(candidates, cleared = new Set()) {
   });
 }
 
-export async function scan(root, { nvdPause } = {}) {
+export async function scan(root, { nvdPause, isKnown = () => false } = {}) {
   const items = inventory(root);
   const pins = items.filter((i) => i.commit);
   const cleared = new Set();
@@ -260,6 +266,7 @@ export async function scan(root, { nvdPause } = {}) {
   const attempt = async (source, work) => {
     try { return await work(); } catch (e) { problems[source] = e.message; return []; }
   };
+  const guidance = await scanGuidance(root, { attempt, request, isKnown });
   const osv = await attempt('OSV', () => scanOsv(items));
   const advisories = [];
   for (const pin of pins) {
@@ -269,5 +276,5 @@ export async function scan(root, { nvdPause } = {}) {
   for (const repo of EMBEDDED_REPOS) advisories.push(...await attempt(`GitHub: ${repo}`, () => scanAdvisories(repo, null, cleared)));
   const nvd = await attempt('NVD', () => scanNvd(nvdPause));
   nvd.sort((a, b) => b.published.localeCompare(a.published));
-  return { items, candidates: dedupe([...osv, ...advisories, ...nvd], cleared), problems };
+  return { items, candidates: dedupe([...guidance, ...osv, ...advisories, ...nvd], cleared), problems };
 }

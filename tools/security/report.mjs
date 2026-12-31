@@ -20,9 +20,10 @@ function fixLines(fix) {
   if (fix.summary) lines.push('Oprava:', indent(fix.summary));
   if (fix.files?.length) lines.push(`Zmenené súbory: ${fix.files.join(', ')}`);
   if (fix.files?.length) lines.push(`Testy: ${fix.passed ? 'prešli' : 'NEPREŠLI, patch je len rozpracovaný'}`);
-  if (fix.proposal) lines.push(`Návrh na push: ${fix.proposal}`);
+  if (fix.proposal) lines.push(`Pull request: ${fix.proposal}`, 'Testovací build sa spustí sám. Keď skončí, príde o ňom ďalší mail.');
   if (fix.attachment) lines.push(`Patch v prílohe: ${fix.attachment} (použiješ ho cez: git am ${fix.attachment})`);
   if (fix.manual) lines.push('Treba spraviť ručne:', indent(fix.manual));
+  if (fix.later) lines.push('Opravu agent dokončí v ďalšom behu, dnes došiel limit predplatného alebo je opráv priveľa.');
   if (fix.error) lines.push(`Opravu sa nepodarilo pripraviť: ${fix.error}`);
   return lines;
 }
