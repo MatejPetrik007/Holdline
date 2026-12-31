@@ -1,16 +1,16 @@
-import { CONFIG } from './config.js?v=33';
-import { esc, makeFill, navHtml, releasesHtml } from './render.js?v=33';
-import { META } from './content/meta.js?v=33';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette } from './extras.js?v=33';
-import { ROUTES, LANG_CODES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=33';
+import { CONFIG } from './config.js?v=34';
+import { esc, makeFill, navHtml, releasesHtml } from './render.js?v=34';
+import { META } from './content/meta.js?v=34';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette } from './extras.js?v=34';
+import { ROUTES, LANG_CODES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=34';
 
 // Loaded when they are needed: the texts of a language, the blackout demo, the lab under Solar and the list of releases.
 const PARTS = {
-  en: () => import('./content/en.js?v=33'),
-  cs: () => import('./content/cs.js?v=33'),
-  pl: () => import('./content/pl.js?v=33'),
-  demo: () => import('./demo.js?v=33'),
-  lab: () => import('./lab.js?v=33'),
+  en: () => import('./content/en.js?v=34'),
+  cs: () => import('./content/cs.js?v=34'),
+  pl: () => import('./content/pl.js?v=34'),
+  demo: () => import('./demo.js?v=34'),
+  lab: () => import('./lab.js?v=34'),
   releases: async () => (await fetch('/releases.json', { cache: 'no-cache' })).json(),
 };
 const PART_OF = { demo: 'demo', solar: 'lab', firmware: 'releases' }; // page -> part
@@ -329,7 +329,8 @@ async function runVerify(files, show) {
 
     const binHash = await sha256(files.bin);
     const entry = (manifest.files || []).find((f) => f.sha256?.toLowerCase() === binHash) || (manifest.files || [])[0];
-    row(entry?.sha256?.toLowerCase() === binHash, V.hash, `${binHash}`);
+    const listed = entry?.sha256?.toLowerCase() === binHash;
+    row(listed, V.hash, listed ? `${entry.name} · ${binHash}` : binHash);
 
     // Both signatures are always required. The manifest is the thing being checked, so it has no say in how.
     for (const alg of ['ML-DSA-65', 'Ed25519']) {

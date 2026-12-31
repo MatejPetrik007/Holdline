@@ -64,10 +64,13 @@ count=0
 for dir in "$ci"/holdline-*; do
   info="$dir/build-info.txt"
   sha="$(shasum -a 256 "$dir/firmware.bin" | cut -d' ' -f1)"
-  for line in "board=${dir##*/holdline-}" "version=$version" "holdline_commit=$commit" "sha256=$sha"; do
+  factory="$(shasum -a 256 "$dir/firmware.factory.bin" | cut -d' ' -f1)"
+  for line in "board=${dir##*/holdline-}" "version=$version" "holdline_commit=$commit" "sha256=$sha" "factory_sha256=$factory"; do
     grep -qxF "$line" "$info" || die "$dir: expected $line"
   done
-  echo "${dir##*/holdline-}  $sha"
+  echo "${dir##*/holdline-}"
+  echo "  firmware.bin          $sha"
+  echo "  firmware.factory.bin  $factory"
   count=$((count + 1))
 done
 read -r -p "Sign these $count builds as $version? Type yes: " answer
@@ -77,6 +80,7 @@ read -r -p "Sign these $count builds as $version? Type yes: " answer
 for dir in $(ls -dr "$ci"/holdline-*); do
   board="${dir##*/holdline-}"
   node tools/sign.mjs sign "$dir/firmware.bin" "$out/$board" \
+    --factory "$dir/firmware.factory.bin" \
     --version "$version" --board "$board" --commit "$upstream" \
     --note "TEST release: CI build of Holdline commit $short (development root keys, not tested on hardware). Not for deployment." \
     --note-cs "TESTOVACÍ vydání: sestavení z CI pro commit Holdline $short (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení." \
