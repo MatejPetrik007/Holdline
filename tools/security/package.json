@@ -1,0 +1,8 @@
+{
+  "name": "holdline-security-watch",
+  "description": "Claude Code for the security watch, kept apart so that the other workflows do not download it",
+  "private": true,
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.358"
+  }
+}

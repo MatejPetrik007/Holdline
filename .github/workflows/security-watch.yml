@@ -1,0 +1,95 @@
+name: Security watch
+# Looks for bugs that concern Holdline and reports by e-mail, only when something should change.
+# Every day: known bugs (CVE, GitHub advisories, release notes) in the pinned dependencies, Meshtastic, the
+# crypto libraries and the ESP32 / LoRa hardware. Every Monday: one part of our own code.
+# This log is public. See the notes in tools/security/watch.mjs before printing anything.
+on:
+  schedule:
+    # At night, because the agents share the usage limits of the plan: the five hours are over by the morning.
+    - cron: "17 0 * * *"
+    - cron: "43 0 * * 1"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What to run
+        type: choice
+        options: [known, review, mail-test]
+        default: known
+      area:
+        description: Part of the code for "review" (auto = the one whose turn it is)
+        type: choice
+        options: [auto, protocol, module, tools, site]
+        default: auto
+
+permissions: {}
+
+concurrency:
+  group: security-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: github.repository == 'MatejPetrik007/Holdline'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    # The agents read text from strangers, so this job can only read.
+    permissions:
+      contents: read
+    env:
+      MODE: ${{ inputs.mode || (github.event.schedule == '43 0 * * 1' && 'review' || 'known') }}
+    outputs:
+      proposals: ${{ steps.watch.outputs.proposals }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Install Claude Code
+        run: npm ci --ignore-scripts --prefix tools/security
+      - run: node --test tools/security/watch.test.mjs
+      - name: What was reported before
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: build/security-state
+          key: security-state-${{ env.MODE }}-${{ github.run_id }}
+          restore-keys: security-state-${{ env.MODE }}-
+      - id: watch
+        run: node tools/security/watch.mjs "$MODE"
+        env:
+          AREA: ${{ inputs.area }}
+          GITHUB_TOKEN: ${{ github.token }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+      - name: Remember what was reported
+        if: always() && steps.watch.outputs.saved == 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: build/security-state
+          key: security-state-${{ env.MODE }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - if: always() && steps.watch.outputs.proposals == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: proposals
+          path: build/proposals/
+          if-no-files-found: error
+
+  publish:
+    needs: watch
+    if: always() && needs.watch.outputs.proposals == 'true'
+    runs-on: ubuntu-24.04
+    # This job can write, so it has no other secrets and runs no npm package and no agent.
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { ref: main }
+      - run: gh run download "$GITHUB_RUN_ID" --name proposals --dir "$RUNNER_TEMP/proposals"
+      - run: node tools/security/watch.mjs publish "$RUNNER_TEMP/proposals"

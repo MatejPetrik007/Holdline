@@ -65,6 +65,7 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 | `tools/sign.mjs` | Key generation and release signing |
 | `tools/sign-ci.sh` | Signs the CI builds of a firmware tag, all boards at once |
 | `tools/channel.mjs` | Translates questions and answers with Claude and updates the channel |
+| `tools/security/` | Security watch: looks for known bugs in everything we pin and for new ones in our code (see [Security watch](#security-watch)) |
 | `hardware/` | Parts list, wiring and accessibility add-ons |
 | `firmware/` | Public firmware of the household unit: [specification](firmware/SPEC.md), [protocol and test vectors](firmware/protocol/), the unit engine with tests that run on a computer, and the Meshtastic module. [Not yet run on hardware](firmware/README.md) |
 | `app/` | Phone app for Android and iPhone, in a Flutter and a native version. It installs signed firmware updates over Bluetooth, shows the current alert and lets a person confirm it, sends questions, shows whether they have arrived, and changes the unit's language. [Not yet tried with a real unit](app/README.md) |
@@ -141,6 +142,33 @@ node tools/sign.mjs cosign site/releases/v1.0.0 --key keys/ed25519.json --note-c
 ```
 
 `cosign` first checks the other signature and the hash of `firmware.bin`. Only then does it sign and add the release to `site/releases.json`.
+
+## Security watch
+
+`.github/workflows/security-watch.yml` looks for bugs that concern Holdline and writes to bezpecnost@holdline.cz, only when something should change.
+
+- **Every day, known bugs.** `tools/security/sources.mjs` asks OSV, NVD and the GitHub advisories and release notes of the projects we use: npm and PyPI packages, GitHub Actions, Meshtastic, Crypto, mldsa-native, mlkem-native, ESP-IDF, RadioLib, NimBLE and the ESP32 hardware. Claude then checks each new entry against our code. At most 30 a day, so the first days work through the backlog. A day without new entries does not use Claude.
+- **Every Monday, our own code.** One of four parts in turn: `protocol`, `module`, `tools`, `site`. A second agent tries to disprove every finding before it is reported.
+- **Fixes.** An agent prepares the change and the host tests must pass. If only pinned versions change, it becomes a pull request. Any other fix comes as a patch in the e-mail (`git am <file>`), because this repository is public and the bug would be too. Nothing is ever pushed to `main`.
+
+The agents have no shell and no network. Code they changed is tested as another user, without a network and without secrets.
+
+**Setup** (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+|---|---|
+| `CLAUDE_CODE_OAUTH_TOKEN` | Signs in with a Claude subscription, no API key. Make it with `npx @anthropic-ai/claude-code setup-token`; it is valid for one year. Without it, known bugs are listed unjudged and the Monday review fails |
+| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` | Mail server and login that may send as `bezpecnost@holdline.cz` |
+| `SMTP_PORT` | Only if it is not 465 (TLS). Any other port uses STARTTLS |
+| `SMTP_FROM` | Only if the login is not the sender address |
+
+Also allow "GitHub Actions to create and approve pull requests" (Settings → Actions → General). Without it, the branch is pushed and the e-mail links to it. Then run the workflow by hand with `mail-test`, and with `known`.
+
+The agents use the same usage limits as the owner's own chats, so they run at night. When a limit is reached, the run fails. The next daily run judges the same entries again; a Monday review has to be started by hand (`review`).
+
+GitHub pauses scheduled workflows of a public repository after 60 days without activity and sends an e-mail about it.
+
+`node tools/security/watch.mjs scan` prints the list for the current pins, on any computer and without keys.
 
 ## Run locally
 
