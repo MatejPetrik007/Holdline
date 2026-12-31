@@ -156,8 +156,8 @@ export default {
 </section>
 
 <div class="grid">
-  <div class="card"><div class="feature-icon">⌁</div><span class="num">01</span><h3>Zprávy bez internetu</h3><p>Uzly tvoří síť LoRa a zprávu si předávají jeden druhému. Nepotřebují k tomu internet, SIM karty ani mobilní síť. Podporované desky a nastavení kanálů popisuje <a href="https://meshtastic.org/docs/" rel="noopener">oficiální dokumentace</a>.</p></div>
-  <div class="card"><div class="feature-icon">▤</div><span class="num">02</span><h3>Úsporný E-Ink displej</h3><p>E-Ink drží poslední obraz i bez proudu, takže zprávu přečtete, i když se baterie vybije. Konfigurace pinů je v <a href="https://github.com/meshtastic/firmware" rel="noopener">repozitáři firmwaru</a>.</p></div>
+  <div class="card"><div class="feature-icon">⌁</div><span class="num">01</span><h3>Zprávy bez internetu</h3><p>Uzly tvoří síť LoRa a zprávu si předávají jeden druhému. Nepotřebují k tomu internet, SIM karty ani mobilní síť. Které desky podporujeme, najdete na stránce <a href="#/hardware#boards">Hardware</a>.</p></div>
+  <div class="card"><div class="feature-icon">▤</div><span class="num">02</span><h3>Úsporný E-Ink displej</h3><p>E-Ink drží poslední obraz i bez proudu, takže zprávu přečtete, i když se baterie vybije. Zapojení pinů je na stránce <a href="#/hardware#pins">Hardware</a>.</p></div>
   <div class="card"><div class="feature-icon">✓</div><span class="num">03</span><h3>Ověřitelný firmware</h3><p>Každé vydání má manifest s hashi SHA-256, podepsaný postkvantovým algoritmem ML-DSA-65 (FIPS 204) a algoritmem Ed25519. Platný podpis dokazuje, že soubor pochází od vydavatele. Neznamená, že ho schválil nějaký úřad.</p></div>
   <a class="card" href="#/solar"><div class="feature-icon">☀</div><span class="num">04</span><h3>Běží na slunce</h3><p>Panel 2–6 W a jeden článek 18650 udrží uzel v chodu i v noci a za zataženo. →</p></a>
   <a class="card" href="#/hardware#pins"><div class="feature-icon">⚒</div><span class="num">05</span><h3>Hotový uzel, nebo vlastní stavba</h3><p>V navrhovaném modelu uzel dorazí složený a stačí zapojit solární panel a umístit ho. Schéma, zapojení pinů i seznam dílů jsou veřejné pro ty, kdo si chtějí postavit vlastní. →</p></a>
@@ -170,7 +170,7 @@ export default {
   <div>
     <h2>Ověření firmwaru</h2>
     <p>Stránka <a href="#/firmware#verify">Firmware</a> spočítá hash SHA-256 vašeho <code>.bin</code>, porovná ho s manifestem a ověří podpisy ML-DSA-65 a Ed25519 veřejným klíčem vydavatele. Všechno proběhne ve vašem prohlížeči. Zobrazený otisk klíče pak porovnejte s otiskem v repozitáři na GitHubu nebo na tištěné kartičce. Podrobnosti jsou na stránce <a href="#/security">Bezpečnost</a>.</p>
-    <p>Seznam desek, cíle sestavení a postup nahrávání se mění. Platí vždy to, co je v <a href="https://github.com/meshtastic/firmware" rel="noopener">repozitáři firmwaru Meshtastic</a> a na <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org</a>.</p>
+    <p>Firmware Holdline je Meshtastic s naším modulem a úpravami. Jak ho sestavit a nahrát do desky, najdete na stránce <a href="#/firmware#flash">Firmware</a>, podrobnosti v <a href="{{REPO}}/blob/main/firmware/README.md" rel="noopener">repozitáři Holdline</a>.</p>
   </div>
   <div>
     <h2>Otázky a odpovědi</h2>
@@ -235,7 +235,7 @@ export default {
     <li><h3>Našroubujte anténu</h3><p>Vždy jako první, ještě před připojením napájení.</p></li>
     <li><h3>Zapojte solární panel</h3><p>Nic dalšího zapojovat nemusíte a nářadí nepotřebujete.</p></li>
     <li><h3>Umístěte uzel vysoko, panelem na jih</h3><p>Na parapet, balkon nebo střechu. Nejvíc záleží na výšce.</p></li>
-    <li><h3>Stiskněte tlačítko</h3><p>Displej ukáže <code>MESH · n nodes</code>.</p></li>
+    <li><h3>Podívejte se na displej</h3><p>Ukáže „Žádná aktuální zpráva.“, nebo poslední výstrahu.</p></li>
   </ol>
 </div>
 
@@ -248,31 +248,31 @@ export default {
 
 <h2 id="boards">Desky ESP32-S3 s E-Ink displejem</h2>
 <p>Uzel je navržený pro desku ESP32-S3 s displejem E-Ink (e-paper), na kterém ukazuje zprávy a telemetrii s minimální spotřebou. Kdo si chce všechno zapojit sám, najde postup u <a href="#/hardware#pins">DIY sestavy</a>.</p>
-<div class="callout warn"><p>Velikosti displejů, rádiové čipy, mapování pinů i seznam podporovaných desek spravuje projekt Meshtastic a průběžně se mění. Před nákupem nebo nahráním si každou položku ověřte v <a href="https://github.com/meshtastic/firmware" rel="noopener">repozitáři firmwaru</a> (definice desek, <code>platformio.ini</code>) a na <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">meshtastic.org</a>.</p></div>
+<div class="callout warn"><p>Firmware Holdline sestavujeme jen pro desky v tabulce a na hardwaru zatím neběžel. Heltec Wireless Paper kupujte ve verzi V1.1 nebo novější. Starší V1.0 má jiný displej a firmware ji nepodporuje. Desku i anténu vybírejte pro pásmo 868 MHz.</p></div>
 
 <h3>Kandidátní desky</h3>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Deska</th><th>Env</th><th>Displej</th><th>LoRa rádio</th><th>Stav</th></tr></thead><tbody>
-<tr><td><b>Heltec Wireless Paper</b></td><td><code>heltec-wireless-paper</code></td><td>{{UP}}</td><td>{{UP}}</td><td>kandidát · referenční deska webu</td></tr>
-<tr><td><b>Heltec Vision Master E213</b></td><td><code>heltec-vision-master-e213</code></td><td>{{UP}}</td><td>{{UP}}</td><td>kandidát</td></tr>
-<tr><td><b>Heltec Vision Master E290</b></td><td><code>heltec-vision-master-e290</code></td><td>{{UP}}</td><td>{{UP}}</td><td>kandidát</td></tr>
-<tr><td><b>DIY: ESP32-S3-DevKitC-1 + SX1262 + e-paper</b></td><td><code>diy-s3-eink</code> (náš repozitář)</td><td>2,13″ / 2,9″ SPI</td><td>modul SX1262</td><td>open hardware · <a href="#/hardware#pins">návod</a></td></tr>
+<tr><td><b>Heltec Wireless Paper</b></td><td><code>heltec-wireless-paper</code></td><td>2,13″</td><td>SX1262</td><td>kandidát · referenční deska webu</td></tr>
+<tr><td><b>Heltec Vision Master E213</b></td><td><code>heltec-vision-master-e213</code></td><td>2,13″</td><td>SX1262</td><td>kandidát</td></tr>
+<tr><td><b>Heltec Vision Master E290</b></td><td><code>heltec-vision-master-e290</code></td><td>2,9″</td><td>SX1262</td><td>kandidát</td></tr>
+<tr><td><b>DIY: ESP32-S3-DevKitC-1 + SX1262 + e-paper</b></td><td><code>diy-s3-eink</code></td><td>2,13″ SPI</td><td>modul SX1262</td><td>open hardware · <a href="#/hardware#pins">návod</a></td></tr>
 </tbody></table></div>
 
 <h3 id="heltec-pins">Heltec Wireless Paper: pinout</h3>
-<p>Všechno je už zapojené na desce. Tabulka se hodí při ladění, připojování doplňků a čtení souboru varianty. Zdroj: <code>variants/heltec_wireless_paper/variant.h</code> ({{UP}}).</p>
+<p>Všechno je už zapojené na desce. Tabulka se hodí při ladění, připojování doplňků a čtení souboru varianty. Zdroj: <code>variants/esp32s3/heltec_wireless_paper/variant.h</code> ({{UP}}).</p>
 {{PINS_HELTEC}}
 <p class="small">Které GPIO zůstávají volné pro doplňky (Braillova klávesnice, haptický náramek), záleží na revizi desky. Než cokoli připojíte, zkontrolujte potisk konektoru na desce a soubor varianty.</p>
 
 <h3>Jak si desku ověřit</h3>
 <ol>
-  <li>Otevřete <a href="https://github.com/meshtastic/firmware" rel="noopener">repozitář firmwaru</a> a v <code>platformio.ini</code> najděte sekci <code>[env:…]</code> pro svou desku.</li>
-  <li>Ve složce <code>variants/</code> zkontrolujte definice displeje a pinů.</li>
-  <li>Porovnejte je s <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">oficiální dokumentací hardwaru</a>, kde jsou podporovaná zařízení a regionální frekvence.</li>
+  <li>V repozitáři Holdline otevřete <a href="{{REPO}}/blob/main/firmware/household/platformio/holdline.ini" rel="noopener"><code>holdline.ini</code></a> a najděte sekci <code>[env:holdline-…]</code> pro svou desku.</li>
+  <li>Zkontrolujte displej a piny. DIY deska má definici ve složce <a href="{{REPO}}/tree/main/firmware/household/variants/diy_s3_eink" rel="noopener"><code>firmware/household/variants/diy_s3_eink</code></a>. Desky Heltec přebíráme z Meshtasticu ve verzi, která je zapsaná v souboru <a href="{{REPO}}/blob/main/firmware/household/UPSTREAM" rel="noopener"><code>UPSTREAM</code></a>.</li>
+  <li>Porovnejte je s potiskem na desce a s <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">popisem zařízení v dokumentaci Meshtasticu</a>.</li>
 </ol>
 
 <h2 id="pins">Pinout DIY sestavy (ESP32-S3-DevKitC-1)</h2>
 <p>Pinout potřebujete, jen když si uzel stavíte nebo opravujete sami. Dodávané uzly by byly zapojené stejně.</p>
-<p>Tabulka popisuje připojení modulu SX1262 a SPI e-paper modulu k desce ESP32-S3-DevKitC-1. Čísla GPIO odpovídají desce Heltec Wireless Paper. Definice pro firmware je v repozitáři v <code>variants/diy_s3_eink/variant.h</code>.</p>
+<p>Tabulka popisuje připojení modulu SX1262 a SPI e-paper modulu k desce ESP32-S3-DevKitC-1. Čísla GPIO odpovídají desce Heltec Wireless Paper. Definice pro firmware je v repozitáři v <a href="{{REPO}}/blob/main/firmware/household/variants/diy_s3_eink/variant.h" rel="noopener"><code>firmware/household/variants/diy_s3_eink/variant.h</code></a> a počítá s displejem 2,13″ (250 × 122, řadič SSD1680).</p>
 {{BOARD}}
 {{PINS_DIY}}
 <div class="callout warn"><p><b>Než zapnete napájení,</b> připojte anténu. Rádio i displej napájejte <b>3,3 V</b>, nikdy 5 V. Zkontrolujte, že mají všechny moduly společnou zem (GND). Nenapájejte pin 3V3 z regulátoru, když je zapojené USB, pokud deska nemá ochranu. Při nahrávání odpojte baterii.</p></div>
@@ -280,7 +280,7 @@ export default {
 
 <h2 id="bom">Díly a kde je koupit</h2>
 {{BOM}}
-<p>Návrhové soubory jsou ve složkách <code>hardware/</code> a <code>variants/diy_s3_eink/</code> v <a href="{{REPO}}">repozitáři</a>. Hardware má licenci CERN-OHL-S-2.0, firmware GPL-3.0 stejně jako Meshtastic. Díly pro doplňky: <a href="#/access#build">Přístupnost → vlastní stavba</a>.</p>
+<p>Návrhové soubory jsou v <a href="{{REPO}}">repozitáři</a> ve složce <code>hardware/</code>, definice desky pro firmware ve složce <code>firmware/household/variants/diy_s3_eink/</code>. Hardware má licenci CERN-OHL-S-2.0, firmware GPL-3.0 stejně jako Meshtastic. Díly pro doplňky: <a href="#/access#build">Přístupnost → vlastní stavba</a>.</p>
 
 <h2 id="sign">Displej pro znakový jazyk: díly a nákup</h2>
 <p>Pro neslyšící, jejichž prvním jazykem je znakový jazyk, má hub ukazovat zprávy ve znakovém jazyce. Běží na stejném počítači NVIDIA Jetson Orin Nano jako živé titulky, takže k poslechovému hubu stačí přidat displej, baterii a tlačítko. Systém je běžně vypnutý. Když přijde zpráva, náramek zavibruje, abyste věděli, že ho máte zapnout. Podrobnosti: <a href="#/access#sign">Přístupnost → zprávy ve znakovém jazyce</a>.</p>
@@ -290,19 +290,19 @@ export default {
 <h2 id="connect">Připojení vlastního uzlu</h2>
 <p class="small">Postup je pro uzly, které jste si postavili sami. Dodávané uzly by byly už nastavené.</p>
 <ol class="steps">
-  <li><h3>Nastavte region</h3><p>V aplikaci Meshtastic nebo v CLI nastavte region LoRa <code>EU_868</code>, který platí pro Česko i Polsko. Pro jiné země {{UP_DOCS}}.</p><pre><code>meshtastic --set lora.region EU_868</code></pre></li>
-  <li><h3>Přidejte kanál sítě</h3><p>URL nebo QR kód kanálu zveřejní provozovatel sítě v <a href="#/faq#channel">kanálu jen pro čtení</a>.</p><pre><code>meshtastic --seturl "&lt;URL kanálu z kanálu jen pro čtení&gt;"</code></pre></li>
-  <li><h3>Zkontrolujte připojení</h3><p>Během pár minut by se v seznamu uzlů měli objevit sousedé. Pokud tam nikdo není, dejte anténu výš, zkontrolujte region a projděte si <a href="#/faq">otázky a odpovědi</a>.</p></li>
+  <li><h3>Nahrajte firmware Holdline</h3><p>Postup je na stránce <a href="#/firmware#flash">Firmware</a>. Pásmo EU 868 MHz, které platí v Česku i v Polsku, má nastavené napevno.</p></li>
+  <li><h3>Zkontrolujte, že uzel běží</h3><p>Displej ukáže „Unit is not activated“, česky „Jednotka není aktivována“. Jazyk přepnete tlačítkem na uzlu nebo v <a href="{{REPO}}/releases" rel="noopener">aplikaci Holdline</a>, která se k němu připojí přes Bluetooth.</p></li>
+  <li><h3>Uzel aktivuje krizové centrum</h3><p>Kanál a klíče sítě do něj nahraje kabelem. Do té doby uzel nic nevysílá a výstrahy neukazuje. Žádné centrum ještě neběží, protože Holdline je zatím jen návrh.</p></li>
 </ol>`,
 
     firmware: `
 <p class="eyebrow">firmware</p>
 <h1>Firmware: stažení, ověření a vlastní sestavení</h1>
 <p class="lede">Stáhněte si soubory pro svou desku a ověřte, že je nikdo nezměnil. Pokud nechcete věřit hotové binárce, sestavte si firmware ze zdrojových kódů podle postupu níže.</p>
-<div class="toc"><a href="#/firmware#releases">Stáhnout firmware</a><a href="#/firmware#verify">Ověřit soubor firmwaru</a><a href="#/firmware#build">Sestavit vlastní firmware</a></div>
+<div class="toc"><a href="#/firmware#releases">Stáhnout firmware</a><a href="#/firmware#verify">Ověřit soubor firmwaru</a><a href="#/firmware#flash">První nahrání kabelem</a><a href="#/firmware#build">Sestavit vlastní firmware</a></div>
 
 <h2 id="releases">Stažení firmwaru</h2>
-<p>Vyberte svou desku a stáhněte tři soubory: <code>firmware.bin</code>, <code>manifest.json</code> a <code>manifest.sig</code>. Pak je <a href="#/firmware#verify">ověřte níže</a>.</p>
+<p>Vyberte svou desku a stáhněte tři soubory: <code>firmware.bin</code>, <code>manifest.json</code> a <code>manifest.sig</code>. Pak je <a href="#/firmware#verify">ověřte níže</a>. Jsou to aktualizace pro uzel, na kterém už Holdline běží. Do nové desky nahrajte nejdřív <a href="#/firmware#flash">úplný obraz</a>.</p>
 <div id="rel-list"><p>…</p></div>
 
 <h2 id="verify">Ověření firmwaru</h2>
@@ -316,24 +316,35 @@ export default {
 <div class="cta" style="margin-top:0"><button class="btn" id="v-demo" type="button">Vyzkoušet na ukázkovém vydání</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">čekám na soubory: 0/3</span></div>
 <div id="v-result" aria-live="polite"></div>
 
-<h2 id="build">Vlastní sestavení firmwaru</h2>
-<p>Vlastní sestavení je nejsilnější způsob ověření, protože firmware přeložíte z přesně daného commitu a nemusíte věřit hotové binárce. Názvy prostředí, cíle i postup nahrání se mohou měnit, aktuální hodnoty {{UP}}.</p>
+<h2 id="flash">První nahrání kabelem</h2>
+<p>Do nové desky se firmware poprvé nahrává přes USB, a to jako úplný obraz s koncovkou <code>.factory.bin</code>. Se samotným <code>firmware.bin</code> prázdná deska nenaběhne.</p>
 <ol class="steps">
-  <li><h3>Nainstalujte PlatformIO</h3><p>Firmware Meshtastic se sestavuje v PlatformIO. Nainstalujte CLI nebo rozšíření pro VS Code podle návodu na <a href="https://platformio.org" rel="noopener">platformio.org</a>.</p><pre><code>pip install platformio</code></pre></li>
-  <li><h3>Naklonujte repozitář firmwaru Meshtastic</h3><p>Poznamenejte si commit, ze kterého stavíte, a porovnejte ho s <code>upstream_commit</code> v manifestu vydání.</p><pre><code>git clone https://github.com/meshtastic/firmware.git
-cd firmware
-git rev-parse HEAD   # musí odpovídat upstream_commit v manifestu</code></pre></li>
-  <li><h3>Vyberte prostředí pro svou desku</h3><p>Prostředí jsou sekce <code>[env:…]</code> v <code>platformio.ini</code>. Pro DIY desku nejdřív zkopírujte <code>variants/diy_s3_eink</code> z <a href="{{REPO}}">našeho repozitáře</a> do stromu firmwaru. Přesný název <code>&lt;env-name&gt;</code>: {{UP}}.</p><pre><code>pio project config | grep "env:"   # nebo projděte platformio.ini</code></pre></li>
-  <li><h3>Sestavte firmware</h3><pre><code>pio run -e &lt;env-name&gt;</code></pre></li>
-  <li><h3>Nahrajte ho do desky</h3><p><b>Nejdřív připojte anténu.</b> Firmware pak nahrajte přes USB pomocí PlatformIO nebo oficiálním webovým flasherem <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a>.</p><pre><code>pio run -e &lt;env-name&gt; --target upload</code></pre></li>
-  <li><h3>Ověřte výsledek</h3><p>Stažený <code>.bin</code> zkontrolujte <a href="#/firmware#verify">výše na této stránce</a>. Pokud jste stavěli ze zdrojových kódů, porovnejte hash své binárky s hashem v manifestu pro stejný upstream commit.</p></li>
+  <li><h3>Stáhněte obraz pro svou desku</h3><p>Na <a href="{{REPO}}/releases" rel="noopener">GitHubu</a> najděte nejnovější vydání, které má mezi soubory obraz pro vaši desku. Soubor má v názvu jméno desky a končí na <code>.factory.bin</code>. Když tam žádný není, <a href="#/firmware#build">sestavte si ho sami</a>.</p><p>Vydavatel tyto obrazy nepodepisuje. Hash staženého souboru porovnejte se souborem <code>SHA256SUMS</code> ze stejného vydání.</p></li>
+  <li><h3>Připojte anténu a USB</h3><p><b>Anténa patří na desku jako první.</b> Vysílání bez ní může zničit rádio. Baterii při nahrávání odpojte. U desky ESP32-S3-DevKitC-1 použijte konektor s popiskem UART.</p></li>
+  <li><h3>Nahrajte obraz na adresu 0x0</h3><p>Nejjednodušší je <a href="https://espressif.github.io/esptool-js/" rel="noopener">webový nástroj Espressifu</a>, výrobce čipu. Otevřete ho v prohlížeči Chrome nebo Edge, vyberte soubor a jako adresu zadejte <code>0x0</code>.</p><p>V příkazovém řádku použijte <a href="https://docs.espressif.com/projects/esptool/en/latest/esp32s3/installation.html" rel="noopener">esptool</a> a místo <code>firmware.factory.bin</code> napište název svého souboru:</p><pre><code>esptool --chip esp32s3 write-flash 0x0 firmware.factory.bin</code></pre><p>Když se nástroj k desce nepřipojí, podržte tlačítko BOOT (na deskách Heltec PRG) a krátce stiskněte RST.</p></li>
+  <li><h3>Podívejte se na displej</h3><p>Po restartu ukáže „Unit is not activated“. Jak pokračovat, popisuje <a href="#/hardware#connect">Připojení vlastního uzlu</a>.</p></li>
 </ol>
-<h3>Oficiální zdroje</h3>
-<ul>
-  <li>Zdrojový kód a prostředí pro sestavení: <a href="https://github.com/meshtastic/firmware" rel="noopener">github.com/meshtastic/firmware</a></li>
-  <li>Dokumentace: <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org/docs</a></li>
-  <li>Webový flasher: <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a></li>
-</ul>`,
+
+<h2 id="build">Vlastní sestavení firmwaru</h2>
+<p>Vlastní sestavení je nejsilnější způsob ověření, protože firmware přeložíte z přesně daného commitu a nemusíte věřit hotové binárce. Firmware Holdline je Meshtastic v pevně dané verzi s naším modulem a úpravami. Zdrojový kód Meshtasticu si skript stáhne sám. Čistý Meshtastic výstrahy Holdline nezobrazí.</p>
+<ol class="steps">
+  <li><h3>Připravte si počítač</h3><p>Potřebujete Linux, macOS nebo WSL ve Windows a v něm git, Node.js 20 nebo novější a Python 3.10 až 3.14. Na Ubuntu doinstalujte i balíček <code>python3-venv</code>.</p></li>
+  <li><h3>Vyberte složku</h3><p>V cestě k ní nesmí být mezera, jinak sestavení skončí chybou.</p><p>Pokud chcete výsledek porovnat s vydáním nahoře, potřebujete Linux a stejné složky, jaké používá server GitHubu, protože cesty ovlivňují obsah souboru. Připravíte je takto:</p><pre><code>sudo mkdir -p /home/runner/work/Holdline
+sudo chown -R "$USER" /home/runner
+cd /home/runner/work/Holdline
+export PLATFORMIO_CORE_DIR=/home/runner/.platformio</code></pre></li>
+  <li><h3>Naklonujte repozitář Holdline</h3><p>Do <code>version</code> napište verzi, kterou chcete sestavit. Najdete ji nahoře v seznamu vydání.</p><pre><code>version=0.0.4-dev
+git clone https://github.com/MatejPetrik007/Holdline.git
+cd Holdline
+git checkout "firmware-v$version"</code></pre></li>
+  <li><h3>Nainstalujte nástroje</h3><p>PlatformIO i jeho balíčky mají pevně dané verze, aby výsledek vyšel vždy stejně.</p><pre><code>python3 -m venv build/venv
+source build/venv/bin/activate
+PIP_CONSTRAINT=firmware/household/constraints-build.txt pip install -r firmware/household/requirements-build.txt</code></pre></li>
+  <li><h3>Sestavte firmware</h3><p>Pro jinou desku napište <code>heltec-vision-master-e213</code>, <code>heltec-vision-master-e290</code> nebo <code>diy-s3-eink</code>. První sestavení trvá asi 10 až 20 minut a zabere na disku 8 GB.</p><pre><code>HOLDLINE_VERSION="$version" firmware/household/build.sh heltec-wireless-paper</code></pre></li>
+  <li><h3>Porovnejte hash</h3><p>Skript nakonec vypíše <code>sha256</code> souboru <code>firmware.bin</code>. Ve složkách z kroku 2 má vyjít stejný jako u téhož vydání nahoře.</p></li>
+  <li><h3>Nahrajte ho do desky</h3><p>Pro novou desku je v <code>build/out/heltec-wireless-paper/</code> soubor <code>firmware.factory.bin</code>. Dál pokračujte jako při <a href="#/firmware#flash">prvním nahrání kabelem</a>.</p></li>
+</ol>
+<p>Podrobnosti a testy bez hardwaru jsou v souboru <a href="{{REPO}}/blob/main/firmware/README.md" rel="noopener">firmware/README.md</a> v repozitáři Holdline. Holdline stojí na projektu <a href="https://github.com/meshtastic/firmware" rel="noopener">Meshtastic</a>.</p>`,
 
     solar: `
 <p class="eyebrow">napájení mimo síť</p>
@@ -361,9 +372,9 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <h2>Tipy k instalaci</h2>
 <ul>
   <li>Natočte panel na jih a kvůli zimě ho skloňte asi o 45–60°. Ze strmějšího panelu lépe sjede sníh.</li>
-  <li><b>Články Li-ion se nesmí nabíjet pod 0 °C.</b> Do mrazu použijte nabíječku s teplotní ochranou nebo článek LiFePO4 s odpovídající nabíječkou.</li>
+  <li><b>Články Li-ion se nesmí nabíjet pod 0 °C.</b> Do mrazu použijte nabíječku s teplotní ochranou, která nabíjení včas zastaví. Články LiFePO4 nepomůžou. Pod nulou se nesmí nabíjet ani ony a firmware s jejich napětím nepočítá.</li>
   <li>Použijte vodotěsnou krabičku IP65 s odvětrávacím ventilkem a venkovní anténu dejte co nejvýš. Na výšce záleží víc než na výkonu.</li>
-  <li>U solárních klientů zapněte ve firmwaru úsporné režimy ({{UP_DOCS}}).</li>
+  <li>Úsporný režim nezapínejte. Firmware Holdline po aktivaci mezi zprávami spí sám.</li>
 </ul>`,
 
 
@@ -376,7 +387,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <h2 id="who">Kdo by co dostal</h2>
 <div class="grid">
   <div class="card"><div class="feature-icon">⠿</div><h3>Nevidomí a slabozrací</h3>
-    <ul><li>Braillova klávesnice (6- nebo 8bodová, akordová), která píše přímo do uzlu.</li><li>Zprávy přečte nahlas odečítač obrazovky v telefonu přes aplikaci Meshtastic ({{UP_DOCS}}).</li><li>Hmatové značky na krabičce a tlačítkách, rychlý návod v Braillově písmu a jako audio.</li></ul>
+    <ul><li>Braillova klávesnice (6- nebo 8bodová, akordová), která píše přímo do uzlu.</li><li>Zprávy v aplikaci Holdline přečte nahlas odečítač obrazovky v telefonu.</li><li>Hmatové značky na krabičce a tlačítkách, rychlý návod v Braillově písmu a jako audio.</li></ul>
     <p class="small">Doručení kurýrem, v případě potřeby technikem.</p></div>
   <div class="card"><div class="feature-icon">≋</div><h3>Neslyšící a nedoslýchaví</h3>
     <ul><li>Haptický náramek Pro s 8 motorky kolem zápěstí.</li><li>Náramek sám rozpozná důležité zvuky (siréna, požární hlásič, zvonek, klepání, vaše jméno) a každému dá vlastní vibrační vzor.</li><li>Zprávy z mesh zavibrují a objeví se na E-Ink displeji.</li><li>Volitelný poslechový hub zobrazuje živé titulky řeči v místnosti na E-Ink displeji a v telefonu.</li><li>K hubu patří i znakový displej se zprávami a varováními v českém nebo polském znakovém jazyce. <a href="#/access#sign">Jak to funguje →</a></li></ul>
@@ -481,24 +492,24 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
   <li>Našroubujte anténu, vždy dřív, než uzel dostane napájení.</li>
   <li>Zapojte solární panel. Konektor nejde zapojit obráceně.</li>
   <li>Umístěte uzel co nejvýš, panelem na jih.</li>
-  <li>Stiskněte tlačítko. Displej ukáže <code>MESH · n nodes</code>.</li>
+  <li>Podívejte se na displej. Ukáže „Žádná aktuální zpráva.“, nebo poslední výstrahu.</li>
 </ol></div></details>
 <details class="qa"><summary>Musím pájet?</summary><div><p>Ne. Dodávané uzly by byly kompletně složené. Pájí jen ten, kdo si staví vlastní uzel, a kvůli tomu jsou schémata a zapojení pinů zveřejněné.</p></div></details>
 <details class="qa"><summary>Chci si postavit vlastní uzel. Jak na to krok za krokem?</summary><div>
 <ol>
-  <li><b>Nejdřív test na stole.</b> Připojte DevKitC přes USB, nahrajte firmware (viz <a href="#/firmware#build">vlastní sestavení firmwaru</a>) a než cokoli zapojíte, ověřte, že deska nabootuje.</li>
+  <li><b>Nejdřív test na stole.</b> Připojte DevKitC přes USB a nahrajte obraz <code>diy-s3-eink</code> (viz <a href="#/firmware#flash">první nahrání kabelem</a>). GPIO1 a GPIO7 při tom spojte s GND, jinak může firmware naměřit vybitou baterii nebo čekat na displej. V sériovém logu (115200 baud) se objeví <code>Holdline … on diy-s3-eink</code> a pak chyba, že chybí rádio. Obě propojky potom odstraňte.</li>
   <li><b>Anténa na rádiový modul.</b> Anténu připojte vždy dřív, než rádio dostane napájení. Vysílání bez ní může zničit SX1262.</li>
   <li><b>Zapojte rádio</b> (SPI + BUSY, DIO1, RESET) podle <a href="#/hardware#pins">pinoutu DIY sestavy</a>. Vodiče mají být krátké, pod 10 cm.</li>
   <li><b>Zapojte e-paper modul</b> (SPI + DC, RST, BUSY). Sdílí 3V3 a GND.</li>
-  <li><b>Nahrajte DIY variantu</b> a ověřte, že displej kreslí a rádio se inicializuje (sériový log na 115200 baud).</li>
+  <li><b>Zapněte uzel znovu</b> a ověřte, že displej kreslí a log už chybějící rádio nehlásí.</li>
   <li><b>Přidejte napájení:</b> panel → nabíječka → baterie → regulátor 3,3 V → pin 3V3. Na GPIO1 připojte dělič baterie 100k/100k.</li>
   <li><b>Vložte vše do krabičky</b> IP65 s kabelovou průchodkou pro panel. Anténa patří ven a co nejvýš.</li>
 </ol>
 <p>Díly a kde je koupit: <a href="#/hardware#bom">Hardware → díly</a>.</p></div></details>
-<details class="qa"><summary>Můžu místo SX1262 použít SX1276 / RFM95?</summary><div><p>Meshtastic podporuje víc rádií, ale sada pinů se liší (DIO0 místo BUSY/DIO1) a variantu je nutné upravit. SX1262 doporučujeme kvůli nižší spotřebě a lepší citlivosti. Podpora rádií: {{UP}}.</p></div></details>
-<details class="qa"><summary>Jakou frekvenci použít v Česku a Polsku?</summary><div><p>Pásmo EU 868 MHz, v Meshtasticu region <code>EU_868</code>. Pro vlastní stavbu kupte rádio i anténu ve verzi 868 MHz. Dodávané uzly by byly už nastavené. V jiných zemích ověřte místní pravidla a seznam regionů ({{UP_DOCS}}).</p></div></details>
+<details class="qa"><summary>Můžu místo SX1262 použít SX1276 / RFM95?</summary><div><p>Bez úprav ne. Firmware Holdline počítá s rádiem SX1262. SX1276 má jiné piny (DIO0 místo BUSY a DIO1), takže byste museli změnit definici desky a firmware si sestavit sami. SX1262 má také nižší spotřebu a lepší citlivost.</p></div></details>
+<details class="qa"><summary>Jakou frekvenci použít v Česku a Polsku?</summary><div><p>Pásmo EU 868 MHz. Firmware Holdline ho má nastavené napevno a jiné nepodporuje. Pro vlastní stavbu kupte rádio i anténu ve verzi 868 MHz.</p></div></details>
 <details class="qa"><summary>Displej zůstává prázdný. Co teď?</summary><div><p>U hotového uzlu zkontrolujte solární konektor a nechte baterii pár hodin nabíjet na denním světle. Pokud to nepomůže, <a href="#/faq#ask">položte otázku</a>. U vlastní stavby zkontrolujte zapojení BUSY a RST, ověřte, že model displeje ve variantě odpovídá vašemu panelu (2,13″ a 2,9″ mají jiné ovladače), a změřte 3,3 V na modulu. Na deskách Heltec se displej napájí přes Vext (GPIO45, LOW = zapnuto).</p></div></details>
-<details class="qa"><summary>Jak připojím uzel do sítě?</summary><div><p>U vlastní stavby nastavte region a potom použijte URL kanálu, kterou provozovatel zveřejní v kanálu jen pro čtení. Dodávané uzly by byly už připojené. Postup: <a href="#/hardware#connect">Hardware → připojení vlastního uzlu</a>.</p></div></details>
+<details class="qa"><summary>Jak připojím uzel do sítě?</summary><div><p>Dodávané uzly by byly už připojené. Do vlastního uzlu nejdřív nahrajte firmware Holdline. Kanál a klíče sítě do něj pak kabelem nahraje krizové centrum. Postup: <a href="#/hardware#connect">Hardware → připojení vlastního uzlu</a>.</p></div></details>
 <details class="qa"><summary>Jak poznám, že je firmware pravý?</summary><div><p>Stránka <a href="#/firmware#verify">Firmware</a> v prohlížeči zkontroluje hash SHA-256 a podpisy ML-DSA-65 a Ed25519. Potom porovnejte otisk klíče s tím, který je v README na GitHubu.</p></div></details>
 <details class="qa"><summary>Můžu si Braillovu klávesnici nebo haptický náramek připojit sám?</summary><div><p>Ano. Oba doplňky jsou open hardware. Klávesnice používá I²C na GPIO17/18, haptický náramek Pro sériový modul na GPIO15/16. Postup: <a href="#/access#build">Přístupnost → vlastní stavba</a>.</p></div></details>
 <details class="qa"><summary>Co mesh dělá při blackoutu?</summary><div><p>Doručuje zprávy dál, i když mobilní vysílače utichnou. Jak to vypadá, ukazuje <a href="#/demo">simulace blackoutu</a>.</p></div></details>

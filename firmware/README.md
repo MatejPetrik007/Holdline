@@ -77,7 +77,7 @@ node --test firmware/household/unit-test/unit.test.mjs
 
 ## Build the firmware
 
-Needs the above plus Python 3 and the pinned build tools:
+Needs git, Node.js 20 or newer, Python 3.10 to 3.14 and 8 GB of disk space, on Linux or macOS (on Windows in WSL), in a folder whose path has no space. The build tools are pinned:
 
 ```bash
 PIP_CONSTRAINT=firmware/household/constraints-build.txt pip install -r firmware/household/requirements-build.txt
@@ -93,17 +93,17 @@ Without `household/keys/roots.json` the build pins the **throwaway development r
 
 ## Flash
 
-`build/out/<board>/firmware.factory.bin` is the complete image for a unit that is not provisioned yet (bootloader, partition table, application). Write it at offset 0:
+`build/out/<board>/firmware.factory.bin` is the complete image for a unit that is not provisioned yet (bootloader, partition table, application). Attach the antenna first, then write it at offset 0 (`pip install esptool`):
 
 ```bash
-esptool.py --chip esp32s3 write_flash 0x0 build/out/heltec-wireless-paper/firmware.factory.bin
+esptool --chip esp32s3 write-flash 0x0 build/out/heltec-wireless-paper/firmware.factory.bin
 ```
 
 `firmware.bin` is the application alone. It is what a release manifest signs and what a provisioned unit takes through the signed update path of the local link ([`protocol/README.md`](protocol/README.md), section 5): the manifest and both signatures are verified, then the board, the version (no rollback, no reinstall) and finally the SHA-256 of the image as written.
 
 ## Verify a release
 
-Every release is a signed manifest. Check it in the browser on the website's **Verify** page, or rebuild the tagged source with `build.sh` and compare the SHA-256 with the manifest. The publisher key fingerprints are in the [main README](../README.md#publisher-key-fingerprints). The unit applies the same check as the website: the host tests verify the demo release in `site/releases/` with the unit's code.
+Every release is a signed manifest. Check it in the browser on the website's **Verify** page, or rebuild the tagged source with `build.sh` and compare the SHA-256 with the manifest. The compiler writes paths into the image, so the hash matches only on Linux and in the folders of the GitHub runner: [the steps](https://holdline.cz/en/firmware#build). The publisher key fingerprints are in the [main README](../README.md#publisher-key-fingerprints). The unit applies the same check as the website: the host tests verify the demo release in `site/releases/` with the unit's code.
 
 ## Production units
 

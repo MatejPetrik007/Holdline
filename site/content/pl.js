@@ -156,8 +156,8 @@ export default {
 </section>
 
 <div class="grid">
-  <div class="card"><div class="feature-icon">⌁</div><span class="num">01</span><h3>Wiadomości bez internetu</h3><p>Węzły tworzą sieć LoRa i przekazują sobie wiadomość jeden drugiemu. Nie potrzebują do tego internetu, kart SIM ani sieci komórkowej. Obsługiwane płytki i ustawienia kanałów opisuje <a href="https://meshtastic.org/docs/" rel="noopener">oficjalna dokumentacja</a>.</p></div>
-  <div class="card"><div class="feature-icon">▤</div><span class="num">02</span><h3>Energooszczędny E-Ink</h3><p>E-Ink utrzymuje ostatni obraz także bez prądu, więc wiadomość da się przeczytać nawet po rozładowaniu baterii. Konfiguracja pinów jest w <a href="https://github.com/meshtastic/firmware" rel="noopener">repozytorium firmware'u</a>.</p></div>
+  <div class="card"><div class="feature-icon">⌁</div><span class="num">01</span><h3>Wiadomości bez internetu</h3><p>Węzły tworzą sieć LoRa i przekazują sobie wiadomość jeden drugiemu. Nie potrzebują do tego internetu, kart SIM ani sieci komórkowej. Obsługiwane płytki są na stronie <a href="#/hardware#boards">Sprzęt</a>.</p></div>
+  <div class="card"><div class="feature-icon">▤</div><span class="num">02</span><h3>Energooszczędny E-Ink</h3><p>E-Ink utrzymuje ostatni obraz także bez prądu, więc wiadomość da się przeczytać nawet po rozładowaniu baterii. Układ pinów jest na stronie <a href="#/hardware#pins">Sprzęt</a>.</p></div>
   <div class="card"><div class="feature-icon">✓</div><span class="num">03</span><h3>Weryfikowalny firmware</h3><p>Każde wydanie ma manifest z hashami SHA-256, podpisany postkwantowym algorytmem ML-DSA-65 (FIPS 204) oraz algorytmem Ed25519. Ważny podpis dowodzi, że plik pochodzi od wydawcy. Nie oznacza, że zatwierdził go jakiś urząd.</p></div>
   <a class="card" href="#/solar"><div class="feature-icon">☀</div><span class="num">04</span><h3>Działa na słońce</h3><p>Panel 2–6 W i jedno ogniwo 18650 utrzymają węzeł w pracy w nocy i w pochmurne dni. →</p></a>
   <a class="card" href="#/hardware#pins"><div class="feature-icon">⚒</div><span class="num">05</span><h3>Gotowy albo własnej budowy</h3><p>W proponowanym modelu węzeł przychodzi złożony, wystarczy podłączyć panel słoneczny i go zamontować. Schemat, pinout i lista części są publiczne dla osób, które chcą zbudować własny. →</p></a>
@@ -170,7 +170,7 @@ export default {
   <div>
     <h2>Weryfikacja firmware'u</h2>
     <p>Strona <a href="#/firmware#verify">Firmware</a> oblicza hash SHA-256 twojego <code>.bin</code>, porównuje go z manifestem i sprawdza podpisy ML-DSA-65 oraz Ed25519 kluczem publicznym wydawcy. Wszystko odbywa się w twojej przeglądarce. Pokazany odcisk klucza porównaj potem z odciskiem w repozytorium na GitHubie lub na wydrukowanej karcie. Szczegóły są na stronie <a href="#/security">Bezpieczeństwo</a>.</p>
-    <p>Lista płytek, cele kompilacji i sposób wgrywania się zmieniają. Zawsze obowiązuje to, co jest w <a href="https://github.com/meshtastic/firmware" rel="noopener">repozytorium firmware'u Meshtastic</a> i na <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org</a>.</p>
+    <p>Firmware Holdline to Meshtastic z naszym modułem i zmianami. Jak go skompilować i wgrać na płytkę, opisuje strona <a href="#/firmware#flash">Firmware</a>, a szczegóły są w <a href="{{REPO}}/blob/main/firmware/README.md" rel="noopener">repozytorium Holdline</a>.</p>
   </div>
   <div>
     <h2>Pytania i odpowiedzi</h2>
@@ -235,7 +235,7 @@ export default {
     <li><h3>Przykręć antenę</h3><p>Zawsze jako pierwszą, zanim węzeł dostanie zasilanie.</p></li>
     <li><h3>Podłącz panel słoneczny</h3><p>Niczego więcej nie trzeba podłączać i nie potrzeba narzędzi.</p></li>
     <li><h3>Zamontuj wysoko, panelem na południe</h3><p>Na parapecie, balkonie lub dachu. Najważniejsza jest wysokość.</p></li>
-    <li><h3>Naciśnij przycisk</h3><p>Ekran pokaże <code>MESH · n nodes</code>.</p></li>
+    <li><h3>Spójrz na ekran</h3><p>Pokaże „Brak aktualnych wiadomości.” albo ostatnie ostrzeżenie.</p></li>
   </ol>
 </div>
 
@@ -248,31 +248,31 @@ export default {
 
 <h2 id="boards">Płytki ESP32-S3 z wyświetlaczem E-Ink</h2>
 <p>Węzeł jest zaprojektowany na płytkę ESP32-S3 z wyświetlaczem E-Ink (e-papier), który pokazuje wiadomości i telemetrię przy minimalnym poborze prądu. Jeśli chcesz połączyć wszystko samodzielnie, zobacz <a href="#/hardware#pins">zestaw DIY</a>.</p>
-<div class="callout warn"><p>Rozmiary wyświetlaczy, układy radiowe, mapowanie pinów i listę obsługiwanych płytek utrzymuje projekt Meshtastic i z czasem się zmieniają. Przed zakupem lub wgraniem sprawdź każdą pozycję w <a href="https://github.com/meshtastic/firmware" rel="noopener">repozytorium firmware'u</a> (definicje płytek, <code>platformio.ini</code>) i na <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">meshtastic.org</a>.</p></div>
+<div class="callout warn"><p>Firmware Holdline kompilujemy tylko dla płytek z tabeli i jeszcze nie działał na sprzęcie. Heltec Wireless Paper kup w wersji V1.1 lub nowszej. Starsza V1.0 ma inny wyświetlacz, którego firmware nie obsługuje. Płytkę i antenę wybierz na pasmo 868 MHz.</p></div>
 
 <h3>Płytki kandydujące</h3>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Płytka</th><th>Env</th><th>Wyświetlacz</th><th>Radio LoRa</th><th>Status</th></tr></thead><tbody>
-<tr><td><b>Heltec Wireless Paper</b></td><td><code>heltec-wireless-paper</code></td><td>{{UP}}</td><td>{{UP}}</td><td>kandydat · płytka referencyjna strony</td></tr>
-<tr><td><b>Heltec Vision Master E213</b></td><td><code>heltec-vision-master-e213</code></td><td>{{UP}}</td><td>{{UP}}</td><td>kandydat</td></tr>
-<tr><td><b>Heltec Vision Master E290</b></td><td><code>heltec-vision-master-e290</code></td><td>{{UP}}</td><td>{{UP}}</td><td>kandydat</td></tr>
-<tr><td><b>DIY: ESP32-S3-DevKitC-1 + SX1262 + e-papier</b></td><td><code>diy-s3-eink</code> (nasze repozytorium)</td><td>2,13″ / 2,9″ SPI</td><td>moduł SX1262</td><td>open hardware · <a href="#/hardware#pins">instrukcja</a></td></tr>
+<tr><td><b>Heltec Wireless Paper</b></td><td><code>heltec-wireless-paper</code></td><td>2,13″</td><td>SX1262</td><td>kandydat · płytka referencyjna strony</td></tr>
+<tr><td><b>Heltec Vision Master E213</b></td><td><code>heltec-vision-master-e213</code></td><td>2,13″</td><td>SX1262</td><td>kandydat</td></tr>
+<tr><td><b>Heltec Vision Master E290</b></td><td><code>heltec-vision-master-e290</code></td><td>2,9″</td><td>SX1262</td><td>kandydat</td></tr>
+<tr><td><b>DIY: ESP32-S3-DevKitC-1 + SX1262 + e-papier</b></td><td><code>diy-s3-eink</code></td><td>2,13″ SPI</td><td>moduł SX1262</td><td>open hardware · <a href="#/hardware#pins">instrukcja</a></td></tr>
 </tbody></table></div>
 
 <h3 id="heltec-pins">Heltec Wireless Paper: pinout</h3>
-<p>Wszystko jest już połączone na płytce. Tabela przydaje się przy debugowaniu, podłączaniu dodatków i czytaniu pliku wariantu. Źródło: <code>variants/heltec_wireless_paper/variant.h</code> ({{UP}}).</p>
+<p>Wszystko jest już połączone na płytce. Tabela przydaje się przy debugowaniu, podłączaniu dodatków i czytaniu pliku wariantu. Źródło: <code>variants/esp32s3/heltec_wireless_paper/variant.h</code> ({{UP}}).</p>
 {{PINS_HELTEC}}
 <p class="small">To, które GPIO są wolne dla dodatków (klawiatura brajlowska, opaska haptyczna), zależy od rewizji płytki. Zanim cokolwiek podłączysz, sprawdź opis złącza na płytce i plik wariantu.</p>
 
 <h3>Jak sprawdzić płytkę</h3>
 <ol>
-  <li>Otwórz <a href="https://github.com/meshtastic/firmware" rel="noopener">repozytorium firmware'u</a> i znajdź w <code>platformio.ini</code> sekcję <code>[env:…]</code> dla swojej płytki.</li>
-  <li>W katalogu <code>variants/</code> sprawdź definicje wyświetlacza i pinów.</li>
-  <li>Porównaj je z <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">oficjalną dokumentacją sprzętu</a>, która podaje obsługiwane urządzenia i częstotliwości regionalne.</li>
+  <li>W repozytorium Holdline otwórz <a href="{{REPO}}/blob/main/firmware/household/platformio/holdline.ini" rel="noopener"><code>holdline.ini</code></a> i znajdź sekcję <code>[env:holdline-…]</code> dla swojej płytki.</li>
+  <li>Sprawdź wyświetlacz i piny. Płytka DIY ma definicję w katalogu <a href="{{REPO}}/tree/main/firmware/household/variants/diy_s3_eink" rel="noopener"><code>firmware/household/variants/diy_s3_eink</code></a>. Płytki Heltec przejmujemy z Meshtastic w wersji zapisanej w pliku <a href="{{REPO}}/blob/main/firmware/household/UPSTREAM" rel="noopener"><code>UPSTREAM</code></a>.</li>
+  <li>Porównaj je z opisem na płytce i z <a href="https://meshtastic.org/docs/hardware/devices/" rel="noopener">opisem urządzeń w dokumentacji Meshtastic</a>.</li>
 </ol>
 
 <h2 id="pins">Pinout zestawu DIY (ESP32-S3-DevKitC-1)</h2>
 <p>Pinout jest potrzebny tylko przy samodzielnej budowie lub naprawie węzła. Dostarczane węzły byłyby połączone tak samo.</p>
-<p>Tabela pokazuje, jak podłączyć moduł SX1262 i moduł e-papieru SPI do płytki ESP32-S3-DevKitC-1. Numery GPIO odpowiadają płytce Heltec Wireless Paper. Definicja firmware'u jest w repozytorium w <code>variants/diy_s3_eink/variant.h</code>.</p>
+<p>Tabela pokazuje, jak podłączyć moduł SX1262 i moduł e-papieru SPI do płytki ESP32-S3-DevKitC-1. Numery GPIO odpowiadają płytce Heltec Wireless Paper. Definicja dla firmware'u jest w repozytorium w <a href="{{REPO}}/blob/main/firmware/household/variants/diy_s3_eink/variant.h" rel="noopener"><code>firmware/household/variants/diy_s3_eink/variant.h</code></a> i zakłada wyświetlacz 2,13″ (250 × 122, sterownik SSD1680).</p>
 {{BOARD}}
 {{PINS_DIY}}
 <div class="callout warn"><p><b>Zanim włączysz zasilanie,</b> podłącz antenę. Radio i wyświetlacz zasilaj napięciem <b>3,3 V</b>, nigdy 5 V. Sprawdź, czy wszystkie moduły mają wspólną masę (GND). Nie zasilaj pinu 3V3 z regulatora przy podłączonym USB, chyba że płytka ma zabezpieczenie. Przy wgrywaniu odłącz baterię.</p></div>
@@ -280,7 +280,7 @@ export default {
 
 <h2 id="bom">Części i gdzie je kupić</h2>
 {{BOM}}
-<p>Pliki projektowe są w katalogach <code>hardware/</code> i <code>variants/diy_s3_eink/</code> w <a href="{{REPO}}">repozytorium</a>. Sprzęt ma licencję CERN-OHL-S-2.0, a firmware GPL-3.0, tak jak Meshtastic. Części do dodatków: <a href="#/access#build">Dostępność → własna budowa</a>.</p>
+<p>Pliki projektowe są w <a href="{{REPO}}">repozytorium</a> w katalogu <code>hardware/</code>, a definicja płytki dla firmware'u w katalogu <code>firmware/household/variants/diy_s3_eink/</code>. Sprzęt ma licencję CERN-OHL-S-2.0, a firmware GPL-3.0, tak jak Meshtastic. Części do dodatków: <a href="#/access#build">Dostępność → własna budowa</a>.</p>
 
 <h2 id="sign">Ekran z językiem migowym: części i gdzie kupić</h2>
 <p>Dla osób Głuchych, których pierwszym językiem jest język migowy, hub ma pokazywać wiadomości w języku migowym. Działa na tym samym NVIDIA Jetson Orin Nano co napisy na żywo, więc do huba nasłuchowego wystarczy dołożyć ekran, akumulator i przycisk. System jest normalnie wyłączony. Gdy przychodzi wiadomość, opaska wibruje na znak, że trzeba go włączyć. Szczegóły: <a href="#/access#sign">Dostępność → wiadomości w języku migowym</a>.</p>
@@ -290,19 +290,19 @@ export default {
 <h2 id="connect">Podłączenie własnego węzła</h2>
 <p class="small">Te kroki dotyczą węzłów zbudowanych samodzielnie. Dostarczane węzły byłyby już skonfigurowane.</p>
 <ol class="steps">
-  <li><h3>Ustaw region</h3><p>W aplikacji Meshtastic lub CLI ustaw region LoRa <code>EU_868</code>, który obowiązuje w Polsce i w Czechach. Dla innych krajów {{UP_DOCS}}.</p><pre><code>meshtastic --set lora.region EU_868</code></pre></li>
-  <li><h3>Dodaj kanał sieci</h3><p>URL lub kod QR kanału opublikuje operator sieci w <a href="#/faq#channel">kanale tylko do odczytu</a>.</p><pre><code>meshtastic --seturl "&lt;URL kanału z kanału tylko do odczytu&gt;"</code></pre></li>
-  <li><h3>Sprawdź połączenie</h3><p>W ciągu kilku minut na liście węzłów powinni pojawić się sąsiedzi. Jeśli nikogo nie ma, podnieś antenę, sprawdź region i przeczytaj <a href="#/faq">pytania i odpowiedzi</a>.</p></li>
+  <li><h3>Wgraj firmware Holdline</h3><p>Kroki są na stronie <a href="#/firmware#flash">Firmware</a>. Pasmo EU 868 MHz, które obowiązuje w Polsce i w Czechach, jest w nim ustawione na stałe.</p></li>
+  <li><h3>Sprawdź, czy węzeł działa</h3><p>Ekran pokaże „Unit is not activated”, po polsku „Urządzenie nie jest aktywowane”. Język zmienisz przyciskiem na węźle albo w <a href="{{REPO}}/releases" rel="noopener">aplikacji Holdline</a>, która łączy się z nim przez Bluetooth.</p></li>
+  <li><h3>Węzeł aktywuje centrum kryzysowe</h3><p>Kanał i klucze sieci wgra do niego kablem. Do tego czasu węzeł niczego nie nadaje i nie pokazuje ostrzeżeń. Żadne centrum jeszcze nie działa, bo Holdline jest na razie propozycją.</p></li>
 </ol>`,
 
     firmware: `
 <p class="eyebrow">firmware</p>
 <h1>Firmware: pobieranie, weryfikacja i własna kompilacja</h1>
 <p class="lede">Pobierz pliki dla swojej płytki i sprawdź, czy nikt ich nie zmienił. Jeśli nie chcesz ufać gotowej binarce, skompiluj firmware ze źródeł według kroków poniżej.</p>
-<div class="toc"><a href="#/firmware#releases">Pobierz firmware</a><a href="#/firmware#verify">Zweryfikuj plik firmware'u</a><a href="#/firmware#build">Skompiluj własny firmware</a></div>
+<div class="toc"><a href="#/firmware#releases">Pobierz firmware</a><a href="#/firmware#verify">Zweryfikuj plik firmware'u</a><a href="#/firmware#flash">Pierwsze wgranie kablem</a><a href="#/firmware#build">Skompiluj własny firmware</a></div>
 
 <h2 id="releases">Pobieranie firmware'u</h2>
-<p>Wybierz swoją płytkę i pobierz trzy pliki: <code>firmware.bin</code>, <code>manifest.json</code> i <code>manifest.sig</code>. Potem <a href="#/firmware#verify">zweryfikuj je poniżej</a>.</p>
+<p>Wybierz swoją płytkę i pobierz trzy pliki: <code>firmware.bin</code>, <code>manifest.json</code> i <code>manifest.sig</code>. Potem <a href="#/firmware#verify">zweryfikuj je poniżej</a>. To aktualizacje dla węzła, na którym Holdline już działa. Na nową płytkę wgraj najpierw <a href="#/firmware#flash">pełny obraz</a>.</p>
 <div id="rel-list"><p>…</p></div>
 
 <h2 id="verify">Weryfikacja firmware'u</h2>
@@ -316,24 +316,35 @@ export default {
 <div class="cta" style="margin-top:0"><button class="btn" id="v-demo" type="button">Wypróbuj na wydaniu demo</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">czekam na pliki: 0/3</span></div>
 <div id="v-result" aria-live="polite"></div>
 
-<h2 id="build">Własna kompilacja firmware'u</h2>
-<p>Własna kompilacja to najsilniejsza forma weryfikacji, bo kompilujesz dokładnie wskazany commit i nie musisz ufać gotowej binarce. Nazwy środowisk, cele i sposób wgrywania mogą się zmieniać, aktualne wartości {{UP}}.</p>
+<h2 id="flash">Pierwsze wgranie kablem</h2>
+<p>Na nową płytkę firmware wgrywa się za pierwszym razem przez USB, jako pełny obraz z końcówką <code>.factory.bin</code>. Z samym <code>firmware.bin</code> pusta płytka nie wystartuje.</p>
 <ol class="steps">
-  <li><h3>Zainstaluj PlatformIO</h3><p>Firmware Meshtastic kompiluje się w PlatformIO. Zainstaluj CLI lub rozszerzenie VS Code zgodnie z instrukcją na <a href="https://platformio.org" rel="noopener">platformio.org</a>.</p><pre><code>pip install platformio</code></pre></li>
-  <li><h3>Sklonuj repozytorium firmware'u Meshtastic</h3><p>Zanotuj commit, z którego budujesz, i porównaj go z <code>upstream_commit</code> w manifeście wydania.</p><pre><code>git clone https://github.com/meshtastic/firmware.git
-cd firmware
-git rev-parse HEAD   # musi zgadzać się z upstream_commit w manifeście</code></pre></li>
-  <li><h3>Wybierz środowisko dla swojej płytki</h3><p>Środowiska to sekcje <code>[env:…]</code> w <code>platformio.ini</code>. Dla płytki DIY najpierw skopiuj <code>variants/diy_s3_eink</code> z <a href="{{REPO}}">naszego repozytorium</a> do drzewa firmware'u. Dokładna nazwa <code>&lt;env-name&gt;</code>: {{UP}}.</p><pre><code>pio project config | grep "env:"   # lub przejrzyj platformio.ini</code></pre></li>
-  <li><h3>Skompiluj</h3><pre><code>pio run -e &lt;env-name&gt;</code></pre></li>
-  <li><h3>Wgraj na płytkę</h3><p><b>Najpierw podłącz antenę.</b> Potem wgraj firmware przez USB za pomocą PlatformIO albo oficjalnego flashera webowego <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a>.</p><pre><code>pio run -e &lt;env-name&gt; --target upload</code></pre></li>
-  <li><h3>Sprawdź wynik</h3><p>Pobrany <code>.bin</code> sprawdź <a href="#/firmware#verify">wyżej na tej stronie</a>. Po kompilacji ze źródeł porównaj hash swojej binarki z hashem w manifeście dla tego samego commita upstream.</p></li>
+  <li><h3>Pobierz obraz dla swojej płytki</h3><p>Na <a href="{{REPO}}/releases" rel="noopener">GitHubie</a> znajdź najnowsze wydanie, które ma wśród plików obraz dla twojej płytki. Plik ma w nazwie nazwę płytki i kończy się na <code>.factory.bin</code>. Jeśli żadnego tam nie ma, <a href="#/firmware#build">skompiluj go samodzielnie</a>.</p><p>Wydawca nie podpisuje tych obrazów. Porównaj hash pobranego pliku z plikiem <code>SHA256SUMS</code> z tego samego wydania.</p></li>
+  <li><h3>Podłącz antenę i USB</h3><p><b>Najpierw antena.</b> Nadawanie bez niej może zniszczyć radio. Na czas wgrywania odłącz baterię. W ESP32-S3-DevKitC-1 użyj złącza z opisem UART.</p></li>
+  <li><h3>Wgraj obraz pod adres 0x0</h3><p>Najprościej użyć <a href="https://espressif.github.io/esptool-js/" rel="noopener">narzędzia internetowego Espressif</a>, producenta układu. Otwórz je w przeglądarce Chrome lub Edge, wybierz plik i jako adres wpisz <code>0x0</code>.</p><p>W wierszu poleceń użyj <a href="https://docs.espressif.com/projects/esptool/en/latest/esp32s3/installation.html" rel="noopener">esptool</a> i zamiast <code>firmware.factory.bin</code> wpisz nazwę swojego pliku:</p><pre><code>esptool --chip esp32s3 write-flash 0x0 firmware.factory.bin</code></pre><p>Jeśli narzędzie nie połączy się z płytką, przytrzymaj przycisk BOOT (na płytkach Heltec PRG) i krótko naciśnij RST.</p></li>
+  <li><h3>Spójrz na ekran</h3><p>Po restarcie pokaże „Unit is not activated”. Co dalej, opisuje <a href="#/hardware#connect">Podłączenie własnego węzła</a>.</p></li>
 </ol>
-<h3>Oficjalne źródła</h3>
-<ul>
-  <li>Kod źródłowy i środowiska kompilacji: <a href="https://github.com/meshtastic/firmware" rel="noopener">github.com/meshtastic/firmware</a></li>
-  <li>Dokumentacja: <a href="https://meshtastic.org/docs/" rel="noopener">meshtastic.org/docs</a></li>
-  <li>Flasher webowy: <a href="https://flasher.meshtastic.org" rel="noopener">flasher.meshtastic.org</a></li>
-</ul>`,
+
+<h2 id="build">Własna kompilacja firmware'u</h2>
+<p>Własna kompilacja to najsilniejsza forma weryfikacji, bo kompilujesz dokładnie wskazany commit i nie musisz ufać gotowej binarce. Firmware Holdline to Meshtastic w ustalonej wersji z naszym modułem i zmianami. Kod źródłowy Meshtastic skrypt pobierze sam. Zwykły Meshtastic nie pokazuje ostrzeżeń Holdline.</p>
+<ol class="steps">
+  <li><h3>Przygotuj komputer</h3><p>Potrzebujesz Linuksa, macOS albo WSL w Windows, a w nim git, Node.js 20 lub nowszy i Python od 3.10 do 3.14. W Ubuntu doinstaluj też pakiet <code>python3-venv</code>.</p></li>
+  <li><h3>Wybierz katalog</h3><p>W jego ścieżce nie może być spacji, bo kompilacja skończy się błędem.</p><p>Jeśli chcesz porównać wynik z wydaniem na górze strony, potrzebujesz Linuksa i tych samych katalogów, których używa serwer GitHuba, bo ścieżki wpływają na zawartość pliku. Tak je przygotujesz:</p><pre><code>sudo mkdir -p /home/runner/work/Holdline
+sudo chown -R "$USER" /home/runner
+cd /home/runner/work/Holdline
+export PLATFORMIO_CORE_DIR=/home/runner/.platformio</code></pre></li>
+  <li><h3>Sklonuj repozytorium Holdline</h3><p>W <code>version</code> wpisz wersję, którą chcesz skompilować. Znajdziesz ją wyżej, na liście wydań.</p><pre><code>version=0.0.4-dev
+git clone https://github.com/MatejPetrik007/Holdline.git
+cd Holdline
+git checkout "firmware-v$version"</code></pre></li>
+  <li><h3>Zainstaluj narzędzia</h3><p>PlatformIO i jego pakiety mają ustalone wersje, żeby wynik zawsze był taki sam.</p><pre><code>python3 -m venv build/venv
+source build/venv/bin/activate
+PIP_CONSTRAINT=firmware/household/constraints-build.txt pip install -r firmware/household/requirements-build.txt</code></pre></li>
+  <li><h3>Skompiluj firmware</h3><p>Dla innej płytki wpisz <code>heltec-vision-master-e213</code>, <code>heltec-vision-master-e290</code> albo <code>diy-s3-eink</code>. Pierwsza kompilacja trwa około 10–20 minut i zajmuje 8 GB na dysku.</p><pre><code>HOLDLINE_VERSION="$version" firmware/household/build.sh heltec-wireless-paper</code></pre></li>
+  <li><h3>Porównaj hash</h3><p>Na koniec skrypt wypisze <code>sha256</code> pliku <code>firmware.bin</code>. W katalogach z kroku 2 powinien wyjść taki sam jak przy tym wydaniu na górze strony.</p></li>
+  <li><h3>Wgraj go na płytkę</h3><p>Dla nowej płytki jest w <code>build/out/heltec-wireless-paper/</code> plik <code>firmware.factory.bin</code>. Dalej postępuj jak przy <a href="#/firmware#flash">pierwszym wgraniu kablem</a>.</p></li>
+</ol>
+<p>Szczegóły i testy bez sprzętu są w pliku <a href="{{REPO}}/blob/main/firmware/README.md" rel="noopener">firmware/README.md</a> w repozytorium Holdline. Holdline opiera się na projekcie <a href="https://github.com/meshtastic/firmware" rel="noopener">Meshtastic</a>.</p>`,
 
     solar: `
 <p class="eyebrow">zasilanie poza siecią</p>
@@ -361,9 +372,9 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 <h2>Wskazówki montażowe</h2>
 <ul>
   <li>Skieruj panel na południe i z myślą o zimie pochyl go o około 45–60°. Z bardziej stromego panelu śnieg łatwiej się zsuwa.</li>
-  <li><b>Ogniw Li-ion nie wolno ładować poniżej 0 °C.</b> Na mróz użyj ładowarki z odcięciem temperaturowym lub ogniwa LiFePO4 z odpowiednią ładowarką.</li>
+  <li><b>Ogniw Li-ion nie wolno ładować poniżej 0 °C.</b> Na mróz użyj ładowarki z odcięciem temperaturowym, która w porę przerwie ładowanie. Ogniwa LiFePO4 nie pomogą. Ich też nie wolno ładować poniżej zera, a firmware nie jest przystosowany do ich napięcia.</li>
   <li>Użyj wodoszczelnej obudowy IP65 z zaworem odpowietrzającym, a zewnętrzną antenę zamontuj jak najwyżej. Wysokość ma większe znaczenie niż moc.</li>
-  <li>Dla klientów solarnych włącz w firmwarze tryby oszczędzania energii ({{UP_DOCS}}).</li>
+  <li>Trybu oszczędzania energii nie trzeba włączać. Po aktywacji firmware Holdline sam śpi między wiadomościami.</li>
 </ul>`,
 
 
@@ -376,7 +387,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 <h2 id="who">Kto co by dostał</h2>
 <div class="grid">
   <div class="card"><div class="feature-icon">⠿</div><h3>Osoby niewidome i słabowidzące</h3>
-    <ul><li>Klawiatura brajlowska (6- lub 8-punktowa, akordowa), która pisze prosto do węzła.</li><li>Wiadomości czyta na głos czytnik ekranu w telefonie przez aplikację Meshtastic ({{UP_DOCS}}).</li><li>Oznaczenia dotykowe na obudowie i przyciskach, skrócona instrukcja w brajlu i jako audio.</li></ul>
+    <ul><li>Klawiatura brajlowska (6- lub 8-punktowa, akordowa), która pisze prosto do węzła.</li><li>Wiadomości w aplikacji Holdline czyta na głos czytnik ekranu w telefonie.</li><li>Oznaczenia dotykowe na obudowie i przyciskach, skrócona instrukcja w brajlu i jako audio.</li></ul>
     <p class="small">Dostawa kurierem, w razie potrzeby przez technika.</p></div>
   <div class="card"><div class="feature-icon">≋</div><h3>Osoby głuche i słabosłyszące</h3>
     <ul><li>Opaska haptyczna Pro z 8 silniczkami wokół nadgarstka.</li><li>Opaska sama rozpoznaje ważne dźwięki (syrena, czujnik dymu, dzwonek, pukanie, twoje imię) i nadaje każdemu własny wzór wibracji.</li><li>Wiadomości z mesh wibrują i pojawiają się na ekranie E-Ink.</li><li>Opcjonalny hub nasłuchowy pokazuje napisy na żywo z mowy w pomieszczeniu na ekranie E-Ink i w telefonie.</li><li>Do huba można dołączyć ekran z językiem migowym, z wiadomościami i ostrzeżeniami w polskim lub czeskim języku migowym. <a href="#/access#sign">Jak to działa →</a></li></ul>
@@ -481,24 +492,24 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
   <li>Przykręć antenę, zawsze zanim węzeł dostanie zasilanie.</li>
   <li>Podłącz panel słoneczny. Wtyczki nie da się włożyć odwrotnie.</li>
   <li>Zamontuj węzeł jak najwyżej, panelem na południe.</li>
-  <li>Naciśnij przycisk. Ekran pokaże <code>MESH · n nodes</code>.</li>
+  <li>Spójrz na ekran. Pokaże „Brak aktualnych wiadomości.” albo ostatnie ostrzeżenie.</li>
 </ol></div></details>
 <details class="qa"><summary>Czy muszę lutować?</summary><div><p>Nie. Dostarczane węzły byłyby całkowicie złożone. Lutują tylko osoby, które budują własny węzeł, i dla nich schematy oraz pinout są publiczne.</p></div></details>
 <details class="qa"><summary>Chcę zbudować własny węzeł. Jak to zrobić krok po kroku?</summary><div>
 <ol>
-  <li><b>Najpierw test na biurku.</b> Podłącz DevKitC przez USB, wgraj firmware (zob. <a href="#/firmware#build">własna kompilacja firmware'u</a>) i zanim cokolwiek podłączysz, sprawdź, czy płytka startuje.</li>
+  <li><b>Najpierw test na biurku.</b> Podłącz DevKitC przez USB i wgraj obraz <code>diy-s3-eink</code> (zob. <a href="#/firmware#flash">pierwsze wgranie kablem</a>). Na czas tej próby połącz GPIO1 i GPIO7 z GND, bo inaczej firmware może zmierzyć rozładowaną baterię albo czekać na wyświetlacz. W logu szeregowym (115200 baud) pojawi się <code>Holdline … on diy-s3-eink</code>, a potem błąd, bo brakuje radia. Następnie usuń obie zworki.</li>
   <li><b>Antena na moduł radiowy.</b> Zawsze podłącz antenę, zanim radio dostanie zasilanie. Nadawanie bez niej może zniszczyć SX1262.</li>
   <li><b>Podłącz radio</b> (SPI + BUSY, DIO1, RESET) według <a href="#/hardware#pins">pinoutu zestawu DIY</a>. Przewody powinny być krótkie, poniżej 10 cm.</li>
   <li><b>Podłącz moduł e-paper</b> (SPI + DC, RST, BUSY). Dzieli 3V3 i GND.</li>
-  <li><b>Wgraj wariant DIY</b> i sprawdź, czy ekran rysuje, a radio się inicjalizuje (log szeregowy 115200 baud).</li>
+  <li><b>Włącz węzeł ponownie</b> i sprawdź, czy ekran rysuje, a log nie zgłasza już braku radia.</li>
   <li><b>Dodaj zasilanie:</b> panel → ładowarka → bateria → regulator 3,3 V → pin 3V3. Do GPIO1 podłącz dzielnik baterii 100k/100k.</li>
   <li><b>Włóż wszystko do obudowy</b> IP65 z dławikiem kablowym na przewód panelu. Antena powinna być na zewnątrz i jak najwyżej.</li>
 </ol>
 <p>Części i gdzie je kupić: <a href="#/hardware#bom">Sprzęt → części</a>.</p></div></details>
-<details class="qa"><summary>Czy mogę użyć SX1276 / RFM95 zamiast SX1262?</summary><div><p>Meshtastic obsługuje kilka radiów, ale zestaw pinów jest inny (DIO0 zamiast BUSY/DIO1) i trzeba zmienić wariant. SX1262 zalecamy ze względu na mniejszy pobór prądu i lepszą czułość. Obsługa radiów: {{UP}}.</p></div></details>
-<details class="qa"><summary>Jakiej częstotliwości używać w Polsce i Czechach?</summary><div><p>Pasmo EU 868 MHz, w Meshtastic region <code>EU_868</code>. Do własnej budowy kup radio i antenę w wersji 868 MHz. Dostarczane węzły byłyby już ustawione. W innych krajach sprawdź lokalne przepisy i listę regionów ({{UP_DOCS}}).</p></div></details>
+<details class="qa"><summary>Czy mogę użyć SX1276 / RFM95 zamiast SX1262?</summary><div><p>Bez zmian nie. Firmware Holdline zakłada radio SX1262. SX1276 ma inne piny (DIO0 zamiast BUSY i DIO1), więc trzeba by zmienić definicję płytki i samodzielnie skompilować firmware. SX1262 pobiera też mniej prądu i ma lepszą czułość.</p></div></details>
+<details class="qa"><summary>Jakiej częstotliwości używać w Polsce i Czechach?</summary><div><p>Pasmo EU 868 MHz. Firmware Holdline ma je ustawione na stałe i innego nie obsługuje. Do własnej budowy kup radio i antenę w wersji 868 MHz.</p></div></details>
 <details class="qa"><summary>Ekran pozostaje pusty. Co teraz?</summary><div><p>W gotowym węźle sprawdź wtyczkę panelu i pozwól baterii ładować się kilka godzin w świetle dziennym. Jeśli to nie pomoże, <a href="#/faq#ask">zadaj pytanie</a>. We własnym węźle sprawdź połączenia BUSY i RST, upewnij się, że model wyświetlacza w wariancie pasuje do twojego panelu (2,13″ i 2,9″ mają inne sterowniki), i zmierz 3,3 V na module. Na płytkach Heltec wyświetlacz jest zasilany przez Vext (GPIO45, LOW = włączone).</p></div></details>
-<details class="qa"><summary>Jak podłączyć węzeł do sieci?</summary><div><p>We własnym węźle ustaw region, a potem użyj URL kanału, który operator opublikuje w kanale tylko do odczytu. Dostarczane węzły byłyby już podłączone. Instrukcja: <a href="#/hardware#connect">Sprzęt → podłączenie własnego węzła</a>.</p></div></details>
+<details class="qa"><summary>Jak podłączyć węzeł do sieci?</summary><div><p>Dostarczane węzły byłyby już podłączone. Na własny węzeł najpierw wgraj firmware Holdline. Kanał i klucze sieci wgra do niego potem kablem centrum kryzysowe. Instrukcja: <a href="#/hardware#connect">Sprzęt → podłączenie własnego węzła</a>.</p></div></details>
 <details class="qa"><summary>Skąd mam wiedzieć, że firmware jest autentyczny?</summary><div><p>Strona <a href="#/firmware#verify">Firmware</a> sprawdza w przeglądarce hash SHA-256 oraz podpisy ML-DSA-65 i Ed25519. Potem porównaj odcisk klucza z tym, który jest w README na GitHubie.</p></div></details>
 <details class="qa"><summary>Czy klawiaturę brajlowską lub opaskę haptyczną można podłączyć samodzielnie?</summary><div><p>Tak. Oba dodatki to open hardware. Klawiatura używa I²C na GPIO17/18, a opaska haptyczna Pro modułu szeregowego na GPIO15/16. Instrukcja: <a href="#/access#build">Dostępność → własna budowa</a>.</p></div></details>
 <details class="qa"><summary>Co robi mesh podczas blackoutu?</summary><div><p>Dalej dostarcza wiadomości, gdy stacje komórkowe milkną. Jak to wygląda, pokazuje <a href="#/demo">symulacja blackoutu</a>.</p></div></details>
