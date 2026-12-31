@@ -17,10 +17,10 @@ final class Strings {
   };
 
   String get connectTitle => _in('Vaše jednotka', 'Twoje urządzenie', 'Your unit');
-  String get connectIntro => _in('Telefon se s jednotkou spojí přes Bluetooth. Internet je potřeba jen ke stažení aktualizace.', 'Telefon łączy się z urządzeniem przez Bluetooth. Internet jest potrzebny tylko do pobrania aktualizacji.', 'The phone connects to the unit over Bluetooth. You need the internet only to download an update.');
+  String get connectIntro => _in('Nejdřív stiskněte tlačítko na jednotce, tím ji na dvě minuty probudíte. Telefon se s ní pak spojí přes Bluetooth. Internet je potřeba jen ke stažení aktualizace.', 'Najpierw naciśnij przycisk na urządzeniu, to je wybudzi na dwie minuty. Potem telefon połączy się z nim przez Bluetooth. Internet jest potrzebny tylko do pobrania aktualizacji.', 'First press the button on the unit, which wakes it for two minutes. The phone then connects to it over Bluetooth. You need the internet only to download an update.');
   String get connectSearch => _in('Najít jednotku', 'Znajdź urządzenie', 'Find the unit');
   String get connectSearching => _in('Hledám jednotky v okolí', 'Szukam urządzeń w pobliżu', 'Looking for units nearby');
-  String get connectNone => _in('Zatím nic. Jděte blíž k jednotce a ověřte, že je zapnutá.', 'Na razie nic. Podejdź bliżej urządzenia i sprawdź, czy jest włączone.', 'Nothing yet. Move closer to the unit and check that it is on.');
+  String get connectNone => _in('Zatím nic. Stiskněte tlačítko na jednotce a zůstaňte u ní. Když spí, telefon ji nevidí.', 'Na razie nic. Naciśnij przycisk na urządzeniu i zostań przy nim. Kiedy śpi, telefon go nie widzi.', 'Nothing yet. Press the button on the unit and stay close to it. While it sleeps, the phone cannot see it.');
   String connectConnecting(Object a) => _in('Připojuji se k jednotce ${a}', 'Łączę się z urządzeniem ${a}', 'Connecting to ${a}');
   String get connectPin => _in('Při prvním spojení ukáže jednotka na displeji šestimístný kód. Opište ho do telefonu.', 'Przy pierwszym połączeniu urządzenie pokaże na ekranie sześciocyfrowy kod. Przepisz go do telefonu.', 'The first time, the unit shows a six-digit code on its screen. Enter it on the phone.');
   String get connectDemo => _in('Vyzkoušet bez jednotky', 'Wypróbuj bez urządzenia', 'Try it without a unit');
@@ -43,6 +43,10 @@ final class Strings {
   String alertUntil(Object a) => _in('Platí do ${a}', 'Ważny do ${a}', 'Valid until ${a}');
   String alertExpired(Object a) => _in('Už neplatí, platnost skončila ${a}', 'Już nieważny, wygasł ${a}', 'No longer valid, ended ${a}');
   String alertOriginal(Object a) => _in('Původní text (${a}). Překlad nebyl odeslán.', 'Tekst oryginalny (${a}). Tłumaczenie nie zostało wysłane.', 'Original text (${a}). No translation was sent.');
+  String get alertConfirm => _in('Potvrdit přečtení', 'Potwierdź przeczytanie', 'Confirm that I have read it');
+  String get alertConfirmNote => _in('Krizový štáb uvidí, že výstrahu u vás někdo četl.', 'Sztab kryzysowy zobaczy, że ktoś u Ciebie przeczytał alert.', 'The crisis centre will see that somebody here has read the alert.');
+  String get alertConfirmed => _in('Přečtení potvrzeno. Štáb se to dozví s dalším hlášením jednotky.', 'Przeczytanie potwierdzone. Sztab dowie się o tym z następnego raportu urządzenia.', 'Confirmed. The crisis centre will learn it from the unit\'s next report.');
+  String get alertKnown => _in('Krizový štáb ví, že jste výstrahu četli.', 'Sztab kryzysowy wie, że alert został przeczytany.', 'The crisis centre knows that you have read the alert.');
   String get alertNote => _in('Výstrahy hlásí jednotka. Telefon je ukazuje, jen když je připojený a aplikace je otevřená.', 'Alerty zgłasza urządzenie. Telefon pokazuje je tylko wtedy, gdy jest połączony, a aplikacja otwarta.', 'The unit raises the alarm. The phone shows alerts only while it is connected and the app is open.');
   String get alertUnsupported => _in('Firmware této jednotky neumí výstrahu předat telefonu. Čtěte ji na displeji jednotky.', 'Oprogramowanie tego urządzenia nie potrafi przekazać alertu do telefonu. Czytaj go na ekranie urządzenia.', 'This unit\'s firmware cannot hand alerts to the phone. Read them on the unit\'s screen.');
   String get askTitle => _in('Dotaz krizovému štábu', 'Pytanie do sztabu kryzysowego', 'Ask the crisis centre');
@@ -52,14 +56,15 @@ final class Strings {
   String askLength(Object a, Object b) => _in('${a} z ${b}', '${a} z ${b}', '${a} of ${b}');
   String get askPrivacy => _in('Dotaz přečte jen krizový štáb. Odpověď zveřejní všem, bez vašeho jména.', 'Pytanie przeczyta tylko sztab kryzysowy. Odpowiedź opublikuje dla wszystkich, bez Twojego nazwiska.', 'Only the crisis centre can read the question. It publishes the answer to everyone, without your name.');
   String get askAccepted => _in('Jednotka dotaz převzala a pošle ho krizovému štábu. Odpověď se ukáže na jejím displeji.', 'Urządzenie przyjęło pytanie i wyśle je do sztabu kryzysowego. Odpowiedź pojawi się na jego ekranie.', 'The unit has taken the question and will send it to the crisis centre. The answer will appear on its screen.');
+  String get askSent => _in('Dotaz je odeslaný. Čeká se, až ho krizový štáb potvrdí.', 'Pytanie wysłane. Czekamy, aż sztab kryzysowy je potwierdzi.', 'The question has been sent. Waiting for the crisis centre to confirm it.');
+  String get askArrived => _in('Dotaz dorazil krizovému štábu. Odpověď se ukáže na displeji jednotky.', 'Pytanie dotarło do sztabu kryzysowego. Odpowiedź pojawi się na ekranie urządzenia.', 'The question has reached the crisis centre. The answer will appear on the unit\'s screen.');
+  String get askAnswered => _in('Přišla odpověď. Přečtěte si ji na displeji jednotky.', 'Jest odpowiedź. Przeczytaj ją na ekranie urządzenia.', 'There is an answer. Read it on the unit\'s screen.');
   String get askAgain => _in('Další dotaz', 'Kolejne pytanie', 'Another question');
   String askWait(Object a) => _in('Další dotaz půjde odeslat za ${a} min.', 'Kolejne pytanie można wysłać za ${a} min.', 'You can send the next question in ${a} min.');
-  String get topic1 => _in('Zdravotní pomoc', 'Pomoc medyczna', 'Medical help');
   String get topic2 => _in('Voda a jídlo', 'Woda i żywność', 'Water and food');
   String get topic3 => _in('Elektřina a teplo', 'Prąd i ogrzewanie', 'Power and heating');
   String get topic4 => _in('Evakuace a úkryt', 'Ewakuacja i schronienie', 'Evacuation and shelter');
   String get topic5 => _in('Jiný dotaz', 'Inne pytanie', 'Other question');
-  String get topic1Text => _in('Potřebuji zdravotní pomoc. Kam se mám obrátit?', 'Potrzebuję pomocy medycznej. Gdzie mam się zgłosić?', 'I need medical help. Where should I go?');
   String get topic2Text => _in('Kde je pitná voda a jídlo?', 'Gdzie jest woda pitna i żywność?', 'Where can I get drinking water and food?');
   String get topic3Text => _in('Kdy bude obnovena elektřina a kde se lze ohřát?', 'Kiedy wróci prąd i gdzie można się ogrzać?', 'When will power be back and where can I get warm?');
   String get topic4Text => _in('Mám se evakuovat? Kde je úkryt?', 'Czy mam się ewakuować? Gdzie jest schronienie?', 'Should I evacuate? Where is the shelter?');
@@ -76,6 +81,14 @@ final class Strings {
   String updateDone(Object a) => _in('Hotovo. V jednotce je verze ${a}.', 'Gotowe. W urządzeniu jest wersja ${a}.', 'Done. The unit runs version ${a}.');
   String get updateUnconfirmed => _in('Aktualizace je odeslaná, ale jednotka se po restartu neozvala. Podívejte se na její displej a připojte se znovu.', 'Aktualizacja została wysłana, ale urządzenie nie odezwało się po restarcie. Sprawdź jego ekran i połącz się ponownie.', 'The update was sent, but the unit has not come back after its restart. Look at its screen and connect again.');
   String updateUnchanged(Object a) => _in('Jednotka běží dál na verzi ${a}. Aktualizace se neujala.', 'Urządzenie działa dalej na wersji ${a}. Aktualizacja się nie powiodła.', 'The unit still runs version ${a}. The update did not take.');
+  String get reportTitle => _in('Hlášení krizovému štábu', 'Raport dla sztabu kryzysowego', 'Report to the crisis centre');
+  String get reportNote => _in('Asi jednou denně, a když dorazí výstraha, posílá jednotka štábu šifrované hlášení: verzi firmwaru, stav baterie, přijaté výstrahy a jestli je někdo potvrdil, sílu signálu, restarty a chyby. Polohu neposílá. Vypnout ho může jen štáb.', 'Mniej więcej raz dziennie, a także po nadejściu alertu, urządzenie wysyła do sztabu zaszyfrowany raport: wersję oprogramowania, stan baterii, odebrane alerty i czy ktoś je potwierdził, siłę sygnału, restarty i błędy. Nie wysyła położenia. Wyłączyć raport może tylko sztab.', 'About once a day, and when an alert arrives, the unit sends the crisis centre an encrypted report: firmware version, battery level, the alerts received and whether somebody has confirmed them, signal strength, restarts and errors. It does not send its location. Only the crisis centre can switch it off.');
+  String reportLast(Object a) => _in('Poslední hlášení ${a}.', 'Ostatni raport ${a}.', 'Last report ${a}.');
+  String get reportReceived => _in('Štáb ho přijal.', 'Sztab go odebrał.', 'The crisis centre has received it.');
+  String get reportUnconfirmed => _in('Štáb zatím nepotvrdil, že ho má.', 'Sztab jeszcze nie potwierdził odbioru.', 'The crisis centre has not confirmed it yet.');
+  String get reportNone => _in('Od zapnutí jednotka zatím žádné hlášení neposlala.', 'Od włączenia urządzenie nie wysłało jeszcze raportu.', 'The unit has sent no report since it was switched on.');
+  String reportNext(Object a) => _in('Další asi ${a}.', 'Następny około ${a}.', 'The next one at about ${a}.');
+  String get reportOff => _in('Tato jednotka štábu nic nehlásí.', 'To urządzenie nie wysyła raportów do sztabu.', 'This unit sends no reports to the crisis centre.');
   String get languageTitle => _in('Jazyk jednotky', 'Język urządzenia', 'Unit language');
   String get languageNote => _in('V tomto jazyce ukazuje jednotka výstrahy, pokud v něm přijdou.', 'W tym języku urządzenie pokazuje alerty, jeśli w nim przyjdą.', 'The unit shows alerts in this language if they are sent in it.');
   String get detailsTitle => _in('O jednotce', 'O urządzeniu', 'About the unit');

@@ -2,6 +2,8 @@
 package cz.holdline.core
 
 import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The frames between a unit and its paired phone (firmware/protocol/README.md, "Local link").
@@ -45,7 +47,7 @@ object LocalLink {
 }
 
 enum class Op(val code: Int) {
-    HELLO(0x01), READ(0x03), WRITE(0x04), SET_LANG(0x07), ASK(0x09), ALERT(0x0b),
+    HELLO(0x01), READ(0x03), WRITE(0x04), SET_LANG(0x07), ASK(0x09), ALERT(0x0b), CONFIRM(0x0c), REPORT(0x0d), QUESTIONS(0x0e),
     UPDATE_BEGIN(0x10), UPDATE_DATA(0x11), UPDATE_END(0x12),
 }
 
@@ -65,6 +67,8 @@ class Reply(val op: Int, val status: Status, val seq: Int, val total: Int, val d
 data class UnitInfo(
     val activated: Boolean,
     val router: Boolean,
+    /** Knows [Op.CONFIRM], [Op.REPORT] and [Op.QUESTIONS]. Firmware before 0.0.4 does not. */
+    val reports: Boolean,
     /** The unit trusts the published test keys: anybody can sign an alert for it. */
     val testKeys: Boolean,
     val unitId: UInt,
@@ -81,6 +85,7 @@ data class UnitInfo(
             return UnitInfo(
                 activated = flags and 1 != 0,
                 router = flags and 8 != 0,
+                reports = flags and 16 != 0,
                 testKeys = flags and 0x80 != 0,
                 unitId = d.u32(1),
                 version = Version.unpack(d.u32(5)),
@@ -101,6 +106,10 @@ data class UnitAlert(
     val expired: Boolean,
     /** No translation into the unit's language was sent, so this is the original text. */
     val original: Boolean,
+    /** Somebody has confirmed that he has read it, here or on the unit. */
+    val confirmed: Boolean,
+    /** The crisis centre knows about the confirmation. */
+    val known: Boolean,
     val issuedAt: Instant,
     val expiresAt: Instant,
     val language: String,
@@ -115,11 +124,46 @@ data class UnitAlert(
                 severity = when (d[4].toInt()) { 1 -> Severity.INFO; 2 -> Severity.WARNING; else -> Severity.DANGER },
                 expired = d[5].toInt() and 1 != 0,
                 original = d[5].toInt() and 2 != 0,
+                confirmed = d[5].toInt() and 4 != 0,
+                known = d[5].toInt() and 8 != 0,
                 issuedAt = Instant.ofEpochSecond(d.u32(6).toLong()),
                 expiresAt = Instant.ofEpochSecond(d.u32(10).toLong()),
                 language = String(d, 14, 2, Charsets.US_ASCII),
                 text = String(d, 16, d.size - 16, Charsets.UTF_8),
             )
+        }
+    }
+}
+
+/** What the unit reports to the crisis centre about itself: only when. Times are from now. */
+data class UnitReport(
+    /** The crisis centre can switch the reports off. */
+    val on: Boolean,
+    /** The crisis centre has confirmed the last one. */
+    val received: Boolean,
+    /** Null when the unit has sent none since its start. */
+    val sentAgo: Duration?,
+    val next: Duration?,
+) {
+    companion object {
+        fun parse(d: ByteArray): UnitReport? {
+            if (d.size < 9) return null
+            val flags = d[0].toInt()
+            fun time(at: Int) = d.u32(at).takeIf { it != UInt.MAX_VALUE }?.toLong()?.seconds
+            return UnitReport(on = flags and 1 != 0, received = flags and 2 != 0, sentAgo = time(1), next = time(5))
+        }
+    }
+}
+
+/** The unit's numbers for them, in the order of what happens to a question. */
+enum class QuestionState(val code: Int) { WAITING(1), SENT(2), ARRIVED(4), ANSWERED(3) }
+
+/** A question the unit has taken over. Its text stays with whoever has written it. */
+data class UnitQuestion(val id: UInt, val state: QuestionState) {
+    companion object {
+        /** The newest first. A state that this app does not know counts as sent. */
+        fun parse(d: ByteArray): List<UnitQuestion> = List(d.size / 5) { i ->
+            UnitQuestion(d.u32(5 * i), QuestionState.entries.find { it.code == d[5 * i + 4].toInt() } ?: QuestionState.SENT)
         }
     }
 }

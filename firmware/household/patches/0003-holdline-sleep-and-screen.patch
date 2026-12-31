@@ -1,8 +1,8 @@
 diff --git a/src/PowerFSM.cpp b/src/PowerFSM.cpp
-index 3079f31..310b4e7 100644
+index 3ba24b2..b073598 100644
 --- a/src/PowerFSM.cpp
 +++ b/src/PowerFSM.cpp
-@@ -356,6 +356,10 @@ void PowerFSM_setup()
+@@ -382,6 +382,10 @@ void PowerFSM_setup()
                        config.device.role == meshtastic_Config_DeviceConfig_Role_ROUTER_LATE)
                           ? 1
                           : 0);
@@ -13,7 +13,7 @@ index 3079f31..310b4e7 100644
      bool hasPower = isPowered();
  
      LOG_INFO("PowerFSM init, USB power=%d", hasPower ? 1 : 0);
-@@ -466,7 +470,8 @@ void PowerFSM_setup()
+@@ -495,7 +499,8 @@ void PowerFSM_setup()
      // Don't add power saving transitions if we are a power saving tracker or sensor or have Wifi enabled. Sleep will be initiated
      // through the modules
  
@@ -53,10 +53,10 @@ index 1f31094..eae5dfb 100644
  
      textLeft = "";
 diff --git a/src/graphics/niche/InkHUD/Persistence.cpp b/src/graphics/niche/InkHUD/Persistence.cpp
-index f588060..740a103 100644
+index 33f96aa..9def25a 100644
 --- a/src/graphics/niche/InkHUD/Persistence.cpp
 +++ b/src/graphics/niche/InkHUD/Persistence.cpp
-@@ -7,6 +7,12 @@ using namespace NicheGraphics;
+@@ -8,6 +8,12 @@ using namespace NicheGraphics;
  // Load settings and latestMessage data
  void InkHUD::Persistence::loadSettings()
  {
@@ -66,14 +66,14 @@ index f588060..740a103 100644
 +    settings.tips.safeShutdownSeen = true;
 +    return;
 +#endif
+     const uint8_t maxTileCount = settings.userTiles.maxCount;
      // Load the InkHUD settings from flash, and check version number
      // We should only consider the version number if the InkHUD flashdata component reports that we *did* actually load flash data
-     Settings loadedSettings;
 diff --git a/src/nimble/NimbleBluetooth.cpp b/src/nimble/NimbleBluetooth.cpp
-index e01c32c..3061f31 100644
+index b5a3376..6b4a576 100644
 --- a/src/nimble/NimbleBluetooth.cpp
 +++ b/src/nimble/NimbleBluetooth.cpp
-@@ -881,6 +881,20 @@ bool NimbleBluetooth::isConnected()
+@@ -900,6 +900,20 @@ bool NimbleBluetooth::isConnected()
      return nimbleBluetoothConnHandle.load() != BLE_HS_CONN_HANDLE_NONE;
  }
  
@@ -95,10 +95,10 @@ index e01c32c..3061f31 100644
  {
  #if defined(CONFIG_IDF_TARGET_ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32C6)
 diff --git a/src/sleep.cpp b/src/sleep.cpp
-index 5c86519..ee8e149 100644
+index 1af0288..f40fd46 100644
 --- a/src/sleep.cpp
 +++ b/src/sleep.cpp
-@@ -78,6 +78,10 @@ RTC_DATA_ATTR int bootCount = 0;
+@@ -81,6 +81,10 @@ RTC_DATA_ATTR int bootCount = 0;
   */
  void setCPUFast(bool on)
  {

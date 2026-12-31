@@ -17,6 +17,7 @@ void main() {
   UnitInfo unit(String floor, {bool testKeys = false}) => UnitInfo(
     activated: true,
     router: false,
+    reports: true,
     testKeys: testKeys,
     unitId: 1,
     version: Version.parse(floor)!,

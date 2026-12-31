@@ -27,7 +27,8 @@ size_t LocalLink::handle(Bytes in, uint8_t reply[kMaxDataPayload])
     case kOpHello: {
         RadioConfig rc;
         out[0] = (uint8_t)((unit_.provisioned() ? kHelloProvisioned : 0) | (unit_.hasUnitKey() ? kHelloHasKey : 0) |
-                           (unit_.radioConfig(rc) ? kHelloHasBundle : 0) | (unit_.isRouter() ? kHelloRouter : 0) | (host_.devKeys() ? kHelloDevKeys : 0));
+                           (unit_.radioConfig(rc) ? kHelloHasBundle : 0) | (unit_.isRouter() ? kHelloRouter : 0) | (host_.devKeys() ? kHelloDevKeys : 0) |
+                           kHelloReports);
         wr32(out + 1, unit_.unitId());
         Version v;
         parseVersion(host_.version(), strlen(host_.version()), v);
@@ -157,7 +158,8 @@ size_t LocalLink::handle(Bytes in, uint8_t reply[kMaxDataPayload])
             if (download_) {
                 wr32(download_, info.msg_id);
                 download_[4] = info.severity;
-                download_[5] = c.is_fallback ? kLocalAlertOriginal : 0;
+                download_[5] = (uint8_t)((c.is_fallback ? kLocalAlertOriginal : 0) | (info.confirmed() ? kLocalAlertConfirmed : 0) |
+                                         (info.confirmationKnown() ? kLocalAlertKnown : 0));
                 wr32(download_ + 6, info.issued_at);
                 wr32(download_ + 10, info.expires_at);
                 download_[14] = c.lang.size == 2 ? (uint8_t)c.lang.data[0] : '?';
@@ -171,6 +173,47 @@ size_t LocalLink::handle(Bytes in, uint8_t reply[kMaxDataPayload])
             }
         }
         delete[] buf;
+        break;
+    }
+    case kOpConfirm:
+        if (data.size == 4) {
+            r = unit_.confirmAlert(rd32(data.data), true) ? Result::Ok : Result::Expired;
+            host_.alertConfirmed();
+        } else
+            r = Result::Malformed;
+        break;
+    case kOpReport: {
+        const ReportInfo info = unit_.reportInfo();
+        out[0] = (uint8_t)((info.on ? kLocalReportOn : 0) | (info.received ? kLocalReportReceived : 0));
+        wr32(out + 1, info.sent_ago_s);
+        wr32(out + 5, info.next_s);
+        outLen = 9;
+        r = Result::Ok;
+        break;
+    }
+    case kOpQuestions: {
+        bool listed[kQuestionSlots] = {false};
+        for (size_t k = 0; k < kQuestionSlots; k++) {
+            QuestionInfo newest;
+            size_t at = 0;
+            for (size_t i = 0; i < kQuestionSlots; i++) {
+                const QuestionInfo q = unit_.questionAt(i);
+                if (q.state == QuestionState::Empty || listed[i])
+                    continue;
+                if (newest.state == QuestionState::Empty || q.asked_at > newest.asked_at ||
+                    (q.asked_at == newest.asked_at && q.question_id > newest.question_id)) {
+                    newest = q;
+                    at = i;
+                }
+            }
+            if (newest.state == QuestionState::Empty)
+                break;
+            listed[at] = true;
+            wr32(out + outLen, newest.question_id);
+            out[outLen + 4] = (uint8_t)newest.state;
+            outLen += 5;
+        }
+        r = Result::Ok;
         break;
     }
     case kOpUpdateBegin:

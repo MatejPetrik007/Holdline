@@ -109,6 +109,23 @@ public actor UnitClient {
         }
     }
 
+    /// Somebody has read this alert. The unit tells the crisis centre with its next report.
+    public func confirm(_ alert: UnitAlert) async throws {
+        _ = try await one { try await self.exchange(.confirm, data: alert.id.le) }
+    }
+
+    public func report() async throws -> UnitReport {
+        let reply = try await one { try await self.exchange(.report) }
+        guard let report = UnitReport(reply.data) else { throw UnitError.refused(.report, .malformed) }
+        return report
+    }
+
+    /// What has become of the questions the unit has taken over, the newest first.
+    public func questions() async throws -> [UnitQuestion] {
+        let reply = try await one { try await self.exchange(.questions) }
+        return UnitQuestion.list(reply.data)
+    }
+
     public func setLanguage(_ code: String) async throws {
         _ = try await one { try await self.exchange(.setLanguage, data: Data(code.utf8)) }
     }

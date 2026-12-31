@@ -14,7 +14,8 @@ namespace
 {
 constexpr uint32_t kTurnS = 60;    // how long one page of one alert stays on the screen
 constexpr uint32_t kReturnS = 120; // this long after the last press on another screen, the alerts come back
-constexpr uint8_t kLanguage = hl::kQuestionCategories + 1, kBack = kLanguage + 1; // the items after the questions
+constexpr uint32_t kReadS = 4;     // a press so soon after an alert has come to the screen was not meant for it
+constexpr uint8_t kLanguage = hl::kQuestionCategories + 1, kReport = kLanguage + 1, kBack = kReport + 1; // after the questions
 
 InkHUD::HoldlineAlertApplet *alertApplet = nullptr;
 InkHUD::HoldlineFaqApplet *faqApplet = nullptr;
@@ -32,6 +33,14 @@ std::string timeNote(hl::Ui what, uint32_t t)
     return b;
 }
 void touched() { lastTurn = holdline::platform().uptimeSeconds(); }
+std::string reportNote() // empty when the crisis centre has switched the reports off
+{
+    const hl::ReportInfo info = holdlineModule->unit().reportInfo();
+    char b[160] = "";
+    if (info.on)
+        hl::reportNote(lang(), info.sent_ago_s, info.received, info.next_s, b, sizeof(b));
+    return b;
+}
 void pressed() // somebody is there: the light has done its job
 {
     touched();
@@ -182,6 +191,25 @@ void InkHUD::HoldlineAlertApplet::onButtonLongPress()
     requestUpdate();
 }
 
+// This input is on only while the alert on the screen waits for somebody to confirm it. Then the next such alert comes.
+void InkHUD::HoldlineAlertApplet::onButtonShortPress()
+{
+    pressed();
+    const uint32_t up = holdline::platform().uptimeSeconds();
+    if (up - shownAt < kReadS)
+        return;
+    setInputsSubscribed(BUTTON_SHORT, false); // until the picture shows that there is another one
+    holdlineModule->confirmAlert(msgId);
+    hl::AlertInfo a;
+    for (size_t i = 0; holdlineModule->unit().alertInfo(i, a); i++)
+        if (!a.confirmed()) {
+            index = i;
+            page = 0;
+            break;
+        }
+    requestUpdate();
+}
+
 // E-Ink keeps this picture without power, maybe for days: the most severe alert that is valid, until when it is
 // valid, and that nothing new will come (SPEC 5.4).
 void InkHUD::HoldlineAlertApplet::onShutdown()
@@ -218,6 +246,12 @@ void InkHUD::HoldlineAlertApplet::onRender(bool)
                                unit.alertAt(index = 0, info, alert, messageBuf, sizeof(messageBuf)));
     pages = 1;
     msgId = any ? info.msg_id : 0;
+    if (msgId != shownId) {
+        shownId = msgId;
+        shownAt = holdline::platform().uptimeSeconds();
+    }
+    const bool asks = any && !info.confirmed() && !off;
+    setInputsSubscribed(BUTTON_SHORT, asks);
     if (!any) {
         const int16_t bottom = height() - noteHeight(foot);
         drawHeader("Holdline");
@@ -243,11 +277,22 @@ void InkHUD::HoldlineAlertApplet::onRender(bool)
             hl::originalNote(lang(), chosen.lang, b, sizeof(b));
             note = b;
         }
+        if (info.confirmed())
+            note = ui(info.confirmationKnown() ? hl::Ui::ConfirmationKnown : hl::Ui::Confirmed) + (note.empty() ? "" : " · " + note);
         foot = timeNote(hl::Ui::Issued, info.issued_at) + (note.empty() ? "" : " · " + note); // an old alert must look old
+    }
+    int16_t low = height();
+    if (asks) { // what to do with the button, white on black
+        setFont(fontSmall);
+        low -= fontSmall.lineHeight() + 3;
+        fillRect(0, low + 1, width(), height() - low - 1, BLACK);
+        setTextColor(WHITE);
+        printAt(width() / 2, low + 2, parse(ui(hl::Ui::ConfirmHint)), CENTER);
+        setTextColor(BLACK);
     }
 
     // The larger font if the text fits. The user can force the small one (accessibility: more text at once).
-    int16_t bottom = height() - noteHeight(foot);
+    int16_t bottom = low - noteHeight(foot);
     auto fits = [&](AppletFont font) {
         setFont(font);
         return top + (int32_t)getWrappedTextHeight(0, width(), text) <= bottom;
@@ -257,7 +302,7 @@ void InkHUD::HoldlineAlertApplet::onRender(bool)
             when = timeNote(hl::Ui::Issued, info.issued_at);
             when = when.substr(when.find(' ') + 1);
             foot = note;
-            bottom = height() - noteHeight(foot);
+            bottom = low - noteHeight(foot);
         }
         setFont(fontSmall);
     } else
@@ -313,7 +358,7 @@ void InkHUD::HoldlineFaqApplet::onButtonLongPress()
     requestUpdate();
 }
 
-// ------------------------------------------------------------------ ask / status / language
+// ------------------------------------------------------------------ ask / status / language / reports
 void InkHUD::HoldlineAskApplet::onForeground() { pressed(); }
 
 uint8_t InkHUD::HoldlineAskApplet::firstItem() { return holdlineModule->unit().isRouter() ? kLanguage : hl::kFirstQuestionCategory; } // a router asks nothing
@@ -321,11 +366,27 @@ uint8_t InkHUD::HoldlineAskApplet::firstItem() { return holdlineModule->unit().i
 void InkHUD::HoldlineAskApplet::setSelecting(bool on)
 {
     selecting = on;
+    report = false;
     setInputsSubscribed(BUTTON_SHORT, on); // while the list is open, a short press moves the marker
+}
+
+// SPEC 5.9: the household can read what the unit tells the crisis centre, and when it did so last.
+void InkHUD::HoldlineAskApplet::renderReport()
+{
+    const int16_t top = getHeaderHeight() + 2;
+    const std::string note = reportNote();
+    const std::string text = note.empty() ? ui(hl::Ui::ReportOff) : note + "\n" + ui(hl::Ui::ReportText);
+    setFont(fontSmall);
+    pages = printPage(parse(text), top, top, height(), page);
+    drawHeader(parse(ui(hl::Ui::ReportTitle) + pageMark(page, pages)));
 }
 
 void InkHUD::HoldlineAskApplet::onRender(bool)
 {
+    if (report) {
+        renderReport();
+        return;
+    }
     hl::Unit &unit = holdlineModule->unit();
     drawHeader(parse(ui(hl::Ui::AskTitle)));
     setFont(fontSmall);
@@ -337,26 +398,33 @@ void InkHUD::HoldlineAskApplet::onRender(bool)
             hl::QuestionInfo q = unit.questionAt(i);
             if (q.state == hl::QuestionState::Empty)
                 continue;
-            hl::Ui id = q.state == hl::QuestionState::Answered ? hl::Ui::QuestionAnswered
-                        : q.state == hl::QuestionState::Sent ? hl::Ui::QuestionSent
-                                                             : hl::Ui::QuestionWaiting;
+            hl::Ui id = q.state == hl::QuestionState::Answered  ? hl::Ui::QuestionAnswered
+                        : q.state == hl::QuestionState::Arrived ? hl::Ui::QuestionArrived
+                        : q.state == hl::QuestionState::Sent    ? hl::Ui::QuestionSent
+                                                                : hl::Ui::QuestionWaiting;
             if (y + line > height() - 2 * line)
                 break;
             printAt(0, y, parse("#" + std::to_string(q.question_id) + " " + ui(id)));
             y += line;
         }
+        const std::string note = parse(reportNote());
+        if (y + line / 2 + (int32_t)getWrappedTextHeight(0, width(), note) <= height() - 2 * line)
+            printWrapped(0, y + line / 2, width(), note);
         if (!lastResult.empty())
             printAt(0, height() - 2 * line, parse(lastResult));
         printAt(0, height() - line, parse(ui(unit.isRouter() ? hl::Ui::Language : hl::Ui::AskOpen)));
         return;
     }
     for (uint8_t i = firstItem(); i <= kBack && y + line <= height(); i++) {
-        std::string label = i == kLanguage ? ui(hl::Ui::Language) : i == kBack ? ui(hl::Ui::Back) : hl::categoryLabel(i, lang());
+        std::string label = i == kLanguage ? ui(hl::Ui::Language)
+                            : i == kReport ? ui(hl::Ui::ReportTitle)
+                            : i == kBack   ? ui(hl::Ui::Back)
+                                           : hl::categoryLabel(i, lang());
         printAt(0, y, parse((i == item ? "> " : "  ") + label));
         y += line;
     }
     if (y + line <= height())
-        printAt(0, height() - line, parse(ui(hl::Ui::AskHint)));
+        printAt(0, height() - line, parse(ui(item < kLanguage ? hl::Ui::AskHint : hl::Ui::ChooseHint)));
 }
 
 void InkHUD::HoldlineAskApplet::onButtonShortPress()
@@ -370,25 +438,30 @@ void InkHUD::HoldlineAskApplet::onButtonShortPress()
 void InkHUD::HoldlineAskApplet::onButtonLongPress()
 {
     pressed();
-    if (!selecting) {
+    if (report) {
+        if (++page >= pages)
+            report = false;
+    } else if (!selecting) {
         item = firstItem();
         lastResult.clear();
         setSelecting(true);
     } else if (item == kLanguage) {
         holdlineModule->cycleLanguage(); // SPEC 5.6: the one setting a user may change here
+    } else if (item == kReport) {
+        setSelecting(false);
+        report = true;
+        page = 0;
     } else if (item == kBack) {
         setSelecting(false);
     } else {
         uint32_t wait = 0;
         hl::Result r = holdlineModule->ask(hl::categoryQuestion(item, lang()), item, wait);
-        char buf[80];
-        if (r == hl::Result::Ok)
-            snprintf(buf, sizeof(buf), "%s", hl::uiText(hl::Ui::QuestionWaiting, lang()));
-        else if (r == hl::Result::RateLimited)
+        char buf[80] = ""; // when it has worked, the list of questions says how far this one is
+        if (r == hl::Result::RateLimited)
             snprintf(buf, sizeof(buf), hl::uiText(hl::Ui::QuestionTooSoon, lang()), (unsigned)((wait + 59) / 60));
         else if (r == hl::Result::NotProvisioned)
             snprintf(buf, sizeof(buf), "%s", hl::uiText(hl::Ui::NotProvisioned, lang()));
-        else
+        else if (r != hl::Result::Ok)
             snprintf(buf, sizeof(buf), "%s", hl::resultName(r));
         lastResult = buf;
         setSelecting(false);

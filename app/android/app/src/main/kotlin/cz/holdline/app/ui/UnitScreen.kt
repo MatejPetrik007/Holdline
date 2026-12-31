@@ -3,6 +3,7 @@ package cz.holdline.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -50,8 +51,10 @@ import androidx.compose.ui.unit.dp
 import cz.holdline.app.AlertState
 import cz.holdline.app.AskState
 import cz.holdline.app.R
+import cz.holdline.app.ReportState
 import cz.holdline.app.UiState
 import cz.holdline.app.UpdateState
+import cz.holdline.core.QuestionState
 import cz.holdline.core.Release
 import cz.holdline.core.Severity
 import cz.holdline.core.UnitAlert
@@ -68,6 +71,7 @@ fun UnitScreen(
     unit: UnitInfo,
     demo: Boolean,
     onDisconnect: () -> Unit,
+    onConfirm: (UnitAlert) -> Unit,
     onAsk: (Int, String) -> Unit,
     onAskAgain: () -> Unit,
     onLanguage: (String) -> Unit,
@@ -96,9 +100,10 @@ fun UnitScreen(
         }
         // The update comes first while it runs and when it has just ended: it needs the person's attention.
         if (state.update.urgent) UpdateSection(state.update, unit, onCheck, onUpdate)
-        AlertSection(state.alert)
+        AlertSection(state.alert, confirms = unit.reports, enabled = !busy, onConfirm)
         if (unit.activated && !unit.router) AskSection(state.ask, enabled = !busy, onAsk, onAskAgain)
         if (!state.update.urgent) UpdateSection(state.update, unit, onCheck, onUpdate)
+        state.report?.let { ReportSection(it) }
         LanguageSection(unit.language, enabled = !busy, onLanguage)
         Section(R.string.details_title) {
             Detail(R.string.details_version, unit.version.toString())
@@ -133,26 +138,41 @@ private fun Detail(label: Int, value: String) = Row {
 
 // ---- alert
 @Composable
-private fun AlertSection(state: AlertState) = Column(
-    Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+private fun AlertSection(state: AlertState, confirms: Boolean, enabled: Boolean, onConfirm: (UnitAlert) -> Unit) = Column(
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
-    when (state) {
-        is AlertState.Shown -> AlertBlock(state.alert)
-        AlertState.Loading, AlertState.None -> Surface(
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            shape = RoundedCornerShape(16.dp),
-        ) {
-            Text(
-                stringResource(if (state == AlertState.None) R.string.alert_none else R.string.alert_title),
-                Modifier.fillMaxWidth().padding(20.dp), style = MaterialTheme.typography.headlineSmall,
-                color = if (state == AlertState.None) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
-            )
+    Box(Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) {
+        when (state) {
+            is AlertState.Shown -> AlertBlock(state.alert)
+            AlertState.Loading, AlertState.None -> Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Text(
+                    stringResource(if (state == AlertState.None) R.string.alert_none else R.string.alert_title),
+                    Modifier.fillMaxWidth().padding(20.dp), style = MaterialTheme.typography.headlineSmall,
+                    color = if (state == AlertState.None) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+                )
+            }
+            AlertState.Unsupported -> Banner(stringResource(R.string.alert_unsupported))
         }
-        AlertState.Unsupported -> Banner(stringResource(R.string.alert_unsupported))
     }
+    if (state is AlertState.Shown && confirms && !state.alert.expired) Confirmation(state.alert, enabled) { onConfirm(state.alert) }
     if (state != AlertState.Unsupported) Quiet(stringResource(R.string.alert_note))
+}
+
+@Composable
+private fun Confirmation(alert: UnitAlert, enabled: Boolean, onConfirm: () -> Unit) {
+    if (alert.confirmed) {
+        Text(
+            stringResource(if (alert.known) R.string.alert_known else R.string.alert_confirmed),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.primary,
+        )
+        return
+    }
+    Button(onClick = onConfirm, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled) { Text(stringResource(R.string.alert_confirm)) }
+    Quiet(stringResource(R.string.alert_confirm_note))
 }
 
 @Composable
@@ -185,8 +205,10 @@ private fun Instant.shown(): String =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(LocalConfiguration.current.locales[0]).withZone(ZoneId.systemDefault()).format(this)
 
 // ---- question
+/** Topic 1 was medical help. It is not offered: a question can wait for hours. */
+private const val FIRST_TOPIC = 2
 private val topics = listOf(
-    R.string.topic_1 to R.string.topic_1_text, R.string.topic_2 to R.string.topic_2_text, R.string.topic_3 to R.string.topic_3_text,
+    R.string.topic_2 to R.string.topic_2_text, R.string.topic_3 to R.string.topic_3_text,
     R.string.topic_4 to R.string.topic_4_text, R.string.topic_5 to R.string.topic_5_text,
 )
 
@@ -194,8 +216,14 @@ private val topics = listOf(
 @Composable
 private fun AskSection(state: AskState, enabled: Boolean, onAsk: (Int, String) -> Unit, onAskAgain: () -> Unit) = Section(R.string.ask_title) {
     Text(stringResource(R.string.ask_112), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
-    if (state == AskState.Accepted) {
-        Text(stringResource(R.string.ask_accepted), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    if (state is AskState.Accepted) {
+        val progress = when (state.state) {
+            QuestionState.WAITING -> R.string.ask_accepted
+            QuestionState.SENT -> R.string.ask_sent
+            QuestionState.ARRIVED -> R.string.ask_arrived
+            QuestionState.ANSWERED -> R.string.ask_answered
+        }
+        Text(stringResource(progress), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         OutlinedButton(onClick = onAskAgain) { Text(stringResource(R.string.ask_again)) }
         return@Section
     }
@@ -204,12 +232,13 @@ private fun AskSection(state: AskState, enabled: Boolean, onAsk: (Int, String) -
     val prepared = topics.map { stringResource(it.second) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         topics.forEachIndexed { i, (label, _) ->
+            val number = i + FIRST_TOPIC
             FilterChip(
-                selected = topic == i + 1, enabled = enabled,
+                selected = topic == number, enabled = enabled,
                 onClick = {
                     // A prepared sentence may be replaced, the person's own words may not.
                     val own = text.isNotBlank() && text !in prepared
-                    topic = if (topic == i + 1) 0 else i + 1
+                    topic = if (topic == number) 0 else number
                     if (!own) text = if (topic == 0) "" else prepared[i]
                 },
                 label = { Text(stringResource(label)) },
@@ -230,6 +259,18 @@ private fun AskSection(state: AskState, enabled: Boolean, onAsk: (Int, String) -
         onClick = { onAsk(topic, text.trim()) }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
         enabled = enabled && state != AskState.Sending && length in 1..UnitClient.MAX_QUESTION,
     ) { Text(stringResource(R.string.ask_send)) }
+}
+
+// ---- reports to the crisis centre
+@Composable
+private fun ReportSection(report: ReportState) = Section(R.string.report_title) {
+    val news = listOfNotNull(
+        report.last?.let { stringResource(R.string.report_last, it.shown()) } ?: stringResource(R.string.report_none),
+        report.last?.let { stringResource(if (report.received) R.string.report_received else R.string.report_unconfirmed) },
+        report.next?.let { stringResource(R.string.report_next, it.shown()) },
+    )
+    Text(if (report.on) news.joinToString(" ") else stringResource(R.string.report_off))
+    if (report.on) Quiet(stringResource(R.string.report_note))
 }
 
 // ---- update

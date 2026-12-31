@@ -33,6 +33,16 @@ constexpr uint8_t kBatteryUnknown = 0xff;
 constexpr uint32_t kQuestionMinIntervalS = 600;
 constexpr uint32_t kQuestionMaxPerDay = 10;
 constexpr uint32_t kRelayQuestionsPerSourcePerHour = 6;
+constexpr uint32_t kRelayReportsPerSourcePerHour = 12;
+// How much of the allowed air time may be gone (percent) before a unit stops relaying something: reports and
+// receipts first, then everything except alerts it has verified.
+constexpr uint8_t kAirTimeForReports = 50, kAirTimeForOthers = 75;
+// Reports to the crisis centre (hl_report.h)
+constexpr uint32_t kReportIntervalS = 86400;     // the regular one; the bundle can override it
+constexpr uint32_t kReportMinIntervalS = 600;
+constexpr uint32_t kReportWindowS = 1800;        // after an alert; the alert can override it
+constexpr uint32_t kReportMinWindowS = 60;
+constexpr uint32_t kReportsOff = 0xffffffff;     // as either of the two: none
 constexpr uint32_t kMaxAlertLifetimeS = 7 * 86400;
 constexpr uint32_t kKeyGraceS = 86400;
 constexpr size_t kFaqCapacity = 50;
@@ -42,7 +52,7 @@ constexpr size_t kFaqCapacity = 50;
 // the next part of town. See firmware/DECISIONS.md, "Rebroadcast cancellation".
 constexpr uint8_t kCancelAfterDupes = 2;
 
-enum PacketType : uint8_t { kAlert = 1, kFaq = 2, kQuestion = 3, kCancel = 4, kKeys = 5, kBundle = 6 };
+enum PacketType : uint8_t { kAlert = 1, kFaq = 2, kQuestion = 3, kCancel = 4, kKeys = 5, kBundle = 6, kStatus = 7, kReceipt = 8 };
 enum Severity : uint8_t { kInfo = 1, kWarning = 2, kDanger = 3 };
 
 enum class Result : uint8_t {
@@ -111,6 +121,9 @@ struct Header {
 // False when the packet is shorter than a header or the version is not ours.
 bool parseHeader(Bytes packet, Header &h);
 void writeHeader(const Header &h, uint8_t out[kHeaderLen]);
-inline uint8_t maxPartsFor(uint8_t type) { return type == kKeys ? kMaxPartsRoot : type == kQuestion ? 1 : kMaxParts; }
+inline uint8_t maxPartsFor(uint8_t type)
+{
+    return type == kKeys ? kMaxPartsRoot : type == kQuestion || type == kStatus || type == kReceipt ? 1 : kMaxParts;
+}
 
 } // namespace hl

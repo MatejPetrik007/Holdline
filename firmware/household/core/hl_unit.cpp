@@ -17,6 +17,20 @@ constexpr uint32_t kSaveClockEveryS = 6 * 3600;
 void alertName(size_t i, char out[12]) { snprintf(out, 12, "alert%u", (unsigned)(i % 10)); }
 void faqName(size_t i, char out[12]) { snprintf(out, 12, "faq%02u", (unsigned)(i % 100)); }
 void keysName(uint32_t root_id, char out[16]) { snprintf(out, 16, "keys%u", (unsigned)root_id); }
+
+// The counters of questions and reports are AES-GCM nonces and must never repeat for a key. When the last value of one
+// is lost, it goes on from a random place, far above anything a unit can have counted to. 0: there is no randomness.
+uint32_t afterLoss()
+{
+    uint8_t r[4];
+    return randomBytes(r, sizeof(r)) ? (rd32(r) & 0x7fffffffu) | 0x01000000u : 0;
+}
+// A message that did not verify or could not be used, as opposed to one that this unit does not need.
+bool refusal(Result r)
+{
+    return r == Result::Malformed || r == Result::UnknownKey || r == Result::BadSignature || r == Result::KeyNotValid || r == Result::Expired ||
+           r == Result::NotAuthorized || r == Result::Storage || r == Result::Internal;
+}
 } // namespace
 
 Unit::Unit(Storage &storage, Platform &platform, Listener &listener)
@@ -230,7 +244,7 @@ void Unit::loadQuestions()
         const uint8_t *p = b + 1;
         for (auto &q : questions_) {
             q.info.question_id = rd32(p);
-            q.info.state = p[4] <= 3 ? (QuestionState)p[4] : QuestionState::Empty;
+            q.info.state = p[4] <= (uint8_t)QuestionState::Arrived ? (QuestionState)p[4] : QuestionState::Empty;
             q.info.asked_at = rd32(p + 5);
             q.info.faq_id = rd32(p + 9);
             q.ref = rd32(p + 13);
@@ -247,6 +261,43 @@ void Unit::loadQuestions()
         }
     }
     delete[] b;
+}
+
+bool Unit::saveReport()
+{
+    uint8_t b[1 + 4 + 4 + 2 + 1 + kAlertSlots * 6];
+    b[0] = kFmt;
+    wr32(b + 1, reserved_report_id_);
+    wr32(b + 5, reported_version_);
+    wr16(b + 9, starts_);
+    b[11] = crashes_;
+    for (size_t i = 0; i < kAlertSlots; i++) {
+        uint8_t *p = b + 12 + i * 6;
+        wr32(p, alerts_[i].info.msg_id);
+        p[4] = alerts_[i].info.state;
+        p[5] = alerts_[i].info.known;
+    }
+    return storage_.write("report", Bytes(b, sizeof(b)));
+}
+
+bool Unit::loadReport() // after the alerts
+{
+    uint8_t b[1 + 4 + 4 + 2 + 1 + kAlertSlots * 6];
+    size_t n = 0;
+    if (!storage_.read("report", b, sizeof(b), n) || n != sizeof(b) || b[0] != kFmt)
+        return false;
+    reserved_report_id_ = rd32(b + 1);
+    reported_version_ = rd32(b + 5);
+    starts_ = rd16(b + 9);
+    crashes_ = b[11];
+    for (size_t i = 0; i < kAlertSlots; i++) {
+        const uint8_t *p = b + 12 + i * 6;
+        if (alerts_[i].used && alerts_[i].info.msg_id == rd32(p)) {
+            alerts_[i].info.state |= p[4];
+            alerts_[i].info.known = p[5];
+        }
+    }
+    return true;
 }
 
 bool Unit::writeSealed(const char *name, const Header &h, Bytes message)
@@ -270,12 +321,8 @@ void Unit::begin(const RootKey *pinned, size_t n_pinned)
         if (trust_.addRoot(pinned[i]))
             pinned_ids_[n_pinned_++] = pinned[i].root_id;
     loadConfig();
-    if ((!loadState() || reserved_question_id_ == 0) && cfg_.has_key) {
-        // The question counter is the AES-GCM nonce and must never repeat for this key. Its last value
-        // is lost, so go on from a random place, far above anything a unit can have counted to.
-        uint8_t r[4];
-        reserved_question_id_ = randomBytes(r, sizeof(r)) ? (rd32(r) & 0x7fffffffu) | 0x01000000u : 0; // 0: ask() refuses
-    }
+    if ((!loadState() || reserved_question_id_ == 0) && cfg_.has_key)
+        reserved_question_id_ = afterLoss(); // 0: ask() refuses
     next_question_id_ = reserved_question_id_;
 
     uint8_t *big = new (std::nothrow) uint8_t[kMaxBundle];
@@ -333,6 +380,18 @@ void Unit::begin(const RootKey *pinned, size_t n_pinned)
     loadQuestions();
     limiter_.configure(cfg_.q_min_interval, cfg_.q_max_per_day);
     delete[] big;
+
+    if ((!loadReport() || reserved_report_id_ == 0) && cfg_.has_key)
+        reserved_report_id_ = afterLoss();
+    next_report_id_ = reserved_report_id_;
+    if (cfg_.locked) {
+        Health health;
+        platform_.health(health);
+        starts_++;
+        crashes_ += health.restart == RestartReason::Crash;
+        saveReport();
+    }
+    startReports();
 }
 
 void Unit::tick()
@@ -349,13 +408,14 @@ bool Unit::shouldRelay(Bytes payload, uint32_t from, uint32_t to, bool to_broadc
     return relay_.decide(payload, from, to, to_broadcast, platform_.uptimeSeconds()) == RelayPolicy::Decision::Relay;
 }
 
-bool Unit::mayRelay(Bytes payload, uint32_t from, uint32_t to, bool to_broadcast, bool air_time_short)
+bool Unit::mayRelay(Bytes payload, uint32_t from, uint32_t to, bool to_broadcast, uint8_t air_time_used)
 {
     if (!relay_.permitted(payload, to, to_broadcast))
         return false;
     if (to_broadcast && verified_.take(payload, platform_.uptimeSeconds()))
         return true;
-    return !air_time_short && shouldRelay(payload, from, to, to_broadcast);
+    const uint8_t type = payload.data[1];
+    return air_time_used <= (type == kStatus || type == kReceipt ? kAirTimeForReports : kAirTimeForOthers) && shouldRelay(payload, from, to, to_broadcast);
 }
 
 bool Unit::wasSeen(const Header &h) const
@@ -385,8 +445,10 @@ Result Unit::onPacket(Bytes payload)
     Header h;
     if (!parseHeader(payload, h) || payload.size > kMaxPayload)
         return Result::Malformed;
+    if (h.type == kReceipt)
+        return handleReceipt(h, payload.from(kHeaderLen));
     if (h.type != kAlert && h.type != kFaq && h.type != kCancel && h.type != kKeys)
-        return Result::Unsupported; // a unit never processes QUESTION, and BUNDLE is wired-only
+        return Result::Unsupported; // a unit never processes QUESTION and STATUS, and BUNDLE is wired-only
     if (h.type == kKeys) {
         if (!trust_.root(h.key_id))
             return Result::UnknownKey;
@@ -420,6 +482,10 @@ Result Unit::onPacket(Bytes payload)
     }
     if (result == Result::Ok && (h.type == kAlert || h.type == kCancel))
         verified_.add(h, Bytes(msg_, n));
+    if (refusal(result)) {
+        refused_ += refused_ < 255;
+        refused_why_ = (uint8_t)result;
+    }
     if (result == Result::BadSignature)
         reasm_.failed(slot);
     else
@@ -521,6 +587,7 @@ Result Unit::handleAlert(const Header &h, Bytes body, const KeyEntry &key, Bytes
     info.severity = a.severity;
     info.issued_at = a.issued_at;
     info.expires_at = a.expires_at;
+    info.state = kAlertReceived;
 
     int slot = load_slot_;
     if (slot < 0) {
@@ -550,8 +617,11 @@ Result Unit::handleAlert(const Header &h, Bytes body, const KeyEntry &key, Bytes
     s.used = true;
     s.epoch = h.epoch;
     s.info = info;
+    s.report_window = a.report_window_s;
     if (!from_storage) {
         saveState();
+        saveReport();
+        schedule_.alert(platform_.uptimeSeconds(), s.report_window);
         listener_.onAlert(h.msg_id);
     }
     return Result::Ok;
@@ -639,7 +709,7 @@ Result Unit::handleFaq(const Header &h, Bytes body, const KeyEntry &key, Bytes m
     uint32_t answered = 0;
     if (f.answers_question_ref != 0)
         for (auto &q : questions_)
-            if ((q.info.state == QuestionState::Waiting || q.info.state == QuestionState::Sent) && q.ref == f.answers_question_ref) {
+            if (q.info.state != QuestionState::Empty && q.info.state != QuestionState::Answered && q.ref == f.answers_question_ref) {
                 q.info.state = QuestionState::Answered;
                 q.info.faq_id = f.faq_id;
                 answered = q.info.question_id;
@@ -719,6 +789,21 @@ bool Unit::alertAt(size_t index, AlertInfo &info, Alert &view, uint8_t *buf, siz
         if (!authentic || !decodeAlert(body, view))
             continue;
         info = s.info;
+        return true;
+    }
+    return false;
+}
+
+bool Unit::confirmAlert(uint32_t msg_id, bool in_app)
+{
+    for (auto &s : alerts_) {
+        if (!s.used || s.info.msg_id != msg_id || expired(s.info))
+            continue;
+        const uint8_t state = s.info.state | (in_app ? kAlertConfirmedInApp : kAlertConfirmed);
+        if (state != s.info.state) {
+            s.info.state = state;
+            saveReport();
+        }
         return true;
     }
     return false;
@@ -846,6 +931,164 @@ void Unit::markSent(uint32_t question_id)
 
 QuestionInfo Unit::questionAt(size_t slot) const { return slot < kQuestionSlots ? questions_[slot].info : QuestionInfo(); }
 
+// ------------------------------------------------------------------ reports
+void Unit::startReports()
+{
+    schedule_.configure(cfg_.report_interval);
+    if (!cfg_.locked || !cfg_.has_key)
+        return;
+    Health health;
+    platform_.health(health);
+    const uint32_t up = platform_.uptimeSeconds();
+    schedule_.start(up, health.version != reported_version_);
+    const int newest = validSlot(0);
+    if (newest >= 0)
+        schedule_.alert(up, alerts_[newest].report_window);
+}
+
+// Reserved in flash in blocks BEFORE use, like the ids of questions. 0: that failed.
+uint32_t Unit::newReportId()
+{
+    if (next_report_id_ >= reserved_report_id_ && reserved_report_id_) {
+        reserved_report_id_ = next_report_id_ + 16;
+        if (!saveReport()) {
+            reserved_report_id_ = next_report_id_;
+            return 0;
+        }
+    }
+    return reserved_report_id_ ? next_report_id_++ : 0;
+}
+
+bool Unit::nextReport(uint8_t out[kMaxPayload], size_t &n, uint32_t &to_node)
+{
+    if (!cfg_.locked || !cfg_.has_key)
+        return false;
+    const uint32_t up = platform_.uptimeSeconds();
+    if (validSlot(0) < 0)
+        schedule_.noAlert();
+    Status s;
+    s.reason = schedule_.due(up);
+    if (!s.reason)
+        return false;
+    // To the next crisis-centre radio, if there is one, when the last report was not confirmed.
+    size_t radios = 0;
+    while (radios < kMaxNodeIds && trust_.authorityNodeFor(cfg_.regions, cfg_.n_regions, radios, to_node))
+        radios++;
+    if (!radios || !trust_.authorityNodeFor(cfg_.regions, cfg_.n_regions, unanswered_ % radios, to_node))
+        return false;
+    const uint32_t id = newReportId();
+    if (!id) {
+        schedule_.postpone(up, 3600);
+        return false;
+    }
+    // The alerts, newest first. After an alert those that are valid, or at least the newest: it may have expired.
+    bool listed[kAlertSlots] = {false};
+    while (s.n_alerts < kStatusAlerts) {
+        int newest = -1;
+        for (int i = 0; i < (int)kAlertSlots; i++)
+            if (alerts_[i].used && !listed[i] && (newest < 0 || alerts_[i].info.issued_at > alerts_[newest].info.issued_at))
+                newest = i;
+        if (newest < 0)
+            break;
+        const AlertInfo &a = alerts_[newest].info;
+        listed[newest] = true;
+        if (s.reason == kStatusAlert && s.n_alerts && expired(a))
+            continue;
+        s.alerts[s.n_alerts].msg_id = a.msg_id;
+        s.alerts[s.n_alerts++].state = a.state;
+    }
+    platform_.health(s.health);
+    s.router = cfg_.router;
+    s.uptime_s = up;
+    s.starts = starts_;
+    s.crashes = crashes_;
+    s.refused = refused_;
+    s.refused_why = refused_why_;
+    s.bulletin = trust_.serial(cfg_.bundle_root);
+    uint8_t plain[kStatusMax];
+    if (sealStatus(cfg_.unit_key, cfg_.unit_id, id, Bytes(plain, encodeStatus(s, plain)), out, n) != Result::Ok)
+        return false;
+    pending_.id = id;
+    pending_.reason = s.reason;
+    memcpy(pending_.alerts, s.alerts, sizeof(s.alerts));
+    pending_.n_alerts = s.n_alerts;
+    return true;
+}
+
+void Unit::reportSent()
+{
+    const uint32_t up = platform_.uptimeSeconds();
+    for (size_t i = sizeof(reports_) / sizeof(reports_[0]) - 1; i; i--)
+        reports_[i] = reports_[i - 1];
+    reports_[0] = pending_;
+    schedule_.sent(up, pending_.reason);
+    report_sent_ = up ? up : 1;
+    report_received_ = false;
+    unanswered_++;
+    Health health;
+    platform_.health(health);
+    if (pending_.reason != kStatusAlert && health.version != reported_version_) {
+        reported_version_ = health.version;
+        saveReport();
+    }
+}
+
+ReportInfo Unit::reportInfo() const
+{
+    ReportInfo r;
+    r.on = cfg_.locked && cfg_.has_key && schedule_.on();
+    if (r.on) {
+        const uint32_t up = platform_.uptimeSeconds();
+        r.sent_ago_s = report_sent_ ? up - report_sent_ : kReportsOff;
+        r.received = report_received_;
+        r.next_s = schedule_.next(up);
+    }
+    return r;
+}
+
+Result Unit::handleReceipt(const Header &h, Bytes refs)
+{
+    if (h.part != 0 || h.parts != 1 || h.key_id != 0 || refs.size == 0 || refs.size % 4)
+        return Result::Malformed;
+    if (!cfg_.has_key)
+        return Result::OutOfScope;
+    auto names = [&](uint8_t type, uint32_t id) {
+        const uint32_t ref = receiptRef(cfg_.unit_key, type, cfg_.unit_id, id);
+        for (size_t i = 0; i < refs.size; i += 4)
+            if (rd32(refs.data + i) == ref)
+                return true;
+        return false;
+    };
+    Result result = Result::OutOfScope; // somebody else's
+    for (auto &q : questions_)
+        if ((q.info.state == QuestionState::Waiting || q.info.state == QuestionState::Sent) && names(kQuestion, q.info.question_id)) {
+            q.info.state = QuestionState::Arrived;
+            saveQuestions();
+            listener_.onReceipt(q.info.question_id);
+            result = Result::Ok;
+        }
+    for (auto &r : reports_) {
+        if (!r.id || !names(kStatus, r.id))
+            continue;
+        r.id = 0;
+        unanswered_ = 0;
+        if (&r == &reports_[0])
+            report_received_ = true;
+        if (r.reason != kStatusAlert) {
+            schedule_.received(platform_.uptimeSeconds());
+            refused_ = refused_why_ = 0;
+        }
+        for (size_t i = 0; i < r.n_alerts; i++)
+            for (auto &s : alerts_)
+                if (s.used && s.info.msg_id == r.alerts[i].msg_id)
+                    s.info.known |= r.alerts[i].state;
+        saveReport();
+        listener_.onReceipt(0);
+        result = Result::Ok;
+    }
+    return result;
+}
+
 // ------------------------------------------------------------------ settings and provisioning
 bool Unit::setLanguage(const char *lang)
 {
@@ -945,6 +1188,7 @@ Result Unit::applyBundle(Bytes sealed, bool from_storage)
     cfg_.q_min_interval = b->question_min_interval_s;
     cfg_.q_max_per_day = b->question_max_per_day;
     limiter_.configure(cfg_.q_min_interval, cfg_.q_max_per_day);
+    cfg_.report_interval = b->report_interval_s;
     cfg_.radio = RadioConfig();
     memcpy(cfg_.radio.channel_name, b->channel_name.data, b->channel_name.size);
     memcpy(cfg_.radio.channel_psk, b->channel_psk.data, 32);
@@ -961,6 +1205,7 @@ Result Unit::applyBundle(Bytes sealed, bool from_storage)
     if (!from_storage) { // at boot begin() does this, when the newer bulletins are loaded too
         dropTimeOfRevokedKeys();
         dropAlertsOfRevokedKeys();
+        startReports();
     }
     delete b;
     return Result::Ok;
@@ -983,6 +1228,10 @@ Result Unit::lock()
     cfg_.locked = true;
     saveConfig();
     saveState();
+    reported_version_ = kNoVersion;
+    starts_ = crashes_ = 0;
+    saveReport();
+    startReports();
     return Result::Ok;
 }
 } // namespace hl

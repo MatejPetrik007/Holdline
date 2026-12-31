@@ -73,8 +73,10 @@ final class AskSending extends AskState {
   const AskSending();
 }
 
+/// The unit has the question. [state] says how far it has come since, if the unit's firmware tells.
 final class AskDone extends AskState {
-  const AskDone();
+  const AskDone([this.state = QuestionState.waiting]);
+  final QuestionState state;
 }
 
 final class AskFailed extends AskState {
@@ -133,17 +135,48 @@ final class UpdateFailed extends UpdateState {
   final Release? release;
 }
 
+/// The unit's reports to the crisis centre, by the phone's clock.
+final class ReportState {
+  ReportState(UnitReport report, DateTime now)
+    : this.at(
+        on: report.on,
+        received: report.received,
+        last: report.sentAgo == null ? null : now.subtract(report.sentAgo!),
+        next: report.next == null ? null : now.add(report.next!),
+      );
+  const ReportState.at({required this.on, this.received = false, this.last, this.next});
+
+  final bool on;
+  final bool received;
+  final DateTime? last;
+  final DateTime? next;
+}
+
 @immutable
 final class UiState {
-  const UiState({this.link = const Idle(), this.alert = const AlertLoading(), this.ask = const AskReady(), this.update = const Checking()});
+  const UiState({
+    this.link = const Idle(),
+    this.alert = const AlertLoading(),
+    this.ask = const AskReady(),
+    this.update = const Checking(),
+    this.report,
+  });
 
   final Link link;
   final AlertState alert;
   final AskState ask;
   final UpdateState update;
 
-  UiState copyWith({Link? link, AlertState? alert, AskState? ask, UpdateState? update}) =>
-      UiState(link: link ?? this.link, alert: alert ?? this.alert, ask: ask ?? this.ask, update: update ?? this.update);
+  /// Null as long as the unit has not told, or when its firmware does not know reports.
+  final ReportState? report;
+
+  UiState copyWith({Link? link, AlertState? alert, AskState? ask, UpdateState? update, ReportState? report}) => UiState(
+    link: link ?? this.link,
+    alert: alert ?? this.alert,
+    ask: ask ?? this.ask,
+    update: update ?? this.update,
+    report: report ?? this.report,
+  );
 }
 
 /// How to reach the unit, also again after its restart.
@@ -162,8 +195,13 @@ final class _Live {
   bool refreshing = false;
   bool refreshAgain = false;
 
+  /// The unit's number of the question asked last, and the next look at what has become of it.
+  int? question;
+  Timer? soon;
+
   void close() {
     clock?.cancel();
+    soon?.cancel();
     client.close();
   }
 }
@@ -275,7 +313,7 @@ class HoldlineModel extends ValueNotifier<UiState> {
     value = value.copyWith(link: Connected(live.info, demo: _source?.demo ?? false));
     // After the update the result stays on the screen instead of a new check.
     if (!value.update.busy) unawaited(checkForUpdate());
-    live.client.news.listen((_) => unawaited(_refreshAlert(live)));
+    live.client.news.listen((_) => unawaited(_refresh(live)));
     _watch(live);
     unawaited(
       live.client.ended.then((_) {
@@ -286,17 +324,17 @@ class HoldlineModel extends ValueNotifier<UiState> {
     );
   }
 
-  /// Asks for the alert now and every half a minute. The unit reports a new one by itself, but not every change.
+  /// Asks what is new now and every half a minute. The unit tells about a new alert by itself, but not about every change.
   void _watch(_Live live) {
     live.clock?.cancel();
     live.clock = null;
     if (_hidden) return;
-    live.clock = Timer.periodic(const Duration(seconds: 30), (_) => unawaited(_refreshAlert(live)));
-    unawaited(_refreshAlert(live));
+    live.clock = Timer.periodic(const Duration(seconds: 30), (_) => unawaited(_refresh(live)));
+    unawaited(_refresh(live));
   }
 
   // ---- alert, language, question
-  Future<void> _refreshAlert(_Live live) async {
+  Future<void> _refresh(_Live live) async {
     live.refreshAgain = true;
     if (live.refreshing) return;
     live.refreshing = true;
@@ -312,8 +350,35 @@ class HoldlineModel extends ValueNotifier<UiState> {
         // The next round asks again.
       }
       if (_live == live && shown != null) value = value.copyWith(alert: shown);
+      if (_live == live && live.info.reports) await _refreshReports(live);
     }
     live.refreshing = false;
+  }
+
+  /// What has become of the last question, and the unit's reports to the crisis centre.
+  Future<void> _refreshReports(_Live live) async {
+    try {
+      if (value.ask is AskDone && live.question != null) {
+        final question = (await live.client.questions()).where((q) => q.id == live.question).firstOrNull;
+        if (_live == live && value.ask is AskDone && question != null) value = value.copyWith(ask: AskDone(question.state));
+      }
+      final report = await live.client.report();
+      if (_live == live) value = value.copyWith(report: ReportState(report, DateTime.now()));
+    } on UnitException catch (e) {
+      debugPrint('reports: $e'); // the next round asks again
+    }
+  }
+
+  /// The person has read the alert. The unit tells the crisis centre with its next report.
+  Future<void> confirm(UnitAlert alert) async {
+    final live = _live;
+    if (live == null) return;
+    try {
+      await live.client.confirm(alert);
+    } on UnitException catch (e) {
+      debugPrint('confirm: $e'); // the alert has just ended, or the connection has: what is on the screen then says so
+    }
+    await _refresh(live);
   }
 
   Future<void> setLanguage(String code) async {
@@ -323,7 +388,7 @@ class HoldlineModel extends ValueNotifier<UiState> {
       await live.client.setLanguage(code);
       final info = await live.client.info();
       if (_live == live) value = value.copyWith(link: Connected(info, demo: _source?.demo ?? false));
-      await _refreshAlert(live);
+      await _refresh(live);
     } on UnitException catch (e) {
       debugPrint('language: $e');
     }
@@ -342,7 +407,20 @@ class HoldlineModel extends ValueNotifier<UiState> {
     } on UnitException catch (e) {
       result = AskFailed(_message(e));
     }
-    if (_live == live) value = value.copyWith(ask: result);
+    if (_live != live) return;
+    value = value.copyWith(ask: result);
+    if (result is! AskDone || !live.info.reports) return;
+    try {
+      live.question = (await live.client.questions()).firstOrNull?.id;
+    } on UnitException catch (e) {
+      debugPrint('question: $e'); // then its way is not shown
+    }
+    // The unit sends it within seconds: look sooner than usual.
+    if (_live != live) return;
+    live.soon?.cancel();
+    live.soon = Timer(const Duration(seconds: 10), () {
+      if (!_hidden) unawaited(_refresh(live));
+    });
   }
 
   void askAgain() => value = value.copyWith(ask: const AskReady());
@@ -387,6 +465,7 @@ class HoldlineModel extends ValueNotifier<UiState> {
       } else if (after == null) {
         await disconnect((t) => t.updateUnconfirmed);
       } else {
+        after.question = live.question;
         _use(after);
         final version = after.info.version;
         show(version == release.version ? UpdateDone(version) : UpdateFailed((t) => t.updateUnchanged(version), release));

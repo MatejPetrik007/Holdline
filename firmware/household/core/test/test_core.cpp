@@ -599,13 +599,20 @@ static void testRevocationAndTime()
 
 // ------------------------------------------------------------------ attacks found by the security review
 // An alert of our own making, signed with an operational key of the test vectors, as one radio packet.
-static std::vector<uint8_t> signedAlert(const std::string &centre, uint32_t msg_id, uint32_t issued_at, uint32_t expires_at, const std::string &text, uint8_t severity = kWarning)
+static std::vector<uint8_t> signedAlert(const std::string &centre, uint32_t msg_id, uint32_t issued_at, uint32_t expires_at, const std::string &text, uint8_t severity = kWarning,
+                                        uint32_t report_window = 0)
 {
     const std::string k = "operational." + centre;
     std::vector<uint8_t> body = {0x08, severity, 0x15, 0, 0, 0, 0, 0x1d, 0, 0, 0, 0, 0x2a, 2, 'c', 's', 0x32, (uint8_t)(text.size() + 6), 0x0a, 2, 'c', 's', 0x12, (uint8_t)text.size()};
     wr32(body.data() + 3, issued_at);
     wr32(body.data() + 8, expires_at);
     body.insert(body.end(), text.begin(), text.end());
+    if (report_window) {
+        body.push_back(0x38);
+        for (; report_window > 127; report_window >>= 7)
+            body.push_back((uint8_t)(report_window | 128));
+        body.push_back((uint8_t)report_window);
+    }
     Header h;
     h.type = kAlert;
     h.msg_id = msg_id;
@@ -999,18 +1006,18 @@ static void testVerifiedRelay()
     auto old = V.bytes("alerts.all_langs.packets.0"), p0 = V.bytes("alerts.pl_cs.packets.0"), p1 = V.bytes("alerts.pl_cs.packets.1");
     int passed = 0;
     for (int i = 0; i < 100; i++) // somebody repeats a recorded packet
-        passed += f.unit->mayRelay(B(old), from, bc, true, false);
+        passed += f.unit->mayRelay(B(old), from, bc, true, 0);
     CHECK_EQ(passed, 40);
     // The first part of a new alert cannot be verified yet, so it has to wait.
     CHECK(f.unit->onPacket(B(p0)) == Result::Incomplete);
-    CHECK(!f.unit->mayRelay(B(p0), from, bc, true, false));
+    CHECK(!f.unit->mayRelay(B(p0), from, bc, true, 0));
     // With the second part the alert verifies, and both parts may go, a few times each.
     CHECK(f.unit->onPacket(B(p1)) == Result::Ok);
     for (int i = 0; i < VerifiedRelay::kRelaysPerPart; i++) {
-        CHECK(f.unit->mayRelay(B(p1), from, bc, true, true)); // also when the air time is nearly used up
-        CHECK(f.unit->mayRelay(B(p0), from, bc, true, true));
+        CHECK(f.unit->mayRelay(B(p1), from, bc, true, 80)); // also when the air time is nearly used up
+        CHECK(f.unit->mayRelay(B(p0), from, bc, true, 80));
     }
-    CHECK(!f.unit->mayRelay(B(p1), from, bc, true, true));
+    CHECK(!f.unit->mayRelay(B(p1), from, bc, true, 80));
     // A forged part that borrows the msg_id of the verified alert gets nothing out of it.
     Fixture g;
     g.provision();
@@ -1018,8 +1025,8 @@ static void testVerifiedRelay()
     CHECK(g.feed("alerts.pl_cs") == Result::Ok);
     auto fake = p1;
     fake[kHeaderLen + 2] ^= 1;
-    CHECK(!g.unit->mayRelay(B(fake), from, bc, true, true));
-    CHECK(g.unit->mayRelay(B(p1), from, bc, true, true));
+    CHECK(!g.unit->mayRelay(B(fake), from, bc, true, 80));
+    CHECK(g.unit->mayRelay(B(p1), from, bc, true, 80));
     // Whoever holds a stolen key can sign as many alerts as he likes. They verify, but they do not get the
     // whole air time either.
     {
@@ -1030,17 +1037,17 @@ static void testVerifiedRelay()
         for (uint32_t i = 0; i < 60; i++) {
             auto evil = signedAlert("cieszyn", 0x9000 + i, V.num("now") + i, V.num("now") + 3600, "x");
             CHECK(s.unit->onPacket(B(evil)) == Result::Ok);
-            relayed += s.unit->mayRelay(B(evil), from, bc, true, true);
+            relayed += s.unit->mayRelay(B(evil), from, bc, true, 80);
         }
         CHECK_EQ(relayed, 24);
         s.platform.uptime += 600;
         auto next = signedAlert("cieszyn", 0x9999, V.num("now") + 99, V.num("now") + 3600, "y");
         CHECK(s.unit->onPacket(B(next)) == Result::Ok);
-        CHECK(s.unit->mayRelay(B(next), from, bc, true, true)); // ten minutes later there is room again
+        CHECK(s.unit->mayRelay(B(next), from, bc, true, 80)); // ten minutes later there is room again
     }
     // Unverified packets stop when the air time runs short, and start again when it does not.
-    CHECK(!g.unit->mayRelay(B(old), from, bc, true, true));
-    CHECK(g.unit->mayRelay(B(old), from, bc, true, false));
+    CHECK(!g.unit->mayRelay(B(old), from, bc, true, 80));
+    CHECK(g.unit->mayRelay(B(old), from, bc, true, 0));
     // A flood of key bulletins or FAQ entries leaves the budget for alerts alone.
     auto keys = V.bytes("keys.pl_next.packets.3"), faq = V.bytes("faq.packets.0");
     for (int i = 0; i < 100; i++) {
@@ -1052,9 +1059,9 @@ static void testVerifiedRelay()
     CHECK(g.unit->shouldRelay(B(old), from, bc, true));
     // Nothing that may not be relayed at all gets through on this way.
     auto q = V.bytes("question.packet");
-    CHECK(!g.unit->mayRelay(B(q), from, 0x12345678u, false, false));
-    CHECK(g.unit->mayRelay(B(q), from, 0x43430001u, false, false));
-    CHECK(!g.unit->mayRelay(B(q), from, 0x43430001u, false, true));
+    CHECK(!g.unit->mayRelay(B(q), from, 0x12345678u, false, 0));
+    CHECK(g.unit->mayRelay(B(q), from, 0x43430001u, false, 0));
+    CHECK(!g.unit->mayRelay(B(q), from, 0x43430001u, false, 80));
 }
 
 static void testStorageTampering()
@@ -1185,6 +1192,553 @@ static void testRelayPolicy()
     for (int i = 0; i < 500; i++)
         passed += f.unit->shouldRelay(B(alert), someone, bc, true);
     CHECK_EQ(passed, 40); // refilled to the burst size, not beyond
+
+    // Reports: only to a crisis centre. Receipts: only as a broadcast, and only from one.
+    auto status = V.bytes("status.packet"), receipt = V.bytes("receipt.packet");
+    CHECK(rp.permitted(B(status), hq, false));
+    CHECK(!rp.permitted(B(status), someone, false));
+    CHECK(!rp.permitted(B(status), bc, true));
+    CHECK(rp.permitted(B(receipt), bc, true));
+    CHECK(!rp.permitted(B(receipt), hq, false));
+    CHECK(!rp.permitted(B(V.bytes("negative.receipt_cut_short.packet")), bc, true));
+    CHECK(f.unit->shouldRelay(B(receipt), hq, bc, true));
+    CHECK(!f.unit->shouldRelay(B(receipt), someone, bc, true));
+    // Whatever they use up is not missing for the others, and a unit that has gone wrong is cut off.
+    f.platform.uptime += 7200;
+    for (int i = 0; i < 12; i++)
+        CHECK(f.unit->shouldRelay(B(status), 0xcccc0001, hq, false));
+    CHECK(!f.unit->shouldRelay(B(status), 0xcccc0001, hq, false));
+    passed = 0;
+    for (uint32_t i = 0; i < 500; i++)
+        passed += f.unit->shouldRelay(B(status), 0xdddd0000 + i, hq, false);
+    CHECK_EQ(passed, 60 - 12);
+    passed = 0;
+    for (int i = 0; i < 500; i++)
+        passed += f.unit->shouldRelay(B(receipt), hq, bc, true);
+    CHECK_EQ(passed, 20);
+    CHECK(f.unit->shouldRelay(B(q), 0xcccc0001, hq, false));
+    passed = 0;
+    for (int i = 0; i < 500; i++)
+        passed += f.unit->shouldRelay(B(alert), someone, bc, true);
+    CHECK_EQ(passed, 40);
+    // When the air time runs short, they are the first to stop.
+    f.platform.uptime += 7200;
+    CHECK(f.unit->mayRelay(B(status), 0xcccc0002, hq, false, 50));
+    CHECK(f.unit->mayRelay(B(receipt), hq, bc, true, 50));
+    CHECK(!f.unit->mayRelay(B(status), 0xcccc0002, hq, false, 51));
+    CHECK(!f.unit->mayRelay(B(receipt), hq, bc, true, 51));
+    CHECK(f.unit->mayRelay(B(q), 0xcccc0002, hq, false, 75));
+    CHECK(f.unit->mayRelay(B(alert), someone, bc, true, 75));
+    CHECK(!f.unit->mayRelay(B(alert), someone, bc, true, 76));
+}
+
+// ------------------------------------------------------------------ reports to the crisis centre
+static void testStatusCodec()
+{
+    auto key = V.bytes("unit.key");
+    const uint32_t unit = V.num("unit.unit_id");
+    for (const std::string name : {"status", "status_alert"}) {
+        const std::string k = name + ".fields";
+        Status s;
+        s.reason = (uint8_t)V.num(k + ".reason");
+        s.router = V.raw(k + ".router") == "true";
+        s.health.battery = (uint8_t)V.num(k + ".battery");
+        s.health.external_power = V.raw(k + ".external_power") == "true";
+        s.n_alerts = V.num(k + ".alerts.#");
+        for (size_t i = 0; i < s.n_alerts; i++) {
+            s.alerts[i].msg_id = V.num(k + ".alerts." + std::to_string(i) + ".msg_id");
+            s.alerts[i].state = (uint8_t)V.num(k + ".alerts." + std::to_string(i) + ".state");
+        }
+        if (name == "status") {
+            const std::string d = k + ".details.";
+            s.health.version = V.num(d + "version_packed");
+            s.uptime_s = V.num(d + "uptime_h") * 3600 + 1800;
+            s.starts = (uint16_t)V.num(d + "starts");
+            s.crashes = (uint8_t)V.num(d + "crashes");
+            s.health.restart = (RestartReason)V.num(d + "restart_reason");
+            s.health.error = (uint8_t)V.num(d + "error");
+            s.refused = (uint8_t)V.num(d + "refused");
+            s.refused_why = (uint8_t)V.num(d + "refused_why");
+            s.health.hops = (uint8_t)V.num(d + "hops");
+            s.health.snr = (int8_t)V.num(d + "snr");
+            s.health.rssi = (int16_t)V.num(d + "rssi");
+            s.health.heard_at = s.uptime_s - V.num(d + "silent_min") * 60 - 59;
+            s.bulletin = V.num(d + "bulletin");
+        }
+        uint8_t plain[kStatusMax], pkt[kMaxPayload];
+        size_t n = 0;
+        CHECK(sealStatus(key.data(), unit, V.num(k + ".report_id"), Bytes(plain, encodeStatus(s, plain)), pkt, n) == Result::Ok);
+        CHECK_HEX(pkt, n, V.raw(name + ".packet"));
+    }
+    Version v;
+    parseVersion("0.0.4", 5, v);
+    CHECK_EQ(packVersion(v), V.num("status.fields.details.version_packed"));
+    CHECK(openStatus(V.bytes("status.packet"), key).ok);
+    CHECK(!openStatus(V.bytes("negative.status_tag_tampered.packet"), key).ok);
+    CHECK_EQ(receiptRef(key.data(), kQuestion, unit, 1), V.num("receipt.refs.0"));
+    CHECK_EQ(receiptRef(key.data(), kStatus, unit, 1), V.num("receipt.refs.1"));
+    CHECK_EQ(receiptRef(key.data(), kStatus, unit, 2), V.num("receipt.refs.2"));
+    CHECK(receiptRef(key.data(), kQuestion, unit, 1) != questionRef(key.data(), unit, 1)); // a receipt must not lead to the FAQ entry
+
+    // Values at the edges.
+    Status s;
+    s.n_alerts = kStatusAlerts;
+    s.router = true;
+    s.uptime_s = 0xffffffff;
+    s.health.heard_at = 1;
+    s.health.rssi = -300;
+    s.health.snr = -128;
+    uint8_t plain[kStatusMax];
+    CHECK_EQ(encodeStatus(s, plain), kStatusMax);
+    CHECK(kHeaderLen + kStatusMax + kGcmTagLen <= kMaxPayload);
+    CHECK_EQ(plain[3], 2);
+    const uint8_t *d = plain + 5 + 5 * kStatusAlerts;
+    CHECK_EQ(rd16(d + 4), 0xffff);  // hours
+    CHECK_EQ(d[14], 0x80);          // SNR
+    CHECK_EQ(d[15], 255);           // RSSI
+    CHECK_EQ(rd16(d + 16), 0xffff); // silent
+    s.health = Health();
+    encodeStatus(s, plain);
+    CHECK(plain[2] == kBatteryUnknown && d[13] == kHopsUnknown && rd16(d + 16) == 0xffff);
+
+    // The two fields that set how often units report.
+    Alert a;
+    auto body = V.bytes("alerts.with_window.body");
+    CHECK(decodeAlert(B(body), a));
+    CHECK_EQ(a.report_window_s, V.num("alerts.with_window.fields.report_window_s"));
+    auto plainAlert = V.bytes("alerts.pl_only.body"), odd = plainAlert;
+    CHECK(decodeAlert(B(plainAlert), a));
+    CHECK_EQ(a.report_window_s, 0);
+    for (uint8_t b : {0x38, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01}) // 2^35 or so: no reason not to show an alert
+        odd.push_back(b);
+    CHECK(decodeAlert(B(odd), a));
+    CHECK_EQ(a.report_window_s, 0);
+}
+
+#define CHECK_IN(value, min, max)                                                                                                \
+    do {                                                                                                                         \
+        const uint32_t _v = (value), _min = (min), _max = (max);                                                                 \
+        CHECK_MSG(_v >= _min && _v <= _max, std::to_string(_v) + " is not in " + std::to_string(_min) + ".." + std::to_string(_max)); \
+    } while (0)
+
+static void testReportSchedule()
+{
+    const uint32_t H = 3600, off = kReportsOff;
+    uint32_t earliest = off, latest = 0;
+    for (int round = 0; round < 400; round++) {
+        // Regular: soon after the start, sooner again while nobody confirms, then about once a day.
+        ReportSchedule s;
+        s.configure(0);
+        uint32_t t = 1000;
+        CHECK_EQ(s.next(t), off);
+        s.start(t, true);
+        CHECK_EQ(s.due(t), 0);
+        const uint32_t steps[][2] = {{60, 600}, {H, 3 * H / 2}, {4 * H, 6 * H}, {18 * H, 30 * H}, {H, 3 * H / 2}};
+        for (auto &step : steps) {
+            CHECK_IN(s.next(t), step[0], step[1]);
+            t += s.next(t);
+            CHECK_EQ(s.due(t), &step == &steps[0] ? kStatusFirst : kStatusRegular);
+            s.sent(t, s.due(t));
+            CHECK_EQ(s.due(t), 0);
+        }
+        s.received(t + 40);
+        CHECK_IN(s.next(t), 18 * H, 30 * H);
+        const uint32_t planned = s.next(t);
+        s.received(t + 50); // heard again
+        CHECK_EQ(s.next(t), planned);
+        s.start(t, false); // an ordinary restart: maybe all units at once, after a power cut
+        CHECK_IN(s.next(t), 60, 60 + 6 * H);
+
+        // After an alert: one report in each period, each period twice as long as the one before.
+        ReportSchedule a;
+        a.configure(0);
+        t = 5000;
+        a.alert(t, 0);
+        uint32_t from = 15, to = 1800, reports = 0;
+        for (; a.next(t) != off; reports++) {
+            const uint32_t at = t + a.next(t), old = t - 5000;
+            CHECK_IN(at - 5000, from, to + to / 16);
+            CHECK(at - t <= (old > 1800 ? old : 1800) * 9 / 8); // so long at most until the centre learns of a confirmation
+            CHECK_EQ(a.due(at), kStatusAlert);
+            if (reports == 0) {
+                earliest = at < earliest ? at : earliest;
+                latest = at > latest ? at : latest;
+            }
+            a.sent(at, kStatusAlert);
+            t = at;
+            from = to;
+            to *= 2;
+        }
+        CHECK_EQ(reports, 7); // up to 16 to 32 hours; then the regular ones do
+        // The alert ends before its two first reports have gone out: they still do.
+        a.alert(t, 600);
+        a.noAlert();
+        t += a.next(t);
+        CHECK_EQ(a.due(t), kStatusAlert);
+        a.sent(t, kStatusAlert);
+        a.noAlert();
+        t += a.next(t);
+        CHECK_EQ(a.due(t), kStatusAlert);
+        a.sent(t, kStatusAlert);
+        CHECK(a.next(t) != off);
+        a.noAlert();
+        CHECK_EQ(a.next(t), off);
+        // The radio was busy for a long time: the missed periods are not made up for.
+        a.alert(100000, 1800);
+        a.postpone(100000 + 1800, 3200);
+        CHECK_EQ(a.next(105000), 0);
+        a.sent(105000, kStatusAlert);
+        CHECK_IN(105000 + a.next(105000), 105001, 100000 + 2 * 7200);
+        // A second alert: the report that is planned already covers it.
+        ReportSchedule b;
+        b.configure(0);
+        b.alert(1000, 100);
+        const uint32_t first = 1000 + b.next(1000);
+        b.alert(1010, 86400);
+        CHECK(1010 + b.next(1010) <= first);
+        b.sent(first, kStatusAlert);
+        CHECK_IN(first + b.next(first), 1010 + 86400, 1010 + 2 * 86400 + 5400);
+    }
+    CHECK(earliest < 5000 + 200 && latest > 5000 + 1600); // spread over the whole window
+
+    ReportSchedule s;
+    s.configure(off);
+    s.start(100, true);
+    s.alert(100, 60);
+    CHECK(!s.on() && s.next(100) == off && s.due(1000000) == 0);
+    s.configure(1); // no unit reports more often than every ten minutes or so
+    s.start(100, false);
+    s.sent(100, kStatusRegular);
+    CHECK_IN(s.next(100), 450, 750);
+    ReportSchedule w;
+    w.configure(0);
+    w.alert(100, off); // the centre does not want to know about this one
+    CHECK_EQ(w.next(100), off);
+    w.alert(100, 1);
+    CHECK_IN(w.next(100), 15, 60);
+}
+
+// Lets time pass until the unit has a report to send. Returns the seconds, or `limit` when there is none.
+static uint32_t untilReport(Fixture &f, uint32_t limit, std::vector<uint8_t> &packet, uint32_t &to)
+{
+    uint8_t out[kMaxPayload];
+    size_t n = 0;
+    for (uint32_t s = 0; s < limit; s += 5) {
+        if (f.unit->nextReport(out, n, to)) {
+            f.unit->reportSent();
+            packet.assign(out, out + n);
+            return s;
+        }
+        f.platform.uptime += 5;
+        if (f.platform.rtc)
+            f.platform.rtc += 5;
+    }
+    return limit;
+}
+
+static void testReports()
+{
+    auto key = V.bytes("unit.key");
+    const uint32_t unit = V.num("unit.unit_id"), H = 3600, day = 86400;
+    std::vector<uint8_t> p;
+    uint32_t to = 0;
+    Fixture f;
+    f.platform.board.version = 77;
+    f.platform.board.battery = 64;
+    f.platform.board.error = 3;
+    CHECK_EQ(untilReport(f, 2 * day, p, to), 2 * day); // not activated: silent
+    CHECK(!f.unit->reportInfo().on);
+    f.provision();
+    f.boot();
+    CHECK(f.unit->reportInfo().on && !f.unit->reportInfo().received);
+    CHECK_EQ(f.unit->reportInfo().sent_ago_s, kReportsOff);
+    f.platform.board.hops = 2;
+    f.platform.board.snr = -9;
+    f.platform.board.rssi = -101;
+    f.platform.board.heard_at = f.platform.uptime;
+
+    // The first one soon after the activation, to the nearest crisis centre, readable with this unit's key only.
+    CHECK_IN(untilReport(f, day, p, to), 60, 605);
+    CHECK_EQ(to, 0x43430011u);
+    OpenedStatus s = openStatus(p, key);
+    CHECK(s.ok);
+    CHECK_EQ(s.reason, kStatusFirst);
+    CHECK_EQ(s.battery, 64);
+    CHECK(s.alerts.empty());
+    CHECK_EQ(s.details.size(), 22);
+    CHECK_EQ(rd32(s.details.data()), 77);
+    CHECK_EQ(rd16(s.details.data() + 6), 1); // the start after the activation
+    CHECK_EQ(s.details[10], 3);
+    CHECK(s.details[13] == 2 && (int8_t)s.details[14] == -9 && s.details[15] == 101);
+    CHECK(rd16(s.details.data() + 16) <= 10);
+    CHECK_EQ(rd32(s.details.data() + 18), V.num("keys.cz.fields.serial"));
+    auto other = key;
+    other[31] ^= 1;
+    CHECK(!openStatus(p, other).ok);
+    std::string clear(p.begin() + kHeaderLen, p.end());
+    CHECK(clear.find(std::string("\x4d\0\0\0", 4)) == std::string::npos); // the version is not readable on the air
+
+    // Nobody confirms: the next ones come sooner, and to the other crisis-centre radios.
+    CHECK_IN(untilReport(f, 2 * day, p, to), H, 3 * H / 2 + 5);
+    CHECK_EQ(to, 0x43430001u);
+    CHECK_EQ(openStatus(p, key).reason, kStatusRegular);
+    CHECK_IN(untilReport(f, 2 * day, p, to), 4 * H, 6 * H + 5);
+    CHECK_EQ(to, 0x43430002u);
+    s = openStatus(p, key);
+    CHECK(!f.unit->reportInfo().received);
+    CHECK(f.unit->onPacket(B(receiptFor({5, receiptRef(key.data(), kStatus, unit, s.report_id), 6}))) == Result::Ok);
+    CHECK(f.unit->reportInfo().received);
+    CHECK_EQ(f.listener.receipts.size(), 1);
+    CHECK_EQ(f.listener.receipts.back(), 0);
+    CHECK_IN(f.unit->reportInfo().next_s, 18 * H - 5, 30 * H);
+    CHECK(f.unit->onPacket(B(receiptFor({receiptRef(key.data(), kStatus, unit, s.report_id)}))) == Result::OutOfScope); // once is enough
+    CHECK_IN(untilReport(f, 2 * day, p, to), 18 * H - 5, 30 * H + 5);
+    CHECK_EQ(to, 0x43430011u);
+
+    // The same version after a restart is no news; another one is.
+    f.boot();
+    CHECK_IN(f.unit->reportInfo().next_s, 60, 60 + 6 * H);
+    untilReport(f, day, p, to);
+    CHECK_EQ(openStatus(p, key).reason, kStatusRegular);
+    f.platform.board.version = 78;
+    f.platform.board.restart = RestartReason::Crash;
+    f.boot();
+    CHECK_IN(untilReport(f, day, p, to), 60, 605);
+    s = openStatus(p, key);
+    CHECK_EQ(s.reason, kStatusFirst);
+    CHECK_EQ(rd32(s.details.data()), 78);
+    CHECK_EQ(rd16(s.details.data() + 6), 3);
+    CHECK_EQ(s.details[8], 1); // one of them after a crash
+    CHECK_EQ(s.details[9], (int)RestartReason::Crash);
+
+    // What the unit has refused, until the centre has read it.
+    f.unit->onPacket(B(V.bytes("negative.alert_bad_signature.sealed")));
+    f.unit->onPacket(B(V.bytes("negative.alert_wrong_epoch.sealed")));
+    f.unit->onPacket(B(V.bytes("negative.alert_out_of_scope.sealed"))); // an alert for another region is not a fault
+    for (int i = 0; i < 2; i++) {
+        untilReport(f, 2 * day, p, to);
+        s = openStatus(p, key);
+        CHECK_EQ(s.details[11], 2);
+        CHECK_EQ(s.details[12], (int)Result::UnknownKey);
+    }
+    CHECK(f.unit->onPacket(B(receiptFor({receiptRef(key.data(), kStatus, unit, s.report_id)}))) == Result::Ok);
+    untilReport(f, 2 * day, p, to);
+    CHECK_EQ(openStatus(p, key).details[11], 0);
+
+    // A new bundle, by cable, sets another interval: twice a day.
+    CHECK(f.unit->installBundle(B(V.bytes("bundle_reports.sealed"))) == Result::Ok);
+    untilReport(f, 2 * day, p, to);
+    s = openStatus(p, key);
+    CHECK(f.unit->onPacket(B(receiptFor({receiptRef(key.data(), kStatus, unit, s.report_id)}))) == Result::Ok);
+    CHECK_IN(f.unit->reportInfo().next_s, 9 * H, 15 * H);
+    f.boot();
+    untilReport(f, 2 * day, p, to);
+    s = openStatus(p, key);
+    CHECK(f.unit->onPacket(B(receiptFor({receiptRef(key.data(), kStatus, unit, s.report_id)}))) == Result::Ok);
+    CHECK_IN(f.unit->reportInfo().next_s, 9 * H, 15 * H);
+}
+
+static void testAlertReports()
+{
+    auto key = V.bytes("unit.key");
+    const uint32_t unit = V.num("unit.unit_id"), day = 86400;
+    std::vector<uint8_t> p;
+    uint32_t to = 0;
+    const uint32_t id = V.num("alerts.pl_only.header.msg_id");
+    Fixture f;
+    f.provision();
+    CHECK(f.feed("alerts.pl_only") == Result::Ok);
+    AlertInfo info;
+    CHECK(f.unit->alertInfo(0, info) && !info.confirmed() && !info.confirmationKnown());
+    // Somebody presses the button. That itself sends nothing and moves nothing: who listens to the radio must not see it.
+    const uint32_t next = f.unit->reportInfo().next_s;
+    CHECK(f.unit->confirmAlert(id, false));
+    CHECK_EQ(f.unit->reportInfo().next_s, next);
+    uint8_t out[kMaxPayload];
+    size_t n = 0;
+    CHECK(!f.unit->nextReport(out, n, to));
+    CHECK(!f.unit->confirmAlert(id + 1, false)); // no such alert
+    CHECK(f.unit->alertInfo(0, info) && info.confirmed() && !info.confirmationKnown());
+
+    // Two reports in the first hour, both with the confirmation. The other reports that are due have their own time.
+    auto alertReport = [&](Fixture &x) {
+        uint32_t waited = 0;
+        OpenedStatus s;
+        do {
+            waited += untilReport(x, 2 * day, p, to);
+            s = openStatus(p, key);
+            CHECK(s.ok);
+        } while (s.reason != kStatusAlert && waited < 2 * day);
+        CHECK_MSG(waited <= 3600 + 1800 / 16 + 5, std::to_string(waited));
+        CHECK(s.details.empty());
+        return s;
+    };
+    OpenedStatus a = alertReport(f);
+    CHECK_EQ(a.alerts.size(), 1);
+    CHECK_EQ(a.alerts[0].first, id);
+    CHECK_EQ(a.alerts[0].second, kAlertReceived | kAlertConfirmed);
+    CHECK(f.unit->alertInfo(0, info) && !info.confirmationKnown());
+    CHECK(f.unit->onPacket(B(receiptFor({receiptRef(key.data(), kStatus, unit, a.report_id)}))) == Result::Ok);
+    CHECK(f.unit->alertInfo(0, info) && info.confirmationKnown());
+    f.boot(); // both are remembered
+    CHECK(f.unit->alertInfo(0, info) && info.confirmed() && info.confirmationKnown());
+    CHECK_EQ(alertReport(f).alerts[0].second, kAlertReceived | kAlertConfirmed); // after a restart it reports again
+
+    // Without a confirmation the reports look the same from outside.
+    Fixture g;
+    g.provision();
+    CHECK(g.feed("alerts.pl_only") == Result::Ok);
+    const size_t confirmedSize = p.size();
+    OpenedStatus b = alertReport(g);
+    CHECK_EQ(b.alerts[0].second, kAlertReceived);
+    CHECK_EQ(p.size(), confirmedSize);
+    CHECK(g.unit->onPacket(B(receiptFor({receiptRef(key.data(), kStatus, unit, b.report_id)}))) == Result::Ok);
+    CHECK(g.unit->alertInfo(0, info) && !info.confirmationKnown());
+    // Confirmed in the app, after the centre has heard that the alert has arrived.
+    CHECK(g.unit->confirmAlert(id, true));
+    b = alertReport(g);
+    CHECK_EQ(b.alerts[0].second, kAlertReceived | kAlertConfirmedInApp);
+    CHECK(g.unit->alertInfo(0, info) && info.confirmed() && !info.confirmationKnown());
+
+    // The alert says itself how long the units may take, or that they should not report. It takes turns with others.
+    Fixture w;
+    w.provision();
+    const uint32_t now = V.num("now");
+    CHECK(w.unit->onPacket(B(signedAlert("cieszyn", 0x501, now, now + day, "a", kWarning, 60))) == Result::Ok);
+    CHECK_IN(w.unit->reportInfo().next_s, 15, 60);
+    CHECK(w.unit->onPacket(B(signedAlert("cieszyn", 0x502, now + 1, now + day, "b", kWarning, kReportsOff))) == Result::Ok);
+    CHECK_IN(w.unit->reportInfo().next_s, 15, 60);
+    CHECK(w.unit->confirmAlert(0x501, false));
+    a = alertReport(w);
+    CHECK_EQ(a.alerts.size(), 2);
+    CHECK(a.alerts[0] == std::make_pair(0x502u, (uint8_t)kAlertReceived)); // the newest first
+    CHECK(a.alerts[1] == std::make_pair(0x501u, (uint8_t)(kAlertReceived | kAlertConfirmed)));
+    Fixture x;
+    x.provision();
+    CHECK(x.unit->onPacket(B(signedAlert("cieszyn", 0x503, now, now + day, "c", kWarning, kReportsOff))) == Result::Ok);
+    CHECK_IN(x.unit->reportInfo().next_s, 60, 600); // only the one after the activation
+
+    // An alert that ends: the first two reports still go out, with the newest alert, and no more.
+    Fixture e;
+    e.provision();
+    CHECK(e.unit->onPacket(B(signedAlert("cieszyn", 0x504, now, now + 120, "d", kWarning, 300))) == Result::Ok);
+    int reports = 0;
+    for (uint32_t t = 0; t < 12 * 3600;) {
+        t += untilReport(e, 12 * 3600, p, to);
+        a = openStatus(p, key);
+        if (t < 12 * 3600 && a.reason == kStatusAlert) {
+            reports++;
+            CHECK(a.alerts.size() == 1 && a.alerts[0].first == 0x504);
+        }
+    }
+    CHECK_EQ(reports, 2);
+    CHECK(!e.unit->confirmAlert(0x504, false)); // too late
+
+    // The regular report has all alerts the unit holds, also the ones that have ended.
+    CHECK(e.unit->onPacket(B(signedAlert("cieszyn", 0x505, e.platform.rtc, e.platform.rtc + day, "e"))) == Result::Ok);
+    do
+        untilReport(e, 2 * day, p, to);
+    while (openStatus(p, key).reason == kStatusAlert);
+    CHECK_EQ(openStatus(p, key).alerts.size(), 2);
+}
+
+static void testReceipts()
+{
+    auto key = V.bytes("unit.key");
+    const uint32_t unit = V.num("unit.unit_id");
+    Fixture f;
+    f.provision();
+    uint32_t qid = 0, wait = 0, to = 0, id = 0;
+    uint8_t out[kMaxPayload];
+    size_t n = 0;
+    std::string text = V.str("question.fields.text");
+    CHECK(f.unit->ask(Str{text.data(), text.size()}, 3, 87, qid, wait) == Result::Ok);
+    CHECK(f.unit->nextOutgoing(out, n, to, id));
+    f.unit->markSent(id);
+    // Not everything that looks like a receipt is one for this unit.
+    CHECK(f.unit->onPacket(B(receiptFor({1, 2, 3}))) == Result::OutOfScope);
+    CHECK(f.unit->onPacket(B(receiptFor({receiptRef(key.data(), kStatus, unit, qid)}))) == Result::OutOfScope); // a report with the same number
+    CHECK(f.unit->onPacket(B(V.bytes("negative.receipt_cut_short.packet"))) == Result::Malformed);
+    CHECK(f.unit->onPacket(B(receiptFor({}))) == Result::Malformed);
+    for (size_t i : {6, 7, 8}) { // part 1, two parts, a key
+        auto bad = receiptFor({receiptRef(key.data(), kQuestion, unit, qid)});
+        bad[i]++;
+        CHECK(f.unit->onPacket(B(bad)) == Result::Malformed);
+    }
+    CHECK(f.unit->questionAt(0).state == QuestionState::Sent);
+    // The published receipt is the one for this unit's first question.
+    CHECK(f.unit->onPacket(B(V.bytes("receipt.packet"))) == Result::Ok);
+    CHECK(f.unit->questionAt(0).state == QuestionState::Arrived);
+    CHECK_EQ(f.listener.receipts.size(), 1);
+    CHECK_EQ(f.listener.receipts[0], qid);
+    f.platform.uptime += 86400;
+    CHECK(!f.unit->nextOutgoing(out, n, to, id)); // no more repeats
+    f.boot();
+    CHECK(f.unit->questionAt(0).state == QuestionState::Arrived);
+    CHECK(!f.unit->nextOutgoing(out, n, to, id));
+    CHECK(f.feed("faq") == Result::Ok);
+    CHECK(f.unit->questionAt(0).state == QuestionState::Answered);
+    CHECK(f.unit->onPacket(B(V.bytes("receipt.packet"))) == Result::OutOfScope); // late: it stays answered
+
+    // Receipts, real or made up, do not make the unit forget which messages it has had.
+    CHECK(f.unit->onPacket(B(V.bytes("alerts.expired.packets.0"))) == Result::Expired);
+    for (uint32_t i = 0; i < 200; i++) {
+        auto r = receiptFor({i, i + 1});
+        wr32(r.data() + 2, 0x1000 + i);
+        f.unit->onPacket(B(r));
+    }
+    CHECK(f.unit->onPacket(B(V.bytes("alerts.expired.packets.0"))) == Result::Duplicate);
+
+    // The number of a report is the nonce of its encryption: never the same one twice, whatever happens to the unit.
+    Fixture g;
+    g.provision();
+    std::map<uint32_t, int> ids;
+    std::vector<uint8_t> p;
+    int sent = 0;
+    for (int start = 0; start < 40; start++) {
+        if (start == 10)
+            g.storage.files.erase("report"); // lost, or never written by an earlier firmware
+        if (start == 20)
+            g.storage.files["report"].resize(7);
+        if (start == 30)
+            wr32(g.storage.files["report"].data() + 1, 0);
+        g.boot();
+        for (int i = 0; i < 1 + start % 20; i++, sent++) {
+            untilReport(g, 3 * 86400, p, to);
+            ids[openStatus(p, key).report_id]++;
+        }
+        const uint32_t last = ids.rbegin()->first;
+        CHECK_EQ(last >= 0x01000000u, start >= 10);
+    }
+    CHECK_EQ(ids.size(), sent);
+    // Flash that cannot be written: no number, no report. And with the first good write it goes on.
+    g.storage.fail_writes = true;
+    int silent = 0;
+    for (int i = 0; i < 40; i++)
+        silent += untilReport(g, 2 * 86400, p, to) == 2 * 86400;
+    CHECK(silent >= 20);
+    g.storage.fail_writes = false;
+    CHECK(untilReport(g, 2 * 86400, p, to) <= 3605);
+    CHECK_EQ(ids.count(openStatus(p, key).report_id), 0);
+}
+
+static void testReportNote()
+{
+    auto note = [](const char *lang, uint32_t ago, bool received, uint32_t next) {
+        char b[160];
+        CHECK_EQ(reportNote(lang, ago, received, next, b, sizeof(b)), strlen(b));
+        return std::string(b);
+    };
+    CHECK_MSG(note("cs", 5 * 3600, true, 19 * 3600) == "Poslední hlášení štábu před 5 h, přijato. Další za 19 h.", note("cs", 5 * 3600, true, 19 * 3600));
+    CHECK_MSG(note("pl", 119 * 60, false, 60) == "Ostatni raport dla sztabu 119 min temu, jeszcze niepotwierdzony. Następny za 1 min.", note("pl", 119 * 60, false, 60));
+    CHECK_MSG(note("en", 0xffffffff, false, 300) == "No report to the centre since the unit was switched on. Next one in 5 min.", note("en", 0xffffffff, false, 300));
+    CHECK_MSG(note("en", 7200, true, 0xffffffff) == "Last report to the centre 2 h ago, received.", note("en", 7200, true, 0xffffffff));
+    CHECK_MSG(note("en", 0, true, 100) == "Last report to the centre 1 min ago, received. Next one in 2 min.", note("en", 0, true, 100));
+    char small[10];
+    CHECK_EQ(reportNote("cs", 5 * 3600, true, 19 * 3600, small, sizeof(small)), 9);
+    for (size_t i = 0; i < (size_t)Ui::Count; i++)
+        for (const char *lang : {"cs", "pl", "en"})
+            CHECK(uiText((Ui)i, lang) && uiText((Ui)i, lang)[0]);
 }
 
 static void testManifest()
@@ -1302,6 +1856,8 @@ struct TestHost : LocalHost {
     void configChanged() override { configs++; }
     void restartSoon() override { restarts++; }
     void languageChanged() override { langs++; }
+    int confirms = 0;
+    void alertConfirmed() override { confirms++; }
     Result ask(const char *text, uint8_t category, uint32_t &wait) override
     {
         uint32_t qid;
@@ -1370,7 +1926,7 @@ static void testLocalLink()
 
     LocalReplyT r = localCall(link, kOpHello);
     CHECK(r.status == Result::Ok);
-    CHECK_EQ(r.data[0], kHelloDevKeys); // nothing provisioned yet; a development build says so
+    CHECK_EQ(r.data[0], kHelloDevKeys | kHelloReports); // nothing provisioned yet; a development build says so
     CHECK_EQ(rd32(r.data.data() + 11), 0x51a70001u);
     Version v;
     parseVersion("1.4.2", 5, v);
@@ -1449,7 +2005,7 @@ static void testLocalLink()
     CHECK_EQ(host.restarts, 1);
     CHECK_EQ(host.configs, 2);
     r = localCall(link, kOpHello);
-    CHECK_EQ(r.data[0], kHelloProvisioned | kHelloHasKey | kHelloHasBundle | kHelloDevKeys);
+    CHECK_EQ(r.data[0], kHelloProvisioned | kHelloHasKey | kHelloHasBundle | kHelloDevKeys | kHelloReports);
     CHECK_EQ(rd32(r.data.data() + 1), unitId);
     CHECK(r.data[9] == 'p' && r.data[10] == 'l');
 
@@ -1510,6 +2066,46 @@ static void testLocalLink()
     CHECK(readAlert({0}) == readAlert());
     CHECK(readAlert({1}) == shownCs);
     CHECK(readAlert({2}).empty());
+
+    // CONFIRM: somebody has read it, in the app. The flags of ALERT say so, and whether the crisis centre knows.
+    CHECK_EQ(shownCs[5], 0);
+    std::vector<uint8_t> alertId(shownCs.begin(), shownCs.begin() + 4);
+    CHECK(localCall(link, kOpConfirm, 0, 0, alertId).status == Result::Ok);
+    CHECK_EQ(host.confirms, 1);
+    CHECK_EQ(readAlert({1})[5], kLocalAlertConfirmed);
+    CHECK_EQ(readAlert({0})[5], 0); // the other alert is not
+    CHECK(localCall(link, kOpConfirm, 0, 0, {1, 2, 3, 4}).status == Result::Expired);
+    CHECK(localCall(link, kOpConfirm).status == Result::Malformed);
+    // REPORT and QUESTIONS, before and after the crisis centre has confirmed.
+    r = localCall(link, kOpReport);
+    CHECK(r.status == Result::Ok && r.data.size() == 9);
+    CHECK_EQ(r.data[0], kLocalReportOn);
+    CHECK_EQ(rd32(r.data.data() + 1), 0xffffffffu);
+    CHECK(rd32(r.data.data() + 5) <= 1800);
+    std::vector<uint8_t> p, unitKey(key, key + 32);
+    uint32_t sentTo = 0;
+    OpenedStatus st;
+    do {
+        untilReport(f, 86400, p, sentTo);
+        st = openStatus(p, unitKey);
+        CHECK(st.ok);
+    } while (st.reason != kStatusAlert);
+    f.platform.uptime += 300;
+    f.unit->markSent(qid);
+    r = localCall(link, kOpQuestions);
+    CHECK(r.status == Result::Ok && r.data.size() == 5);
+    CHECK(rd32(r.data.data()) == qid && r.data[4] == (int)QuestionState::Sent);
+    CHECK(f.unit->onPacket(B(receiptFor({receiptRef(key, kStatus, unitId, st.report_id), receiptRef(key, kQuestion, unitId, qid)}))) == Result::Ok);
+    r = localCall(link, kOpReport);
+    CHECK_EQ(r.data[0], kLocalReportOn | kLocalReportReceived);
+    CHECK_EQ(rd32(r.data.data() + 1), 300);
+    CHECK_EQ(readAlert({1})[5], kLocalAlertConfirmed | kLocalAlertKnown);
+    f.platform.rtc += 700;
+    CHECK(localCall(link, kOpAsk, 0, 0, {2, '?'}).status == Result::Ok);
+    r = localCall(link, kOpQuestions);
+    CHECK_EQ(r.data.size(), 10); // the newest first
+    CHECK(rd32(r.data.data()) == qid + 1 && r.data[4] == (int)QuestionState::Waiting);
+    CHECK(rd32(r.data.data() + 5) == qid && r.data[9] == (int)QuestionState::Arrived);
 
     // A key bulletin shipped with an update goes in through SEALED; an old one is refused.
     auto next = V.bytes("keys.pl_next.sealed"), old = V.bytes("keys.pl_old.sealed");
@@ -1632,6 +2228,12 @@ int main(int argc, char **argv)
     RUN(testStorageTampering);
     RUN(testIssuedNote);
     RUN(testRelayPolicy);
+    RUN(testStatusCodec);
+    RUN(testReportSchedule);
+    RUN(testReports);
+    RUN(testAlertReports);
+    RUN(testReceipts);
+    RUN(testReportNote);
     RUN(testManifest);
     RUN(testStackUse);
     RUN(testLocalLink);

@@ -67,9 +67,10 @@ class _UnitScreenState extends State<UnitScreen> {
           Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [...banners.map(NoteBanner.new)]),
         // The update comes first while it runs and when it has just ended: it needs the person's attention.
         if (state.update.urgent) update,
-        _AlertSection(state.alert, key: const ValueKey('alert')),
+        _AlertSection(state.alert, confirms: unit.reports, onConfirm: busy ? null : model.confirm, key: const ValueKey('alert')),
         if (unit.activated && !unit.router) _AskSection(model, state.ask, enabled: !busy, key: const ValueKey('ask')),
         if (!state.update.urgent) update,
+        if (state.report case final report?) _ReportSection(report),
         Section(
           title: t.languageTitle,
           children: [
@@ -149,10 +150,20 @@ class _Detail extends StatelessWidget {
   );
 }
 
+String _when(BuildContext context, DateTime time, {bool year = true}) {
+  final locale = Localizations.localeOf(context).toString();
+  final date = year ? DateFormat.yMMMd(locale) : DateFormat.MMMd(locale);
+  return (MediaQuery.alwaysUse24HourFormatOf(context) ? date.add_Hm() : date.add_jm()).format(time.toLocal());
+}
+
 // ---- alert
 class _AlertSection extends StatelessWidget {
-  const _AlertSection(this.state, {super.key});
+  const _AlertSection(this.state, {super.key, required this.confirms, required this.onConfirm});
   final AlertState state;
+
+  /// The unit's firmware knows confirmations.
+  final bool confirms;
+  final void Function(UnitAlert alert)? onConfirm;
 
   @override
   Widget build(BuildContext context) {
@@ -176,10 +187,38 @@ class _AlertSection extends StatelessWidget {
           NoAlert() => calm(t.alertNone, colors.onSurface),
           AlertUnsupported() => NoteBanner(t.alertUnsupported),
         },
+        if (state case AlertShown(:final alert) when confirms && !alert.expired)
+          if (alert.confirmed)
+            _Confirmed(alert.known ? t.alertKnown : t.alertConfirmed)
+          else ...[
+            FilledButton(
+              onPressed: onConfirm == null ? null : () => onConfirm!(alert),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              child: Text(t.alertConfirm, textAlign: TextAlign.center),
+            ),
+            Quiet(t.alertConfirmNote),
+          ],
         if (state is! AlertUnsupported) Quiet(t.alertNote),
       ],
     );
   }
+}
+
+class _Confirmed extends StatelessWidget {
+  const _Confirmed(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Announced(
+    text,
+    child: Row(
+      spacing: 8,
+      children: [
+        ExcludeSemantics(child: Icon(Icons.check_circle, color: context.colors.primary)),
+        Expanded(child: Text(text, style: context.texts.bodyLarge)),
+      ],
+    ),
+  );
 }
 
 class _AlertBlock extends StatelessWidget {
@@ -214,24 +253,19 @@ class _AlertBlock extends StatelessWidget {
         spacing: 12,
         children: [
           Semantics(header: true, child: Text(level, style: on(context.texts.titleMedium))),
-          if (alert.expired) Text(t.alertExpired(_time(context, alert.expiresAt)), style: on(context.texts.titleMedium)),
+          if (alert.expired) Text(t.alertExpired(_when(context, alert.expiresAt)), style: on(context.texts.titleMedium)),
           Text(alert.text, style: on(context.texts.headlineSmall)),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(t.alertIssued(_time(context, alert.issuedAt)), style: small),
-              if (!alert.expired) Text(t.alertUntil(_time(context, alert.expiresAt)), style: small),
+              Text(t.alertIssued(_when(context, alert.issuedAt)), style: small),
+              if (!alert.expired) Text(t.alertUntil(_when(context, alert.expiresAt)), style: small),
               if (alert.original) Text(t.alertOriginal(alert.language.toUpperCase()), style: small),
             ],
           ),
         ],
       ),
     );
-  }
-
-  static String _time(BuildContext context, DateTime time) {
-    final date = DateFormat.yMMMd(Localizations.localeOf(context).toString());
-    return (MediaQuery.alwaysUse24HourFormatOf(context) ? date.add_Hm() : date.add_jm()).format(time.toLocal());
   }
 }
 
@@ -249,6 +283,7 @@ class _AskSection extends StatefulWidget {
 class _AskSectionState extends State<_AskSection> {
   final _text = TextEditingController();
   int _topic = 0; // 0 = free text, as in the protocol
+  static const _firstTopic = 2; // 1 was medical help. It is not offered: a question can wait for hours
 
   @override
   void dispose() {
@@ -260,7 +295,7 @@ class _AskSectionState extends State<_AskSection> {
     // A prepared sentence may be replaced, the person's own words may not.
     final own = _text.text.trim().isNotEmpty && !prepared.contains(_text.text);
     _topic = _topic == topic ? 0 : topic;
-    if (!own) _text.text = _topic == 0 ? '' : prepared[topic - 1];
+    if (!own) _text.text = _topic == 0 ? '' : prepared[topic - _firstTopic];
   });
 
   @override
@@ -268,12 +303,18 @@ class _AskSectionState extends State<_AskSection> {
     final t = context.strings;
     final colors = context.colors;
     final emergency = Text(t.ask112, style: context.texts.titleMedium!.copyWith(color: colors.error));
-    if (widget.state is AskDone) {
+    if (widget.state case AskDone(:final state)) {
+      final progress = switch (state) {
+        QuestionState.waiting => t.askAccepted,
+        QuestionState.sent => t.askSent,
+        QuestionState.arrived => t.askArrived,
+        QuestionState.answered => t.askAnswered,
+      };
       return Section(
         title: t.askTitle,
         children: [
           emergency,
-          Announced(t.askAccepted, child: Text(t.askAccepted, style: context.texts.bodyLarge)),
+          Announced(progress, child: Text(progress, style: context.texts.bodyLarge)),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: OutlinedButton(
@@ -288,8 +329,8 @@ class _AskSectionState extends State<_AskSection> {
         ],
       );
     }
-    final names = [t.topic1, t.topic2, t.topic3, t.topic4, t.topic5];
-    final prepared = [t.topic1Text, t.topic2Text, t.topic3Text, t.topic4Text, t.topic5Text];
+    final names = [t.topic2, t.topic3, t.topic4, t.topic5];
+    final prepared = [t.topic2Text, t.topic3Text, t.topic4Text, t.topic5Text];
     return Section(
       title: t.askTitle,
       children: [
@@ -299,7 +340,11 @@ class _AskSectionState extends State<_AskSection> {
           runSpacing: 4,
           children: [
             for (final (i, name) in names.indexed)
-              FilterChip(label: Text(name), selected: _topic == i + 1, onSelected: widget.enabled ? (_) => _choose(i + 1, prepared) : null),
+              FilterChip(
+                label: Text(name),
+                selected: _topic == i + _firstTopic,
+                onSelected: widget.enabled ? (_) => _choose(i + _firstTopic, prepared) : null,
+              ),
           ],
         ),
         ValueListenableBuilder(
@@ -349,6 +394,34 @@ class _AskSectionState extends State<_AskSection> {
             );
           },
         ),
+      ],
+    );
+  }
+}
+
+// ---- reports to the crisis centre
+class _ReportSection extends StatelessWidget {
+  const _ReportSection(this.report);
+  final ReportState report;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.strings;
+    final ReportState(:last, :next) = report;
+    final news = [
+      if (last == null)
+        t.reportNone
+      else ...[
+        t.reportLast(_when(context, last, year: false)),
+        report.received ? t.reportReceived : t.reportUnconfirmed,
+      ],
+      if (next != null) t.reportNext(_when(context, next, year: false)),
+    ];
+    return Section(
+      title: t.reportTitle,
+      children: [
+        Text(report.on ? news.join(' ') : t.reportOff, style: context.texts.bodyLarge),
+        if (report.on) Quiet(t.reportNote),
       ],
     );
   }

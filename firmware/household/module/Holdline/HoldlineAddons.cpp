@@ -3,7 +3,7 @@
 //
 //   vibration motor   GPIO, patterns: short-short = message, long = alert, one short = key echo
 //   Braille keyboard  I2C, CardKB-compatible, address 0x5F: free-text questions
-//   haptic band Pro   UART, one text line per event; lines from the band are questions
+//   haptic band Pro   UART, one text line per event; lines from the band are questions and confirmations
 //   light             the board's own LED, blinks for a new alert (SPEC 5.4)
 //
 // Pins come from the variant (HOLDLINE_VIBRA_PIN, HOLDLINE_BAND_RX/TX, LED_POWER); a board without
@@ -159,13 +159,16 @@ void addonsPoll() // every 100 ms
     while (Serial1.available()) {
         int c = Serial1.read();
         if (c == '\n') {
-            // The band sends "ASK <text>"; anything else is ignored.
+            // The band sends "ASK <text>", or "READ <id>" for an alert its wearer has read; anything else is ignored.
             bandLine[bandLen] = 0;
             if (bandLen > 4 && strncmp(bandLine, "ASK ", 4) == 0) {
                 bandPresent = true; // also one that was plugged in later
                 size_t n = bandLen - 4;
                 memmove(bandLine, bandLine + 4, n);
                 submit(bandLine, n);
+            } else if (bandLen > 5 && strncmp(bandLine, "READ ", 5) == 0 && holdlineModule) {
+                bandPresent = true;
+                holdlineModule->confirmAlert((uint32_t)strtoul(bandLine + 5, nullptr, 16));
             }
             bandLen = 0;
         } else if (c >= 0 && bandLen < sizeof(bandLine) - 1)

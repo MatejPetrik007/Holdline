@@ -15,15 +15,19 @@ final class DemoFlash {
   String language = 'cs';
   Version version = const Version(1, 0, 0);
   int _askedAt = 0;
+  int _confirmedAt = 0;
 }
 
 /// A pretend unit inside the app, to look around without hardware. It answers the same messages as a real one, but it has
 /// no radio, verifies nothing and its alert is made up. The app marks everything from it as a demo.
 final class DemoUnit implements UnitPort {
-  DemoUnit(this._flash, {this.pace = const Duration(milliseconds: 4)});
+  DemoUnit(this._flash, {this.pace = const Duration(milliseconds: 4), this.now = DateTime.now});
 
   final DemoFlash _flash;
   final Duration pace;
+
+  /// Its clock. Tests let time pass faster.
+  final DateTime Function() now;
   final _incoming = StreamController<Uint8List>();
   Uint8List _download = Uint8List(0);
   int _received = 0;
@@ -87,8 +91,11 @@ final class DemoUnit implements UnitPort {
     }
   }
 
+  /// The make-believe crisis centre needs a few seconds for everything.
+  static bool _arrived(int sentAt, int now) => sentAt != 0 && now - sentAt >= 8;
+
   Uint8List _answer(Request r) {
-    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final now = this.now().millisecondsSinceEpoch ~/ 1000;
     switch (r.op) {
       case Op.hello:
         final version = le32(_flash.version.packed);
@@ -96,7 +103,7 @@ final class DemoUnit implements UnitPort {
           r,
           Status.ok,
           data: [
-            0x07,
+            0x17,
             ...le32(0xde300001),
             ...version,
             ...ascii.encode(_flash.language),
@@ -109,7 +116,7 @@ final class DemoUnit implements UnitPort {
         _download = Uint8List.fromList([
           ...le32(7),
           Severity.warning.index + 1,
-          0,
+          (_flash._confirmedAt != 0 ? 4 : 0) | (_arrived(_flash._confirmedAt, now) ? 8 : 0),
           ...le32(now - 1500),
           ...le32(now + 6 * 3600),
           ...ascii.encode(_flash.language),
@@ -130,6 +137,19 @@ final class DemoUnit implements UnitPort {
         if (wait > 0) return LocalLink.reply(r, Status.rateLimited, data: le32(wait));
         _flash._askedAt = now;
         return LocalLink.reply(r, Status.ok, data: le32(0));
+      case Op.confirm:
+        if (_flash._confirmedAt == 0) _flash._confirmedAt = now;
+        return LocalLink.reply(r, Status.ok);
+      case Op.report:
+        return LocalLink.reply(r, Status.ok, data: [3, ...le32(5 * 3600), ...le32(19 * 3600)]);
+      case Op.questions:
+        final asked = _flash._askedAt;
+        final state = _arrived(asked, now)
+            ? QuestionState.arrived
+            : now - asked >= 3
+            ? QuestionState.sent
+            : QuestionState.waiting;
+        return LocalLink.reply(r, Status.ok, data: asked == 0 ? const [] : [...le32(1), state.code]);
       case Op.updateBegin:
         _received = 0;
         return LocalLink.reply(r, Status.ok);

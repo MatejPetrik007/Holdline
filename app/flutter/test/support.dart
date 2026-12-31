@@ -19,9 +19,10 @@ const cs = Strings('cs');
 Release release(String version) =>
     Release(board: 'heltec-wireless-paper', version: Version.parse(version)!, versionText: version, size: 1457904, sha256: '');
 
-UnitInfo unit({bool activated = true, bool testKeys = false, String language = 'cs'}) => UnitInfo(
+UnitInfo unit({bool activated = true, bool testKeys = false, bool reports = true, String language = 'cs'}) => UnitInfo(
   activated: activated,
   router: false,
+  reports: reports,
   testKeys: testKeys,
   unitId: 0x0a0b0c0d,
   version: const Version(1, 2, 0),
@@ -30,11 +31,19 @@ UnitInfo unit({bool activated = true, bool testKeys = false, String language = '
   board: 'heltec-wireless-paper',
 );
 
-UnitAlert alert({Severity severity = Severity.danger, bool expired = false, bool original = false}) => UnitAlert(
+UnitAlert alert({
+  Severity severity = Severity.danger,
+  bool expired = false,
+  bool original = false,
+  bool confirmed = false,
+  bool known = false,
+}) => UnitAlert(
   id: 1,
   severity: severity,
   expired: expired,
   original: original,
+  confirmed: confirmed,
+  known: known,
   issuedAt: DateTime.utc(2026, 12, 25, 16, 57),
   expiresAt: DateTime.utc(2026, 12, 25, 22),
   language: original ? 'pl' : 'cs',
@@ -116,7 +125,7 @@ class FakeRadio extends UniversalBlePlatform {
     if (gone) return; // no answer, like a unit that is off
     connections++;
     _out.clear();
-    final now = unit = DemoUnit(flash);
+    final now = unit = DemoUnit(flash, now: TestWidgetsFlutterBinding.instance.clock.now);
     now.incoming.listen((message) {
       if (losesAfter case final left?) {
         losesAfter = left == 0 ? null : left - 1;

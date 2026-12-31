@@ -3,6 +3,7 @@ name: Release
 # A tag v<version> builds and tests that commit and puts the Flutter app and the firmware of every board on the
 # Releases page. The version has to be the one in app/flutter/pubspec.yaml. The firmware here is not signed by the
 # publisher: it is for a first flash by cable. Signed updates are on the website (tools/sign.mjs).
+# The app is signed with the permanent key of the environment "release", if it is there: app/flutter/README.md.
 on:
   push:
     tags: ["v*"]
@@ -34,6 +35,7 @@ jobs:
     name: Publish
     needs: [firmware, app]
     runs-on: ubuntu-24.04
+    environment: release
     permissions:
       actions: read
       contents: write
@@ -55,7 +57,30 @@ jobs:
             cp "$(dirname "$info")/firmware.factory.bin" "files/holdline-firmware-$version-$board.factory.bin"
             cp "$(dirname "$info")/firmware.bin" "files/holdline-firmware-$version-$board.bin"
           done
-          (cd files && sha256sum -- * | tee SHA256SUMS)
+      - name: Sign the app with the permanent key
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE$ANDROID_CERT_SHA256" ]; then
+            echo "::warning::No permanent key for the Android app (app/flutter/README.md). It keeps the one-time key of its build."
+            exit 0
+          fi
+          key="$RUNNER_TEMP/android.jks"
+          trap 'rm -f "$key"' EXIT
+          base64 -d <<< "$ANDROID_KEYSTORE" > "$key"
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          apk="files/holdline-app-flutter-${GITHUB_REF_NAME#v}-android.apk"
+          "$apksigner" sign --ks "$key" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --v4-signing-enabled false --out signed.apk "$apk"
+          # A release with the wrong key could never be updated, so stop here.
+          "$apksigner" verify --print-certs signed.apk | tee certs.txt
+          fingerprint="${ANDROID_CERT_SHA256//:/}"
+          grep -qiE "certificate SHA-256 digest: ${fingerprint:?ANDROID_CERT_SHA256 is not set}$" certs.txt
+          mv signed.apk "$apk"
+          echo "ANDROID_SIGNED=1" >> "$GITHUB_ENV"
+      - name: Checksums
+        run: cd files && sha256sum -- * | tee SHA256SUMS
       - name: Publish
         run: |
           # Without the real root keys the firmware trusts a published test key, whatever its version says.
@@ -63,11 +88,15 @@ jobs:
           if [ ! -f source/firmware/household/keys/roots.json ]; then
             test="**Test build. Not tried on real hardware yet and not for deployment.** The firmware pins the development root keys."
           fi
+          signed="It is signed with a one-time key, so remove an older one before you install it."
+          if [ -n "${ANDROID_SIGNED:-}" ]; then
+            signed="A newer version installs over an older release. A test build from Actions has to be removed first."
+          fi
           cat > notes.md <<NOTES
           $test
 
           ### Phone app (Flutter)
-          \`holdline-app-flutter-*-android.apk\` is the Flutter version for Android 8 and newer. On the phone it is called "Holdline Flutter". It is signed with a one-time key, so remove an older one before you install it. "Try it without a unit" works without hardware. For an iPhone it has to be built in Xcode: [how](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/app/flutter/README.md#build).
+          \`holdline-app-flutter-*-android.apk\` is the Flutter version for Android 8 and newer. On the phone it is called "Holdline Flutter". $signed "Try it without a unit" works without hardware. For an iPhone it has to be built in Xcode: [how](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/app/flutter/README.md#build).
 
           ### Firmware
           One pair of files for each board:

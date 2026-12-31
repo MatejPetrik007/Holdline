@@ -93,8 +93,11 @@ bool RelayPolicy::permitted(Bytes payload, uint32_t to, bool to_broadcast) const
             return false;
         return h.part + 1 == h.parts || chunk == kMaxChunk;
     case kQuestion:
+    case kStatus:
         // Single packet, the reserved key_id field is 0, and it must go to a crisis-centre radio.
         return !to_broadcast && h.parts == 1 && h.key_id == 0 && chunk > kGcmTagLen && trust_.isAuthorityNode(to);
+    case kReceipt:
+        return to_broadcast && h.parts == 1 && h.key_id == 0 && chunk % 4 == 0;
     default:
         return false; // BUNDLE and unknown types never travel by radio
     }
@@ -130,6 +133,28 @@ bool RelayPolicy::sourceAllows(uint32_t from, uint32_t now_s)
     return false;
 }
 
+bool RelayPolicy::reporterAllows(uint32_t from, uint32_t now_s)
+{
+    Reporter *r = nullptr;
+    for (auto &e : reporters_)
+        if (e.count && e.node == from)
+            r = &e;
+    if (!r) {
+        r = &reporters_[reporters_next_];
+        reporters_next_ = (reporters_next_ + 1) % kSources;
+        *r = Reporter();
+        r->node = from;
+    }
+    if (!r->count || now_s < r->since || now_s - r->since >= 3600) {
+        r->since = now_s;
+        r->count = 0;
+    }
+    if (r->count >= kRelayReportsPerSourcePerHour)
+        return false;
+    r->count++;
+    return true;
+}
+
 RelayPolicy::Decision RelayPolicy::decide(Bytes payload, uint32_t from, uint32_t to, bool to_broadcast, uint32_t now_s)
 {
     if (!permitted(payload, to, to_broadcast))
@@ -137,6 +162,10 @@ RelayPolicy::Decision RelayPolicy::decide(Bytes payload, uint32_t from, uint32_t
     bool ok;
     if (payload.data[1] == kQuestion)
         ok = sourceAllows(from, now_s) && questions_.take(now_s);
+    else if (payload.data[1] == kStatus)
+        ok = reporterAllows(from, now_s) && reports_.take(now_s);
+    else if (payload.data[1] == kReceipt)
+        ok = trust_.isAuthorityNode(from) && receipts_.take(now_s); // `from` proves nothing, but it costs nothing to look
     else if (payload.data[1] == kFaq)
         ok = faq_.take(now_s);
     else if (payload.data[1] == kKeys)

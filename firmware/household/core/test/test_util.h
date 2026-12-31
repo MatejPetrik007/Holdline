@@ -148,14 +148,60 @@ struct FakePlatform : hl::Platform {
     uint32_t saved = 0;
     void clockSaved() override { saved = uptime; }
     uint32_t secondsSinceClockSaved() override { return keepsCounting ? uptime - saved : 0; }
+    hl::Health board;
+    void health(hl::Health &h) override { h = board; }
 };
 
 struct RecListener : hl::Listener {
-    std::vector<uint32_t> alerts, cancelled;
+    std::vector<uint32_t> alerts, cancelled, receipts; // receipts: question ids, 0 = a report
     std::vector<std::pair<uint32_t, uint32_t>> faqs, keys;
     hl::Result probe = hl::Result::Internal;
     void onAlert(uint32_t id) override { alerts.push_back(id); }
     void onAlertCancelled(uint32_t id) override { cancelled.push_back(id); }
     void onFaq(uint32_t id, uint32_t q) override { faqs.push_back({id, q}); }
     void onKeysUpdated(uint32_t root, uint32_t serial) override { keys.push_back({root, serial}); }
+    void onReceipt(uint32_t question) override { receipts.push_back(question); }
 };
+
+// The crisis centre's side of a report, written out from the protocol document and not from hl_report.cpp.
+struct OpenedStatus {
+    bool ok = false;
+    uint32_t report_id = 0;
+    uint8_t reason = 0, battery = 0, flags = 0;
+    std::vector<std::pair<uint32_t, uint8_t>> alerts; // msg_id, state
+    std::vector<uint8_t> details;
+};
+inline OpenedStatus openStatus(const std::vector<uint8_t> &p, const std::vector<uint8_t> &key)
+{
+    OpenedStatus s;
+    if (p.size() < 14 + 5 + 12 || p[0] != 1 || p[1] != 7)
+        return s;
+    uint8_t nonce[12] = {0};
+    memcpy(nonce, p.data() + 10, 4);    // unit_id
+    memcpy(nonce + 4, p.data() + 2, 4); // report id
+    nonce[11] = 2;
+    const size_t n = p.size() - 14 - 12;
+    std::vector<uint8_t> t(n);
+    if (!hl::aes256GcmOpen(key.data(), nonce, hl::Bytes(p.data(), 14), hl::Bytes(p.data() + 14, n), p.data() + 14 + n, t.data()) || t[0] != 1 || n < 5u + 5u * t[4])
+        return s;
+    s.ok = true;
+    s.report_id = hl::rd32(p.data() + 2);
+    s.reason = t[1];
+    s.battery = t[2];
+    s.flags = t[3];
+    for (size_t i = 0; i < t[4]; i++)
+        s.alerts.push_back({hl::rd32(t.data() + 5 + 5 * i), t[9 + 5 * i]});
+    s.details.assign(t.begin() + 5 + 5 * t[4], t.end());
+    return s;
+}
+inline std::vector<uint8_t> receiptFor(std::vector<uint32_t> refs)
+{
+    std::vector<uint8_t> p(14 + 4 * refs.size());
+    p[0] = 1;
+    p[1] = 8;
+    p[2] = 0x77; // msg_id
+    p[7] = 1;    // parts
+    for (size_t i = 0; i < refs.size(); i++)
+        hl::wr32(p.data() + 14 + 4 * i, refs[i]);
+    return p;
+}

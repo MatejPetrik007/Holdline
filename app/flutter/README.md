@@ -27,7 +27,30 @@ flutter build apk --debug           # build/app/outputs/flutter-apk/app-debug.ap
 flutter run                         # on a connected phone
 ```
 
-A ready APK is on the [Releases page](https://github.com/MatejPetrik007/Holdline/releases), together with the firmware. Every push also builds one: GitHub → Actions → App (Flutter) → the run → Artifacts → `holdline-flutter-android`, compiled ahead and signed with a one-time key like the one on the Releases page. `holdline-flutter-android-debug` is the slower one for developers.
+A ready APK is on the [Releases page](https://github.com/MatejPetrik007/Holdline/releases), together with the firmware. Every push also builds one: GitHub → Actions → App (Flutter) → the run → Artifacts → `holdline-flutter-android`, compiled ahead and signed with a one-time key. `holdline-flutter-android-debug` is the slower one for developers.
+
+### The permanent Android key
+
+Android installs a new version over an old one only if both are signed with the same key. `release.yml` uses a permanent key as soon as it finds one. Until then the app on the Releases page has a one-time key, too, and has to be removed before the next version. Create the key before the first release that people keep.
+
+1. On your own computer, outside the repository, with a long random password from a password manager:
+
+   ```bash
+   keytool -genkeypair -keystore holdline-android.jks -storetype PKCS12 -alias holdline -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Holdline"
+   keytool -list -v -keystore holdline-android.jks -alias holdline | grep SHA256:
+   ```
+
+2. Keep the file and the password in two places. GitHub does not give a secret back, and without the key everybody has to remove the app.
+3. GitHub → Settings → Environments → New environment `release`. Allow only tags `v*` and add yourself as a required reviewer.
+4. Store the key, its password and the SHA256 fingerprint from step 1:
+
+   ```bash
+   base64 < holdline-android.jks | gh secret set ANDROID_KEYSTORE --env release --repo MatejPetrik007/Holdline
+   gh secret set ANDROID_KEYSTORE_PASSWORD --env release --repo MatejPetrik007/Holdline
+   gh variable set ANDROID_CERT_SHA256 --env release --repo MatejPetrik007/Holdline
+   ```
+
+For each release raise the number after `+` in `pubspec.yaml`. Android refuses a lower one.
 
 **iPhone:** run `flutter build ios --config-only` once, open `ios/Runner.xcworkspace` in Xcode on a Mac, choose your team under Signing & Capabilities, and run. A release for Google Play or the App Store needs signing keys of your own; there are none here.
 
@@ -57,5 +80,5 @@ With the first board, look at these:
 - **Pairing.** Android is asked to pair before anything is read. An iPhone asks on the first protected read (`fromNum`). Try a wrong code too, and a unit that was flashed again and has forgotten the phone.
 - **Handshake.** The unit holds a read back until it has something to say. On Android a write waits behind that read.
 - **An empty read.** It means "nothing more". The plugin reports it as an error on an iPhone if iOS leaves the value out; `lib/bluetooth.dart` takes that for empty.
-- **Speed.** A 1.46 MB image is about 6,400 pieces, three on the way at a time. An iPhone cannot be asked for a fast connection.
+- **Speed.** A 1.5 MB image is about 6,600 pieces, three on the way at a time. An iPhone cannot be asked for a fast connection.
 - **The restart.** The app looks for the unit again for two minutes and compares the version.

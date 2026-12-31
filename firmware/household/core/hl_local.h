@@ -34,6 +34,9 @@ enum LocalOp : uint8_t {
     kOpAsk = 0x09,         // data = category(1) || UTF-8 text -> wait seconds(4)
     kOpSealed = 0x0a,      // upload = sealed KEYS (or other) message, e.g. shipped with an update
     kOpAlert = 0x0b,       // data = number of the valid alert, none = 0 = the newest; reply `total` = chunks to READ, 0 = there is none
+    kOpConfirm = 0x0c,     // data = msg_id(4) of an alert: somebody has read it
+    kOpReport = 0x0d,      // what the unit reports to the crisis centre -> flags(1), seconds since the last one(4), until the next(4)
+    kOpQuestions = 0x0e,   // -> the unit's own questions, newest first, for each: question_id(4), state(1)
     kOpUpdateBegin = 0x10, // data = manifest length(4); upload = manifest.json || manifest.sig
     kOpUpdateData = 0x11,  // data = next bytes of the firmware image
     kOpUpdateEnd = 0x12,   // verify size and SHA-256, switch boot partition, restart
@@ -43,9 +46,13 @@ enum LocalOp : uint8_t {
 // language of the text(2) || text (UTF-8). The unit has verified the alert again and chosen the text.
 constexpr size_t kLocalAlertHeader = 16;
 constexpr uint8_t kLocalAlertOriginal = 2; // no translation was sent. 1 was "no longer valid" up to firmware 0.0.2.
+constexpr uint8_t kLocalAlertConfirmed = 4, kLocalAlertKnown = 8; // somebody has read it; the crisis centre knows that
+// REPORT. A time of 0xffffffff = never.
+constexpr uint8_t kLocalReportOn = 1, kLocalReportReceived = 2; // the unit reports at all; the centre has the last report
 
 // HELLO flags
 constexpr uint8_t kHelloProvisioned = 1, kHelloHasKey = 2, kHelloHasBundle = 4, kHelloRouter = 8, kHelloDevKeys = 0x80;
+constexpr uint8_t kHelloReports = 16; // knows CONFIRM, REPORT and QUESTIONS
 
 // What the link needs from the board.
 class LocalHost
@@ -62,6 +69,7 @@ class LocalHost
     virtual void restartSoon() = 0;
     virtual Result ask(const char *text, uint8_t category, uint32_t &wait_s) = 0;
     virtual void languageChanged() {}
+    virtual void alertConfirmed() {}
     // Signed update (SPEC 7.1); the host owns the flash.
     virtual Result updateBegin(Bytes manifest, Bytes signature) = 0;
     virtual Result updateWrite(Bytes chunk) = 0;

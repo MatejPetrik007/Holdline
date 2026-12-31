@@ -41,13 +41,27 @@ void main() {
     await tester.until(find.text(cs.askAccepted));
     await tester.choose(cs.askAgain);
     expect(find.text(cs.topic2Text), findsNothing);
-    await tester.choose(cs.topic1);
+    await tester.choose(cs.topic5);
     await tester.choose(cs.askSend);
     await tester.until(find.text(cs.askWait(10)));
 
     await tester.choose(cs.disconnect);
     await tester.until(find.text(cs.connectSearch));
     expect(radio.unit, isNull);
+  });
+
+  testWidgets('a confirmation and a question reach the crisis centre', (tester) async {
+    await connected(tester);
+    await tester.until(find.textContaining(cs.reportReceived));
+    await tester.choose(cs.alertConfirm);
+    await tester.until(find.text(cs.alertConfirmed));
+    expect(find.text(cs.alertConfirm), findsNothing);
+    await tester.until(find.text(cs.alertKnown), within: const Duration(minutes: 1));
+
+    await tester.choose(cs.topic5);
+    await tester.choose(cs.askSend);
+    await tester.until(find.text(cs.askAccepted));
+    await tester.until(find.text(cs.askArrived), within: const Duration(seconds: 12));
   });
 
   testWidgets('an update: progress on top, restart, version confirmed', (tester) async {

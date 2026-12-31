@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import XCTest
 
-/// Goes through the whole app with the demo unit: alert, language, question, update, restart. Leaves pictures behind.
+/// Goes through the whole app with the demo unit: alert, confirmation, question, language, update, restart. Leaves pictures behind.
 final class DemoTests: XCTestCase {
     private let app = XCUIApplication()
 
@@ -34,6 +34,10 @@ final class DemoTests: XCTestCase {
         app.buttons["Vyzkoušet bez jednotky"].tap()
         XCTAssertTrue(find("Ukázka: Voda").waitForExistence(timeout: 10))
         try picture("2-unit")
+        let confirm = app.buttons["Potvrdit přečtení"]
+        reach(confirm)
+        confirm.tap()
+        XCTAssertTrue(find("Přečtení potvrzeno").waitForExistence(timeout: 10))
 
         let topic = app.buttons["Voda a jídlo"]
         reach(topic)
@@ -42,6 +46,9 @@ final class DemoTests: XCTestCase {
         try picture("3-question")
         app.buttons["Odeslat dotaz"].tap()
         XCTAssertTrue(find("Jednotka dotaz převzala").waitForExistence(timeout: 10))
+        // Ten seconds later the app looks at what has become of both.
+        XCTAssertTrue(find("Dotaz dorazil krizovému štábu").waitForExistence(timeout: 20))
+        XCTAssertTrue(find("Krizový štáb ví").exists)
 
         let update = app.buttons["Aktualizovat na 1.1.0"]
         reach(update)

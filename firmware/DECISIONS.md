@@ -42,6 +42,25 @@
 
 **Unprovisioned units do not transmit** (`tx_enabled` is off until a bundle is installed).
 
+**Meshtastic 2.8.4.** The base was 2.8.2 (`4c89b69`). Meshtastic has withdrawn that build because of a fault in its environment telemetry, which units do not use. 2.8.4 is marked as an alpha too; the 2.8 line has no stable release yet. Two of its changes needed an answer. It relays a packet exactly as received, still encrypted, while our filter in front of the radio has to read what goes out: every relay would have stopped, although everything compiled and the core tests passed. And it lets an answer to an alert no longer stop its relay, which was a hole until then, but it leaves the same hole for questions.
+
+**Forged answers.** Stock Meshtastic takes a packet out of the send queue when it hears an answer to it. An answer needs only the channel key, which is in every unit, so one short packet at the right moment kept a neighbour from passing on an alert. A unit ignores answers to packets of others altogether. It never learns a route from them either; questions and reports are flooded like everything else.
+
+**Reports to the crisis centre.** The project owner chose the content: firmware version, battery, last alerts, signal and hops, restarts and errors, about once a day. He also decided that the household sees all this but cannot switch it off, that a unit which does not report an alert counts as broken, and that a person has to confirm it separately. The rest came up while building it:
+
+- *Nobody can see who is at home.* The packets show the number of the unit in the open. If a press of the button sent something, everybody with a receiver could tell the homes where somebody has just read the alert from the others. So the times of the reports are fixed when the alert arrives, and their length does not depend on the confirmation. The price is a delay of at most one window, later of as long as the alert is old.
+- *No repeats.* Two reports in the first two windows and one in each of the doubling periods after that do the same job: each has everything the one before had. A regular report that nobody confirms is followed by another one after 1 and after 4 hours.
+- *The window.* 30 minutes unless the alert says otherwise, which is enough for 60 units. In the flooding simulator one report makes 10 transmissions, and the crisis centre hears 7 of them, 0.7 s each. More units need more time; the centre knows how many there are, the units do not.
+- *Power cut.* When the power comes back, all units start at once. So a restart is reported within six hours only, but an update within ten minutes.
+- *Battery.* Every packet that passes by wakes a sleeping unit for ten seconds. Calculated, the daily reports of 100 homes cost each unit about 15 mAh a day, a tenth of what it needs anyway. **Measure it together with the sleep.**
+- *Personal data.* A report belongs to a household, and a confirmation says that somebody was there. The operator needs a legal basis for it, has to tell the households, and should delete it when the event is over. See [`protocol/CRISIS-CENTRE.md`](protocol/CRISIS-CENTRE.md).
+
+**Receipts without a signature.** A RECEIPT could be signed like an FAQ entry. But then the machine that answers every report within a minute would need an alert key, and the packet would be a third larger. A reference that only the unit and the centre can compute proves the same to the one unit it is for.
+
+**Confirming with a short press.** Until somebody has confirmed the alert on the screen, a short press confirms it; after that it leads to the next screen, as before. The screen says so in a black bar. Presses in the first four seconds after an alert has come to the screen do not count: they were meant for what was there before.
+
+**Alerts first.** Meshtastic gives all Holdline packets the same priority. Now that units also relay reports, the send queue is sorted: alerts and cancellations, questions, FAQ and keys, reports and receipts. When it is full, the last ones give way.
+
 **Remote administration reaches one hop.** Admin packets are PKI-encrypted, so relays cannot classify them and drop them, as SPEC 5.3 requires. The authority administers units in direct range of a crisis-centre radio or through a wired link.
 
 **Remote administration cannot erase or re-key.** All units share one admin key, so whoever gets hold of it could disable every unit in range. Refused when they come by radio: factory reset, node database reset, deleting files, restoring or removing a backup, changing the channel or the security settings, ham mode, and starting a firmware update past the signed path. Reading and changing other settings, restart and shutdown work. New keys come in a bundle, by cable.
@@ -50,7 +69,7 @@
 
 **The question counter after a loss.** It is the AES-GCM nonce. A unit that finds no valid counter goes on from a random value instead of 1.
 
-**Display.** The screens are InkHUD applets, because only InkHUD's Windows-1250 fonts show Czech and Polish at the same time. One button: short press = next screen, long press = that screen's action (next alert or page, otherwise the text size; next page or FAQ entry; ask / language). A text that is longer than the screen is split into pages and never cut off. Two minutes after the last press on another screen a valid alert comes back. Which screens there are is fixed: InkHUD's own settings are not read, because those of stock Meshtastic would leave out screens, and its tutorials ("Tip: Shutdown") covered an alert until somebody pressed the button.
+**Display.** The screens are InkHUD applets, because only InkHUD's Windows-1250 fonts show Czech and Polish at the same time. One button: short press = next screen, long press = that screen's action (next alert or page, otherwise the text size; next page or FAQ entry; ask / language / reports). A text that is longer than the screen is split into pages and never cut off. Two minutes after the last press on another screen a valid alert comes back. Which screens there are is fixed: InkHUD's own settings are not read, because those of stock Meshtastic would leave out screens, and its tutorials ("Tip: Shutdown") covered an alert until somebody pressed the button.
 
 **Predefined questions.** Four categories with a fixed sentence each (water and food, power and heating, evacuation and shelter, other). A fifth one, "I need medical help", existed up to 0.0.2. The project owner removed it: a question can wait for hours, nobody promises to read it at once, and the answer goes to everybody. Its number 1 is not used again. Free text comes from the Braille keyboard, the haptic band or the phone.
 
@@ -64,7 +83,7 @@
 
 ## Not done, and why
 
-- **Hardware tests.** Nothing here has run on a board. The core is tested on a host; the Meshtastic module is compiled in CI only. By hand, the whole firmware was run as a program on a computer, with a simulated radio and screen, and its image in an ESP32-S3 emulator, for the start and for the trial of a new firmware. Neither has a radio, Bluetooth, a battery or sleep.
+- **Hardware tests.** Nothing here has run on a board. The core is tested on a host, and CI runs the whole firmware as a program on a computer, with a simulated radio and screen (`household/unit-test`). By hand, its image was run in an ESP32-S3 emulator, for the start and for the trial of a new firmware. None of these has a radio, Bluetooth, a battery or sleep.
 - **Secure Boot V2 and flash encryption.** Burning eFuses is irreversible and is listed as the authority's decision. See [`README.md`](README.md), "Production units".
 - **Reproducible builds: shown on CI only.** The inputs are pinned (upstream commit, dependency commits, build tools in `household/requirements-build.txt`, `SOURCE_DATE_EPOCH`). Two independent CI builds of commit `69c231c`, on different days and runners, produced byte-identical images for all five boards. Both ran on the same runner image and the same absolute paths; a rebuild on a different operating system or in a different directory has not been compared yet.
 - **Real root keys.** `household/keys/roots.json` does not exist; builds pin the throwaway root and say so at boot.

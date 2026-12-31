@@ -1,0 +1,165 @@
+# Reports, receipts and confirmations: the crisis centre's side
+
+The units in this repository report to the crisis centre (STATUS), expect it to confirm what has arrived (RECEIPT), and tell it who has read an alert. The software of the crisis centre is not public. This document says what it has to do, so that whoever maintains it can add it without reading the unit's code. The bytes are in [`README.md`](README.md), sections 8 and 9.
+
+[`tools/hl/centre-example.mjs`](../../tools/hl/centre-example.mjs) is a crisis centre in 100 lines that does all of this, against a simulated unit. [`tools/hl/codec.mjs`](../../tools/hl/codec.mjs) has every function that is named here.
+
+## What there is to do
+
+| # | Where | What |
+|---|---|---|
+| 1 | Firmware of the centre's radio | Rebuild it on this version, and let it send RECEIPT |
+| 2 | Server | Open and store packets of type 7 |
+| 3 | Server | Confirm every question and every report with packets of type 8 |
+| 4 | Server | Put `report_window_s` into every alert |
+| 5 | Console | For each alert: which units have it, where somebody has confirmed it, which ones do not answer |
+| 6 | Console | For each unit: firmware version, battery, signal, last report |
+
+Nothing changes for alerts, FAQ entries, cancellations, key bulletins, questions and the activation. A centre that does none of this still works with the new units. They then send each question three times as before and their reports in vain.
+
+## 1. The radio
+
+The private build replaces `holdlineGatewayMayOriginate()`. It has to let type 8 pass:
+
+```cpp
+bool holdlineGatewayMayOriginate(const meshtastic_MeshPacket *p)
+{
+    hl::Header h;
+    if (!hl::parseHeader(hl::Bytes(p->decoded.payload.bytes, p->decoded.payload.size), h))
+        return false;
+    switch (h.type) {
+    case hl::kAlert: case hl::kFaq: case hl::kCancel: case hl::kKeys: // as before
+    case hl::kReceipt: // new
+        return p->to == NODENUM_BROADCAST;
+    default:
+        return false;
+    }
+}
+```
+
+Packets of type 7 that are addressed to the radio reach the program on its USB port by themselves, like questions. If the private build has patches of its own for Meshtastic, move them to the version in [`../household/UPSTREAM`](../household/UPSTREAM). Two of our patches are new and the private build needs them too: `NextHopRouter::sniffReceived` and `useReceivedPayload` ([`../household/README.md`](../household/README.md), "The hooks").
+
+Every node number of the centre has to be in the key bulletin, as for questions. Units send their reports only to those, and relay receipts only from those.
+
+## 2. Reports (type 7)
+
+```js
+const s = openStatus(payload, unitKey(decodeHeader(payload).epoch)); // throws when it is forged or damaged
+```
+
+`epoch` in the header is the `unit_id`; it selects the key from the activation. Rules:
+
+- **Once.** Store each pair of `unit_id` and `report_id` once. The same packet can arrive several times, through several radios, or be recorded and sent again. The report number of one unit grows, but after a loss of its counter it goes on from a high random number, so do not reject smaller or larger ones; only repeated ones.
+- **`details` may be missing.** Reports after an alert (`reason` 3) have none. Keep the last ones you know.
+- **`alerts`** lists up to four alerts the unit holds, with their state: 1 = has it, 2 = confirmed with the button, 4 = confirmed in the app. States only add up. Combine them over all reports of the unit.
+- **An alert that is missing** in a later report was cancelled or replaced on the unit. If you have cancelled an alert and a unit still lists it, that unit has not heard the cancellation. Send it again.
+- **The time** of a report is when it arrives. Units do not send one.
+
+A possible table:
+
+```sql
+CREATE TABLE unit_report (
+  unit_id     INTEGER NOT NULL,
+  report_id   INTEGER NOT NULL,
+  received_at INTEGER NOT NULL,          -- seconds since 1970, the server's clock
+  reason      INTEGER NOT NULL,          -- 1 regular, 2 first, 3 after an alert
+  battery     INTEGER,                   -- percent, NULL = unknown (255)
+  version     INTEGER,                   -- packed; a higher number is newer. NULL without details
+  details     TEXT,                      -- JSON of the rest
+  PRIMARY KEY (unit_id, report_id)
+);
+CREATE TABLE unit_alert (
+  unit_id INTEGER NOT NULL, alert_msg_id INTEGER NOT NULL,
+  state   INTEGER NOT NULL,              -- bits, only ever added: state = state | new
+  first_at INTEGER NOT NULL, confirmed_at INTEGER,
+  PRIMARY KEY (unit_id, alert_msg_id)
+);
+```
+
+## 3. Receipts (type 8)
+
+```js
+const ref = receiptRef(unitKey, 3 /* or 7 */, unit_id, msg_id); // msg_id from the header of the question or report
+const packet = encodeReceipt(refs, anyNewNumber); // 1 to 54 references; send it as a broadcast on port 300
+```
+
+- Confirm **every** question and every report that could be opened, also one that has come before: the unit repeats because it has missed the first receipt.
+- Confirm only what is safely stored. The unit shows "question reached the centre" to a person who relies on it.
+- Collect. One packet confirms up to 54 messages. Send it 20 to 30 seconds after the first message in it, or at once when it is full. After an alert that is a few packets instead of hundreds.
+- Reserve the rest of the air time for alerts: not more than one RECEIPT in 20 seconds, and none while the parts of an alert are being sent.
+- No signature, no alert key, no operator. The machine can do this alone.
+
+## 4. Alerts
+
+Set `report_window_s` in the signed body of every alert:
+
+```js
+report_window_s: reportWindow(numberOfActiveUnits) // 30 s for each, at least 60 s, at most a day
+```
+
+Without it the units take 30 minutes. That is enough for 60 of them; with more, reports get lost in the crowd and healthy units look broken. For a test with a few units on the table use 60: then the first reports come within a minute. `0xffffffff` switches the reports about this alert off, for example for a repeated test of the siren.
+
+## 5. Who has the alert
+
+For each unit in the alert's area:
+
+| Show | When |
+|---|---|
+| confirmed | bit 2 or 4 is set |
+| received, nobody has confirmed it | bit 1 is set |
+| waiting | no report about it yet, and less than 2.5 windows and two minutes have passed |
+| **no answer** | the same, later than that. Two reports were due by then |
+| does not report | it runs firmware older than 0.0.4 (no report ever, and no flag 16 in HELLO at its activation), or its reports are switched off |
+
+"No answer" means that the unit does not work, has no power, or is out of reach. It does not say which. The last regular report often does: a battery at 5 %, or many hops with a weak signal.
+
+A confirmation takes a while on purpose: at most one window while the alert is new, later at most about as long as the alert is old. The console should say so, or operators will call people who have pressed the button a minute ago. The reason is in [`README.md`](README.md), section 8.
+
+## 6. The units
+
+- **Not updated:** `version < packVersion(0, 0, 4)`. Compare the packed numbers, not texts. A pre-release such as `0.0.4-dev` counts as older than `0.0.4`, and an ordinary CI build calls itself `0.0.0-dev`.
+- **Silent:** no report for 36 hours. Regular ones come every 18 to 30 hours.
+- **Keys not up to date:** `bulletin` is smaller than the serial of the bulletin you sent last. Such a unit will refuse alerts signed with a newer key. `refused` greater than 0 with `refused_why` 6 (unknown key) says that this has happened already.
+- **Unstable:** `crashes` has grown since the last report, or `starts` grows by several a day.
+- **Cannot hear you:** `silent_min` is large although you have sent something, or `hops` is `null`. The unit reaches the centre, but the centre does not reach the unit.
+
+The interval of the regular reports is `report_interval_s` in the bundle: 0 = about once a day, `0xffffffff` = the units of this bundle report nothing. It takes effect when a unit gets the bundle, by cable.
+
+## 7. Moving over
+
+1. Update the centre's own radio, then the relay routers, then the households. A unit with older firmware does not relay types 7 and 8, so the reports of the homes behind it do not arrive.
+2. Until a home has been updated, show "does not report", not "no answer".
+3. Units that are updated need no new activation. The key from their activation is used for the reports too.
+
+## 8. Personal data
+
+A report belongs to a household, and a confirmation says that somebody was at home and at what time, more or less. For whoever runs the network that means at least: a legal basis and an assessment of the risks before the first unit reports, a clear notice to the households when they get the unit, access only for those who need it during an event, and an end: delete confirmations when the event is closed, and keep the regular reports for weeks, not years. The unit shows its owner what it reports (Ask the crisis centre → Report to the centre); the notice should say the same.
+
+## 9. Testing without hardware
+
+```bash
+node tools/hl/centre-example.mjs build/core/hl_unit_sim
+```
+
+`hl_unit_sim` is the real unit engine on stdin and stdout, with the published test keys. For the tests of your own software these commands matter most:
+
+| Command | Does |
+|---|---|
+| `provision` | activates the unit with the bundle and the key of the test vectors |
+| `radio <packet>` | the unit hears a broadcast: an alert, a RECEIPT |
+| `report` | lets time pass until the unit sends its next report, and prints it |
+| `confirm <msg_id>` | somebody presses the button |
+| `tx` | the next question packet |
+| `questions` | the state of the questions: `1:sent`, `1:arrived` |
+| `board <battery> <hops> <snr> <rssi>` | what the next reports say |
+
+`status`, `status_alert` and `receipt` in the test vectors fix the bytes for an implementation in another language.
+
+A change is finished when these pass:
+
+1. An alert to a simulated unit: the console shows "waiting", then "received", after `confirm` and the next report "confirmed".
+2. A second unit that is switched off: "no answer" after 2.5 windows and two minutes, not earlier.
+3. The same report twice: stored once, confirmed twice.
+4. A report with one changed bit, or with the key of another unit: neither stored nor confirmed.
+5. A question: after the RECEIPT the unit says `arrived`, and `tx` does not give it again.
+6. A report from 0.0.3 on the list of units that need an update, one from 0.0.4 not.

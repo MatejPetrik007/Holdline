@@ -27,6 +27,7 @@ struct UnitView: View {
                     AlertSection()
                     if unit.activated, !unit.router { AskSection() }
                     if !model.update.urgent { UpdateSection() }
+                    if let report = model.report { ReportSection(report: report) }
                     Part(title: "language_title") {
                         Picker(text("language_title"), selection: Binding { unit.language } set: { model.setLanguage($0) }) {
                             Text(verbatim: "Čeština").tag("cs")
@@ -86,10 +87,29 @@ private struct AlertSection: View {
                     .background(Color.raised, in: .rect(cornerRadius: 16)).overlay { RoundedRectangle(cornerRadius: 16).stroke(Color.line) }
             case .unsupported: Block(content: text("alert_unsupported"))
             }
+            if case .shown(let alert) = model.alert, model.unit?.reports == true, !alert.expired { confirmation(alert) }
             if model.alert != .unsupported { Quiet("alert_note") }
         }
-        .onChange(of: model.alert) { _, now in
-            if case .shown(let alert) = now { AccessibilityNotification.Announcement(alert.text).post() }
+        .onChange(of: model.alert) { before, now in
+            guard case .shown(let alert) = now else { return }
+            if case .shown(let old) = before, old.id == alert.id, old.text == alert.text {
+                if alert.confirmed { AccessibilityNotification.Announcement(text(alert.known ? "alert_known" : "alert_confirmed")).post() }
+            } else {
+                AccessibilityNotification.Announcement(alert.text).post()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func confirmation(_ alert: UnitAlert) -> some View {
+        if alert.confirmed {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accent).accessibilityHidden(true)
+                Text(text(alert.known ? "alert_known" : "alert_confirmed"))
+            }
+        } else {
+            Button(text("alert_confirm")) { model.confirm(alert) }.buttonStyle(MainButton()).disabled(model.update.busy)
+            Quiet("alert_confirm_note")
         }
     }
 
@@ -119,18 +139,20 @@ private struct AlertSection: View {
 
 private struct AskSection: View {
     @Environment(AppModel.self) private var model
+    /// 1 was medical help. It is not offered: a question can wait for hours.
+    private static let topics = 2...5
     @State private var topic = 0 // 0 = free text, as in the protocol
     @State private var question = ""
     @FocusState private var typing: Bool
 
     private var trimmed: String { question.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var prepared: [String] { (1...5).map { text("topic_\($0)_text") } }
+    private var prepared: [String] { Self.topics.map { text("topic_\($0)_text") } }
 
     var body: some View {
         Part(title: "ask_title") {
             Text(text("ask_112")).font(.headline).foregroundStyle(Color.problem)
-            if model.ask == .accepted {
-                Text(text("ask_accepted"))
+            if case .accepted(let state) = model.ask {
+                Text(progress(state))
                 Button(text("ask_again")) { (topic, question) = (0, ""); model.askAgain() }.buttonStyle(QuietButton())
             } else {
                 form
@@ -138,10 +160,19 @@ private struct AskSection: View {
         }
     }
 
+    private func progress(_ state: QuestionState) -> String {
+        switch state {
+        case .waiting: text("ask_accepted")
+        case .sent: text("ask_sent")
+        case .arrived: text("ask_arrived")
+        case .answered: text("ask_answered")
+        }
+    }
+
     @ViewBuilder
     private var form: some View {
         Flow {
-            ForEach(1...5, id: \.self) { i in
+            ForEach(Self.topics, id: \.self) { i in
                 Button { choose(i) } label: {
                     Text(text("topic_\(i)")).font(.subheadline.weight(.medium)).padding(.horizontal, 14).frame(minHeight: 38)
                         .foregroundStyle(topic == i ? Color.onAccentSoft : .ink)
@@ -169,7 +200,27 @@ private struct AskSection: View {
         // A prepared sentence may be replaced, the person's own words may not.
         let own = !trimmed.isEmpty && !prepared.contains(question)
         topic = topic == i ? 0 : i
-        if !own { question = topic == 0 ? "" : prepared[i - 1] }
+        if !own { question = topic == 0 ? "" : text("topic_\(i)_text") }
+    }
+}
+
+// MARK: reports to the crisis centre
+
+private struct ReportSection: View {
+    let report: AppModel.ReportState
+    var body: some View {
+        Part(title: "report_title") {
+            Text(report.on ? news : text("report_off"))
+            if report.on { Quiet("report_note") }
+        }
+    }
+
+    private var news: String {
+        func time(_ date: Date) -> String { date.formatted(.dateTime.day().month().hour().minute()) }
+        var parts = [text("report_none")]
+        if let last = report.last { parts = [text("report_last", time(last)), text(report.received ? "report_received" : "report_unconfirmed")] }
+        if let next = report.next { parts.append(text("report_next", time(next))) }
+        return parts.joined(separator: " ")
     }
 }
 

@@ -3,10 +3,10 @@
 <resources>
     <string name="app_name" translatable="false">Holdline</string>
     <string name="connect_title">Twoje urządzenie</string>
-    <string name="connect_intro">Telefon łączy się z urządzeniem przez Bluetooth. Internet jest potrzebny tylko do pobrania aktualizacji.</string>
+    <string name="connect_intro">Najpierw naciśnij przycisk na urządzeniu, to je wybudzi na dwie minuty. Potem telefon połączy się z nim przez Bluetooth. Internet jest potrzebny tylko do pobrania aktualizacji.</string>
     <string name="connect_search">Znajdź urządzenie</string>
     <string name="connect_searching">Szukam urządzeń w pobliżu</string>
-    <string name="connect_none">Na razie nic. Podejdź bliżej urządzenia i sprawdź, czy jest włączone.</string>
+    <string name="connect_none">Na razie nic. Naciśnij przycisk na urządzeniu i zostań przy nim. Kiedy śpi, telefon go nie widzi.</string>
     <string name="connect_connecting">Łączę się z urządzeniem %1$s</string>
     <string name="connect_pin">Przy pierwszym połączeniu urządzenie pokaże na ekranie sześciocyfrowy kod. Przepisz go do telefonu.</string>
     <string name="connect_demo">Wypróbuj bez urządzenia</string>
@@ -29,6 +29,10 @@
     <string name="alert_until">Ważny do %1$s</string>
     <string name="alert_expired">Już nieważny, wygasł %1$s</string>
     <string name="alert_original">Tekst oryginalny (%1$s). Tłumaczenie nie zostało wysłane.</string>
+    <string name="alert_confirm">Potwierdź przeczytanie</string>
+    <string name="alert_confirm_note">Sztab kryzysowy zobaczy, że ktoś u Ciebie przeczytał alert.</string>
+    <string name="alert_confirmed">Przeczytanie potwierdzone. Sztab dowie się o tym z następnego raportu urządzenia.</string>
+    <string name="alert_known">Sztab kryzysowy wie, że alert został przeczytany.</string>
     <string name="alert_note">Alerty zgłasza urządzenie. Telefon pokazuje je tylko wtedy, gdy jest połączony, a aplikacja otwarta.</string>
     <string name="alert_unsupported">Oprogramowanie tego urządzenia nie potrafi przekazać alertu do telefonu. Czytaj go na ekranie urządzenia.</string>
     <string name="ask_title">Pytanie do sztabu kryzysowego</string>
@@ -38,14 +42,15 @@
     <string name="ask_length">%1$s z %2$s</string>
     <string name="ask_privacy">Pytanie przeczyta tylko sztab kryzysowy. Odpowiedź opublikuje dla wszystkich, bez Twojego nazwiska.</string>
     <string name="ask_accepted">Urządzenie przyjęło pytanie i wyśle je do sztabu kryzysowego. Odpowiedź pojawi się na jego ekranie.</string>
+    <string name="ask_sent">Pytanie wysłane. Czekamy, aż sztab kryzysowy je potwierdzi.</string>
+    <string name="ask_arrived">Pytanie dotarło do sztabu kryzysowego. Odpowiedź pojawi się na ekranie urządzenia.</string>
+    <string name="ask_answered">Jest odpowiedź. Przeczytaj ją na ekranie urządzenia.</string>
     <string name="ask_again">Kolejne pytanie</string>
     <string name="ask_wait">Kolejne pytanie można wysłać za %1$s min.</string>
-    <string name="topic_1">Pomoc medyczna</string>
     <string name="topic_2">Woda i żywność</string>
     <string name="topic_3">Prąd i ogrzewanie</string>
     <string name="topic_4">Ewakuacja i schronienie</string>
     <string name="topic_5">Inne pytanie</string>
-    <string name="topic_1_text">Potrzebuję pomocy medycznej. Gdzie mam się zgłosić?</string>
     <string name="topic_2_text">Gdzie jest woda pitna i żywność?</string>
     <string name="topic_3_text">Kiedy wróci prąd i gdzie można się ogrzać?</string>
     <string name="topic_4_text">Czy mam się ewakuować? Gdzie jest schronienie?</string>
@@ -62,6 +67,14 @@
     <string name="update_done">Gotowe. W urządzeniu jest wersja %1$s.</string>
     <string name="update_unconfirmed">Aktualizacja została wysłana, ale urządzenie nie odezwało się po restarcie. Sprawdź jego ekran i połącz się ponownie.</string>
     <string name="update_unchanged">Urządzenie działa dalej na wersji %1$s. Aktualizacja się nie powiodła.</string>
+    <string name="report_title">Raport dla sztabu kryzysowego</string>
+    <string name="report_note">Mniej więcej raz dziennie, a także po nadejściu alertu, urządzenie wysyła do sztabu zaszyfrowany raport: wersję oprogramowania, stan baterii, odebrane alerty i czy ktoś je potwierdził, siłę sygnału, restarty i błędy. Nie wysyła położenia. Wyłączyć raport może tylko sztab.</string>
+    <string name="report_last">Ostatni raport %1$s.</string>
+    <string name="report_received">Sztab go odebrał.</string>
+    <string name="report_unconfirmed">Sztab jeszcze nie potwierdził odbioru.</string>
+    <string name="report_none">Od włączenia urządzenie nie wysłało jeszcze raportu.</string>
+    <string name="report_next">Następny około %1$s.</string>
+    <string name="report_off">To urządzenie nie wysyła raportów do sztabu.</string>
     <string name="language_title">Język urządzenia</string>
     <string name="language_note">W tym języku urządzenie pokazuje alerty, jeśli w nim przyjdą.</string>
     <string name="details_title">O urządzeniu</string>

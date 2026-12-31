@@ -8,9 +8,11 @@
 #include "core/hl_crypto.h"
 #include "main.h"
 #include "mesh/HardwareRNG.h"
+#include "mesh/NodeDB.h"
 #ifdef ARCH_ESP32
 #include <esp_attr.h>
 #include <esp_rtc_time.h>
+#include <esp_system.h>
 #include <nvs.h>
 #endif
 
@@ -81,6 +83,39 @@ RTC_NOINIT_ATTR ClockMark clockMark;
 uint32_t checkOf(uint64_t us) { return ((uint32_t)us ^ (uint32_t)(us >> 32)) * 2654435761u ^ 0x484c434bu; }
 #endif
 
+// The last packet heard from a crisis-centre radio.
+struct {
+    uint32_t at = 0;
+    uint8_t hops = hl::kHopsUnknown;
+    int8_t snr = 0;
+    int16_t rssi = 0;
+} centre;
+
+hl::RestartReason restartReason()
+{
+#ifdef ARCH_ESP32
+    switch (esp_reset_reason()) {
+    case ESP_RST_POWERON:
+    case ESP_RST_EXT: // the reset button
+        return hl::RestartReason::PowerOn;
+    case ESP_RST_SW:
+        return hl::RestartReason::Requested;
+    case ESP_RST_PANIC:
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:
+        return hl::RestartReason::Crash;
+    case ESP_RST_BROWNOUT:
+        return hl::RestartReason::VoltageDrop;
+    case ESP_RST_DEEPSLEEP: // it was switched off, or the battery was empty (HoldlinePower.cpp)
+        return hl::RestartReason::Woken;
+    default:
+        break;
+    }
+#endif
+    return hl::RestartReason::Unknown;
+}
+
 class DevicePlatform : public hl::Platform
 {
   public:
@@ -109,6 +144,21 @@ class DevicePlatform : public hl::Platform
     }
 #endif
 
+    void health(hl::Health &h) override
+    {
+        hl::Version v;
+        hl::parseVersion(HOLDLINE_VERSION, strlen(HOLDLINE_VERSION), v);
+        h.version = hl::packVersion(v);
+        h.battery = holdline::batteryPercent();
+        h.external_power = powerStatus && (powerStatus->getHasUSB() || powerStatus->getIsCharging());
+        h.restart = restartReason();
+        h.error = (uint8_t)error_code;
+        h.heard_at = centre.at;
+        h.hops = centre.hops;
+        h.snr = centre.snr;
+        h.rssi = centre.rssi;
+    }
+
   private:
     uint32_t lastMs_ = 0, wraps_ = 0;
 };
@@ -132,6 +182,14 @@ uint8_t batteryPercent()
         return hl::kBatteryUnknown;
     uint8_t pct = powerStatus->getBatteryChargePercent();
     return pct > 100 ? 100 : pct;
+}
+void noteCentreHeard(int8_t hops, float snr, int32_t rssi)
+{
+    const uint32_t up = platform().uptimeSeconds();
+    centre.at = up ? up : 1; // 0 = never
+    centre.hops = hops < 0 ? hl::kHopsUnknown : (uint8_t)hops;
+    centre.snr = (int8_t)snr;
+    centre.rssi = (int16_t)rssi;
 }
 bool batteryEmpty() { return powerStatus && powerStatus->getHasBattery() && powerStatus->getBatteryVoltageMv() < 3300; }
 void forgetPairedPhones()

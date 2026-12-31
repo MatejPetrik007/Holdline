@@ -16,6 +16,7 @@ import cz.holdline.core.AskResult
 import cz.holdline.core.BadFirmware
 import cz.holdline.core.DemoUnit
 import cz.holdline.core.Firmware
+import cz.holdline.core.QuestionState
 import cz.holdline.core.Release
 import cz.holdline.core.Status
 import cz.holdline.core.UnitAlert
@@ -39,8 +40,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
+import java.time.Instant
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaDuration
 
 /** A text of the app with its arguments, so that the state does not depend on a language. */
 data class Message(@param:StringRes val id: Int, val args: List<Any> = emptyList())
@@ -62,7 +65,8 @@ sealed interface AlertState {
 sealed interface AskState {
     data object Ready : AskState
     data object Sending : AskState
-    data object Accepted : AskState
+    /** The unit has the question. [state] says how far it has come since, if the unit's firmware tells. */
+    data class Accepted(val state: QuestionState = QuestionState.WAITING) : AskState
     data class Problem(val message: Message) : AskState
 }
 
@@ -83,12 +87,17 @@ sealed interface UpdateState {
     val urgent get() = busy || this is Done || (this is Failed && release != null)
 }
 
+/** The unit's reports to the crisis centre, by the phone's clock. */
+data class ReportState(val on: Boolean, val received: Boolean = false, val last: Instant? = null, val next: Instant? = null)
+
 data class UiState(
     val link: Link = Link.Idle(),
     val unit: UnitInfo? = null,
     val alert: AlertState = AlertState.Loading,
     val ask: AskState = AskState.Ready,
     val update: UpdateState = UpdateState.Checking,
+    /** Null as long as the unit has not told, or when its firmware does not know reports. */
+    val report: ReportState? = null,
 )
 
 class HoldlineModel(app: Application) : AndroidViewModel(app) {
@@ -102,6 +111,10 @@ class HoldlineModel(app: Application) : AndroidViewModel(app) {
     private class Source(val demo: Boolean, val open: suspend (CoroutineScope) -> UnitPort)
 
     private class Live(val port: UnitPort, val client: UnitClient, val info: UnitInfo, val scope: CoroutineScope) {
+        /** The unit's number of the question asked last. */
+        @Volatile
+        var question: UInt? = null
+
         fun close() {
             (port as? BleUnit)?.close()
             scope.cancel()
@@ -191,12 +204,12 @@ class HoldlineModel(app: Application) : AndroidViewModel(app) {
         now.scope.launch {
             try {
                 while (true) {
-                    refreshAlert(now)
-                    // At once when the unit reports something; every half a minute for what it does not report.
+                    refresh(now)
+                    // At once when the unit has something new; every half a minute for what it does not tell by itself.
                     withTimeoutOrNull(30.seconds) { now.client.news.first() }
                 }
             } catch (e: UnitException) {
-                Log.i(TAG, "alert", e)
+                Log.i(TAG, "refresh", e)
             }
         }
         viewModelScope.launch {
@@ -207,7 +220,7 @@ class HoldlineModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---- alert, language, question
-    private suspend fun refreshAlert(now: Live) {
+    private suspend fun refresh(now: Live) {
         val shown = try {
             now.client.alert()?.let(AlertState::Shown) ?: AlertState.None
         } catch (e: UnitException.Refused) {
@@ -216,6 +229,47 @@ class HoldlineModel(app: Application) : AndroidViewModel(app) {
             return // the next round asks again
         }
         _state.update { it.copy(alert = shown) }
+        if (now.info.reports) refreshReports(now)
+    }
+
+    /** What has become of the last question, and the unit's reports to the crisis centre. */
+    private suspend fun refreshReports(now: Live) {
+        try {
+            val asked = now.question?.takeIf { _state.value.ask is AskState.Accepted }
+            val question = asked?.let { id -> now.client.questions().find { it.id == id } }
+            val report = now.client.report()
+            val time = Instant.now()
+            _state.update {
+                it.copy(
+                    ask = if (question != null && it.ask is AskState.Accepted) AskState.Accepted(question.state) else it.ask,
+                    report = ReportState(
+                        report.on, report.received,
+                        last = report.sentAgo?.let { ago -> time - ago.toJavaDuration() }, next = report.next?.let { wait -> time + wait.toJavaDuration() },
+                    ),
+                )
+            }
+        } catch (e: UnitException.Disconnected) {
+            throw e
+        } catch (e: UnitException) {
+            Log.i(TAG, "reports", e) // the next round asks again
+        }
+    }
+
+    /** The person has read the alert. The unit tells the crisis centre with its next report. */
+    fun confirm(alert: UnitAlert) {
+        val now = live ?: return
+        viewModelScope.launch {
+            try {
+                try {
+                    now.client.confirm(alert)
+                } catch (e: UnitException.Refused) {
+                    Log.w(TAG, "confirm", e) // the alert has just ended, which the screen then shows
+                }
+                refresh(now)
+            } catch (e: UnitException) {
+                Log.w(TAG, "confirm", e)
+            }
+        }
     }
 
     fun setLanguage(code: String) {
@@ -225,7 +279,7 @@ class HoldlineModel(app: Application) : AndroidViewModel(app) {
                 now.client.setLanguage(code)
                 val info = now.client.info()
                 _state.update { it.copy(unit = info) }
-                refreshAlert(now)
+                refresh(now)
             } catch (e: UnitException) {
                 Log.w(TAG, "language", e)
             }
@@ -238,13 +292,25 @@ class HoldlineModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val result = try {
                 when (val r = now.client.ask(category, text)) {
-                    AskResult.Accepted -> AskState.Accepted
+                    AskResult.Accepted -> AskState.Accepted()
                     is AskResult.Wait -> AskState.Problem(Message(R.string.ask_wait, listOf((r.seconds + 59) / 60)))
                 }
             } catch (e: UnitException) {
                 AskState.Problem(message(e))
             }
             _state.update { it.copy(ask = result) }
+            if (result is AskState.Accepted && now.info.reports) follow(now)
+        }
+    }
+
+    /** Notes which question it was and looks at it sooner than usual: the unit sends it within seconds. */
+    private fun follow(now: Live) = now.scope.launch {
+        try {
+            now.question = now.client.questions().firstOrNull()?.id
+            delay(10.seconds)
+            refresh(now)
+        } catch (e: UnitException) {
+            Log.i(TAG, "question", e) // the next round asks again
         }
     }
 
@@ -282,6 +348,7 @@ class HoldlineModel(app: Application) : AndroidViewModel(app) {
                 withTimeoutOrNull(20.seconds) { now.client.awaitEnd() }
                 now.close()
                 val after = comeBack(from) ?: return@launch disconnect(Message(R.string.update_unconfirmed))
+                after.question = now.question
                 use(after)
                 val version = after.info.version
                 show(if (version == release.version) UpdateState.Done(version) else UpdateState.Failed(Message(R.string.update_unchanged, listOf(version)), release))

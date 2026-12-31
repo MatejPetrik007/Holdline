@@ -23,6 +23,23 @@ An ESP32-S3 band with a microphone and 8 linear resonant actuators (LRA). It wor
 - **Deafblind layout:** 6 motors as one Braille cell (2 × 3) on the forearm + 2 control motors (space, alert). Messages are played letter by letter, 1–4 characters per second; tap to pause, double-tap to repeat. Replies on the Braille keyboard, each key echoed as vibration. Crisis centre alerts repeat until acknowledged; holding two keys for 3 s sends SOS.
 - **Delivery by a technician (on request, ticked in the form):** the technician communicates in the person's preferred way (tactile sign language, Lorm, print-on-palm, Braille), with a follow-up visit if wanted.
 
+### What a Holdline unit and the band say to each other
+
+On a Holdline unit the same two wires carry one line of UTF-8 text for each event (9600 baud, 8N1). A line break inside a message is replaced, so every line is a whole event.
+
+| From the unit | When |
+|---|---|
+| `HL ALERT id=<8 hex digits> sev=<1-3> tpl=<number> lang=<cs> orig=<0 or 1> text=<text>` | An alert has arrived. `sev=3` is the most serious one, `tpl` picks the sign-language clip, `orig=1` means that no translation into the unit's language was sent. |
+| `HL CANCEL id=<8 hex digits>` | The crisis centre has withdrawn it. |
+| `HL FAQ id=<number> own=<0 or 1> lang=<cs> q=<question> \| a=<answer>` | An answer has arrived. `own=1`: to a question from this unit. |
+| `HL ASK result=<ok or the reason> wait=<seconds>` | Answers `ASK`. The unit sends one question in 10 minutes; `wait` says how long the next one has to wait. |
+| `HL ARRIVED question=<number>` | The crisis centre has the unit's question. |
+
+| From the band | What it does |
+|---|---|
+| `ASK <text>` | Sends a question to the crisis centre, at most 200 bytes. |
+| `READ <8 hex digits>` | The wearer has read the alert with this `id`. The unit tells the crisis centre with its next report, as after a press of its button. |
+
 ### Simple version
 
 One ERM or LRA motor via a logic-level MOSFET or a DRV2605L on **GPIO21**, driven by Meshtastic's **External Notification** module (*vibra* output). Patterns: short-short = message, long = alert, repeating = SOS.

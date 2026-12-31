@@ -29,8 +29,10 @@ class HoldlineModule : public SinglePortModule, private concurrency::OSThread, p
     // result and, when rate limited, the wait in seconds.
     hl::Result ask(const char *text, uint8_t category, uint32_t &waitSeconds) override;
     bool cycleLanguage();
+    // Somebody has read this alert: he has pressed the button, or used the haptic band.
+    void confirmAlert(uint32_t msg_id);
     void noteSrc(RxSource src) { currentSrc_ = src; }
-    bool sendingOwnQuestion() const { return sendingQuestion_; }
+    bool sendingOwn() const { return sendingOwn_; }
     bool textSizeSmall = false; // accessibility setting (SPEC 5.6), toggled on the alert screen
 
   protected:
@@ -43,6 +45,7 @@ class HoldlineModule : public SinglePortModule, private concurrency::OSThread, p
     void onAlertCancelled(uint32_t msg_id) override;
     void onFaq(uint32_t faq_id, uint32_t question_id) override;
     void onKeysUpdated(uint32_t root_id, uint32_t serial) override;
+    void onReceipt(uint32_t question_id) override;
 
     // hl::LocalHost
     uint32_t nodeNumber() override;
@@ -53,13 +56,16 @@ class HoldlineModule : public SinglePortModule, private concurrency::OSThread, p
     void configChanged() override;
     void restartSoon() override;
     void languageChanged() override;
+    void alertConfirmed() override;
     hl::Result updateBegin(hl::Bytes manifest, hl::Bytes signature) override;
     hl::Result updateWrite(hl::Bytes chunk) override;
     hl::Result updateFinish() override;
 
     void startClean();
     void applyLockedConfig();
-    void sendPendingQuestion();
+    ErrorCode sendOwn(hl::Bytes packet, uint32_t to);
+    bool sendPendingQuestion();
+    void sendReport();
     void handleLocal(const meshtastic_MeshPacket &mp);
     void announceAlert(uint32_t msg_id);
     int mayNotSleep(void *deepSleep);
@@ -67,7 +73,7 @@ class HoldlineModule : public SinglePortModule, private concurrency::OSThread, p
 
     hl::Unit *unit_ = nullptr;
     RxSource currentSrc_ = RX_SRC_RADIO;
-    bool sendingQuestion_ = false;
+    bool sendingOwn_ = false; // a question or a report of this unit is on its way through Router::send()
     uint32_t uiGeneration_ = 1;
     Event lastEvent_ = Event::None;
     // Uptime of the last run of each regular job. Elapsed time, not a certain second: a sleeping unit or a slow
@@ -95,6 +101,7 @@ void light(uint32_t seconds); // blink the board's light, if it has one
 bool addonsNeedLoop();        // something here needs addonsPoll() in time: no light sleep now
 void bandSend(const char *line);
 uint8_t batteryPercent();
+void noteCentreHeard(int8_t hops, float snr, int32_t rssi); // for the reports to it
 bool batteryEmpty(); // about to switch off for lack of power
 void forgetPairedPhones();
 constexpr uint32_t kEmptySleepS = 3600; // with an empty battery the unit looks once an hour whether the panel has charged it

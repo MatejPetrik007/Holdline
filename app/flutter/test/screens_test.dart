@@ -18,18 +18,31 @@ void main() {
     'found': const UiState(link: Searching([FoundUnit('1', 'Meshtastic_a1b2', -52), FoundUnit('2', 'Meshtastic_09ff', -88)])),
     'connecting': const UiState(link: Connecting('Meshtastic_a1b2')),
     'loading': UiState(link: Connected(unit())),
-    'danger': UiState(link: Connected(unit()), alert: AlertShown(alert()), update: const UpToDate()),
+    'danger': UiState(
+      link: Connected(unit()),
+      alert: AlertShown(alert()),
+      update: const UpToDate(),
+      report: ReportState.at(on: true, next: DateTime.utc(2026, 12, 25, 17, 5)),
+    ),
     'warning': UiState(
       link: Connected(unit()),
-      alert: AlertShown(alert(severity: Severity.warning)),
+      alert: AlertShown(alert(severity: Severity.warning, confirmed: true)),
       ask: const AskDone(),
       update: Available(release('1.3.0')),
+      report: ReportState.at(on: true, last: DateTime.utc(2026, 12, 25, 17), next: DateTime.utc(2026, 12, 26, 15)),
     ),
     'info': UiState(
       link: Connected(unit(), demo: true),
-      alert: AlertShown(alert(severity: Severity.info)),
+      alert: AlertShown(alert(severity: Severity.info, confirmed: true, known: true)),
       ask: AskFailed((t) => t.askWait(10)),
       update: UpdateFailed((t) => t.errorOffline),
+      report: ReportState.at(on: true, received: true, last: DateTime.utc(2026, 12, 25, 17), next: DateTime.utc(2026, 12, 26, 15)),
+    ),
+    'asked': UiState(
+      link: Connected(unit()),
+      alert: const NoAlert(),
+      ask: const AskDone(QuestionState.arrived),
+      report: const ReportState.at(on: false),
     ),
     'expired': UiState(
       link: Connected(unit(testKeys: true, activated: false)),
@@ -113,12 +126,54 @@ void main() {
     expect(find.text(cs.askSend), findsNothing);
   });
 
+  testWidgets('only a valid alert that nobody has confirmed asks for a confirmation', (tester) async {
+    final model = await tester.start();
+    Future<void> shows(UnitAlert alert, {bool reports = true, bool button = false, String? text}) async {
+      model.value = UiState(
+        link: Connected(unit(reports: reports)),
+        alert: AlertShown(alert),
+      );
+      await tester.pump();
+      expect(find.widgetWithText(FilledButton, cs.alertConfirm), button ? findsOneWidget : findsNothing);
+      for (final t in [cs.alertConfirmed, cs.alertKnown]) {
+        expect(find.text(t), t == text ? findsOneWidget : findsNothing);
+      }
+    }
+
+    await shows(alert(), button: true);
+    await shows(alert(confirmed: true), text: cs.alertConfirmed);
+    await shows(alert(confirmed: true, known: true), text: cs.alertKnown);
+    await shows(alert(expired: true));
+    // Older firmware knows no confirmations. A button without an effect would be a lie.
+    await shows(alert(), reports: false);
+  });
+
+  testWidgets('the person sees when the unit reports what to the crisis centre', (tester) async {
+    final model = await tester.start();
+    model.value = UiState(link: Connected(unit()), alert: const NoAlert());
+    await tester.pump();
+    expect(find.text(cs.reportTitle), findsNothing); // the unit has not told yet
+    final last = DateTime(2026, 12, 25, 18, 5), next = DateTime(2026, 12, 26, 9, 30);
+    for (final (report, text) in [
+      (const ReportState.at(on: false), cs.reportOff),
+      (ReportState.at(on: true, next: next), '${cs.reportNone} ${cs.reportNext('26. 12. 9:30')}'),
+      (ReportState.at(on: true, last: last), '${cs.reportLast('25. 12. 18:05')} ${cs.reportUnconfirmed}'),
+      (ReportState.at(on: true, last: last, received: true), '${cs.reportLast('25. 12. 18:05')} ${cs.reportReceived}'),
+    ]) {
+      model.value = model.value.copyWith(report: report);
+      await tester.pump();
+      expect(find.text(cs.reportTitle), findsOneWidget);
+      expect(find.text(text), findsOneWidget);
+      expect(find.text(cs.reportNote), report.on ? findsOneWidget : findsNothing);
+    }
+  });
+
   testWidgets('while an update runs, a screen reader hears what is switched off', (tester) async {
     final semantics = tester.ensureSemantics();
     final model = await tester.start();
-    model.value = UiState(link: Connected(unit()), alert: const NoAlert(), update: const Sending(37));
+    model.value = UiState(link: Connected(unit()), alert: AlertShown(alert()), update: const Sending(37));
     await tester.pump();
-    for (final text in [cs.disconnect, 'Polski', cs.askSend]) {
+    for (final text in [cs.disconnect, cs.alertConfirm, 'Polski', cs.askSend]) {
       expect(tester.getSemantics(find.text(text)), isSemantics(hasEnabledState: true, isEnabled: false), reason: text);
     }
     semantics.dispose();
@@ -138,7 +193,7 @@ void main() {
     expect((canSend(), find.text(cs.askLength(201, 200)).evaluate().length), (false, 1));
 
     await tester.enterText(find.byType(TextField), 'Kde je lékař?');
-    await tester.choose(cs.topic1);
+    await tester.choose(cs.topic2);
     expect(find.text('Kde je lékař?'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '');
     await tester.choose(cs.topic3);

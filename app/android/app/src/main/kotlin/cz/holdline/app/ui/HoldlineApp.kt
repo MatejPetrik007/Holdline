@@ -15,6 +15,7 @@ import cz.holdline.app.Message
 import cz.holdline.app.UiState
 import cz.holdline.app.ble.FoundUnit
 import cz.holdline.core.Release
+import cz.holdline.core.UnitAlert
 
 @Composable
 fun HoldlineApp(
@@ -24,6 +25,7 @@ fun HoldlineApp(
     onDemo: () -> Unit,
     onDisconnect: () -> Unit,
     onOpenSettings: () -> Unit,
+    onConfirm: (UnitAlert) -> Unit,
     onAsk: (Int, String) -> Unit,
     onAskAgain: () -> Unit,
     onLanguage: (String) -> Unit,
@@ -36,7 +38,7 @@ fun HoldlineApp(
             if (state.link is Link.Connected && unit != null) {
                 // Back would end a running update, so it does nothing then.
                 BackHandler { if (!state.update.busy) onDisconnect() }
-                UnitScreen(state, unit, state.link.demo, onDisconnect, onAsk, onAskAgain, onLanguage, onCheck, onUpdate)
+                UnitScreen(state, unit, state.link.demo, onDisconnect, onConfirm, onAsk, onAskAgain, onLanguage, onCheck, onUpdate)
             } else {
                 BackHandler(enabled = state.link !is Link.Idle) { onDisconnect() }
                 ConnectScreen(state.link, onSearch, onConnect, onDemo, onDisconnect, onOpenSettings)

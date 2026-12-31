@@ -32,6 +32,23 @@ constexpr uint8_t kHopLimit = 3; // SPEC 5.3: standard hop-limit handling; the a
 inline hl::Bytes payloadOf(const meshtastic_MeshPacket &p) { return hl::Bytes(p.decoded.payload.bytes, p.decoded.payload.size); }
 inline bool isDecoded(const meshtastic_MeshPacket *p) { return p->which_payload_variant == meshtastic_MeshPacket_decoded_tag; }
 
+// Of what waits in the send queue together, alerts go first and reports last. When the queue is full, they give way.
+meshtastic_MeshPacket_Priority priorityOf(const meshtastic_MeshPacket &p)
+{
+    switch (p.decoded.payload.size > 1 ? p.decoded.payload.bytes[1] : 0) {
+    case hl::kAlert:
+    case hl::kCancel:
+        return meshtastic_MeshPacket_Priority_ALERT;
+    case hl::kQuestion:
+        return meshtastic_MeshPacket_Priority_HIGH;
+    case hl::kStatus:
+    case hl::kReceipt:
+        return meshtastic_MeshPacket_Priority_BACKGROUND;
+    default:
+        return meshtastic_MeshPacket_Priority_DEFAULT;
+    }
+}
+
 // ---- what was heard on the air and what this unit did with it
 //
 // Upstream recognises a packet by its sender and id alone. Neither proves anything: whoever hears a packet
@@ -39,7 +56,6 @@ inline bool isDecoded(const meshtastic_MeshPacket *p) { return p->which_payload_
 // notice) or with other hop counts. So this unit also remembers what the packets contained.
 constexpr uint8_t kMaxCopies = 4;          // different contents accepted under one sender and id
 constexpr uint8_t kMaxRelaysPerCopy = 2;   // a repeated packet is not relayed more often than this
-constexpr float kAirTimeForVerified = 0.25f; // share of the duty cycle kept for alerts this unit has verified
 struct Heard {
     uint32_t from = 0, id = 0;
     uint8_t copies = 0;  // contents so far; 0 = unused entry
@@ -105,7 +121,7 @@ void relayHeldBack(uint32_t msg_id)
         slot.p = nullptr;
         Heard *seen = findHeard(getFrom(p), p->id);
         if ((seen && seen->relayed[slot.copy] >= kMaxRelaysPerCopy) ||
-            !holdlineModule->unit().mayRelay(payloadOf(*p), getFrom(p), p->to, true, true)) {
+            !holdlineModule->unit().mayRelay(payloadOf(*p), getFrom(p), p->to, true, 100)) {
             packetPool.release(p);
             continue;
         }
@@ -176,8 +192,8 @@ bool holdlineRelayAllowed(const meshtastic_MeshPacket *p)
     Heard *h = findHeard(getFrom(p), p->id);
     if (h && h->relayed[h->current] >= kMaxRelaysPerCopy)
         return false; // before it costs a token of the rate limits
-    const bool airTimeShort = airTime && airTime->utilizationTXPercent() > getEffectiveDutyCycle() * (1 - kAirTimeForVerified);
-    if (!holdlineModule->unit().mayRelay(payloadOf(*p), getFrom(p), p->to, isBroadcast(p->to), airTimeShort)) {
+    const float used = airTime ? airTime->utilizationTXPercent() * 100 / getEffectiveDutyCycle() : 0;
+    if (!holdlineModule->unit().mayRelay(payloadOf(*p), getFrom(p), p->to, isBroadcast(p->to), used < 100 ? (uint8_t)used : 100)) {
         holdBack(p);
         return false;
     }
@@ -230,6 +246,8 @@ bool holdlineMayCancelDupe(const meshtastic_MeshPacket *p)
 
 bool holdlineSendAllowed(meshtastic_MeshPacket *p)
 {
+    if (holdlineIsOwnPort(p))
+        p->priority = priorityOf(*p);
     if (!isFromUs(p))
         return holdlineIsOwnPort(p); // a relay: only what holdlineRelayAllowed() could read and has let pass
     if (!holdlineModule || !isDecoded(p))
@@ -239,10 +257,10 @@ bool holdlineSendAllowed(meshtastic_MeshPacket *p)
     case hl::kPortNum: {
         if (holdlineGatewayMayOriginate(p))
             return true;
-        // The one thing a unit may originate: its own encrypted question, to a crisis-centre radio.
+        // The two things a unit may originate: its own encrypted question or report, to a crisis-centre radio.
         hl::Header h;
-        return holdlineModule->sendingOwnQuestion() && hl::parseHeader(payloadOf(*p), h) && h.type == hl::kQuestion && !isBroadcast(p->to) &&
-               trust.isAuthorityNode(p->to);
+        return holdlineModule->sendingOwn() && hl::parseHeader(payloadOf(*p), h) && (h.type == hl::kQuestion || h.type == hl::kStatus) &&
+               !isBroadcast(p->to) && trust.isAuthorityNode(p->to);
     }
     case meshtastic_PortNum_ADMIN_APP:
     case meshtastic_PortNum_ROUTING_APP:
@@ -330,7 +348,7 @@ void HoldlineModule::startClean()
 }
 
 // SPEC 5.1: region, channel and modem preset come from provisioning; the device is managed;
-// position and telemetry are off; Wi-Fi is off. Runs before the radio is initialised.
+// position and Meshtastic's telemetry are off; Wi-Fi is off. Runs before the radio is initialised.
 void HoldlineModule::applyLockedConfig()
 {
     bool changed = false, channelsChanged = false;
@@ -347,6 +365,7 @@ void HoldlineModule::applyLockedConfig()
     HL_SET(config.lora.override_duty_cycle, false);
     HL_SET(config.lora.ignore_mqtt, true);
     HL_SET(config.lora.config_ok_to_mqtt, false);
+    HL_SET(config.lora.transparent_mode, false); // a bare modem: the unit would neither show nor relay anything
     HL_SET(config.position.gps_mode, meshtastic_Config_PositionConfig_GpsMode_NOT_PRESENT);
     HL_SET(config.position.position_broadcast_smart_enabled, false);
     HL_SET(config.position.fixed_position, false);
@@ -446,6 +465,8 @@ ProcessMessage HoldlineModule::handleReceived(const meshtastic_MeshPacket &mp)
         return ProcessMessage::STOP;
     }
     if (currentSrc_ == RX_SRC_RADIO && isBroadcast(mp.to)) {
+        if (unit_->trust().isAuthorityNode(getFrom(&mp)))
+            holdline::noteCentreHeard(getHopsAway(mp), mp.rx_snr, mp.rx_rssi);
         hl::Result r = unit_->onPacket(payload);
         if (r != hl::Result::Incomplete && r != hl::Result::Duplicate)
             LOG_INFO("Holdline rx type %u from %08x: %s", payload.size > 1 ? payload.data[1] : 0, (unsigned)getFrom(&mp), hl::resultName(r));
@@ -466,7 +487,8 @@ int32_t HoldlineModule::runOnce()
     }
     if (up - lastSend_ >= 5) {
         lastSend_ = up;
-        sendPendingQuestion();
+        if (!sendPendingQuestion())
+            sendReport();
     }
     if (up != lastUi_) {
         lastUi_ = up;
@@ -492,33 +514,64 @@ int HoldlineModule::mayNotSleep(void *deepSleep)
     return !deepSleep && (rebootPending_ || holdline::addonsNeedLoop() || holdline::platform().uptimeSeconds() < awakeUntil_);
 }
 
-void HoldlineModule::sendPendingQuestion()
+ErrorCode HoldlineModule::sendOwn(hl::Bytes packet, uint32_t to)
+{
+    meshtastic_MeshPacket *p = allocDataPacket();
+    if (!p)
+        return ERRNO_UNKNOWN;
+    p->to = to;
+    p->channel = 0;
+    p->want_ack = false; // the crisis centre answers with a RECEIPT; relays drop Meshtastic's acknowledgements
+    p->hop_limit = kHopLimit;
+    p->decoded.payload.size = (pb_size_t)packet.size;
+    memcpy(p->decoded.payload.bytes, packet.data, packet.size);
+    sendingOwn_ = true;
+    ErrorCode e = service->sendToMesh(p, RX_SRC_LOCAL);
+    sendingOwn_ = false;
+    return e;
+}
+
+// False when no question is due.
+bool HoldlineModule::sendPendingQuestion()
 {
     if (!unit_->provisioned() || unit_->isRouter())
-        return;
+        return false;
     uint8_t buf[hl::kMaxPayload];
     size_t n = 0;
     uint32_t to = 0, qid = 0;
     if (!unit_->nextOutgoing(buf, n, to, qid))
-        return;
-    meshtastic_MeshPacket *p = allocDataPacket();
-    if (!p)
-        return;
-    p->to = to;
-    p->channel = 0;
-    p->want_ack = false; // acknowledgements would be user-to-authority chatter that relays drop anyway
-    p->hop_limit = kHopLimit;
-    p->decoded.payload.size = (pb_size_t)n;
-    memcpy(p->decoded.payload.bytes, buf, n);
-    sendingQuestion_ = true;
-    ErrorCode e = service->sendToMesh(p, RX_SRC_LOCAL);
-    sendingQuestion_ = false;
+        return false;
+    ErrorCode e = sendOwn(hl::Bytes(buf, n), to);
     if (e == ERRNO_OK) {
         unit_->markSent(qid);
         uiGeneration_++;
         holdlineUiChanged();
     } else
         LOG_WARN("Holdline: question %u not sent yet (error %d)", (unsigned)qid, (int)e);
+    return true;
+}
+
+// A report to the crisis centre (core/hl_report.h). It gives way to everything else: on a busy channel an alert may
+// be on its way, so it waits for a quieter minute.
+void HoldlineModule::sendReport()
+{
+    if (unit_->reportInfo().next_s != 0)
+        return;
+    uint8_t buf[hl::kMaxPayload];
+    size_t n = 0;
+    uint32_t to = 0;
+    if (airTime && !(airTime->isTxAllowedChannelUtil(true) && airTime->isTxAllowedAirUtil()))
+        unit_->postponeReport(60 + random(120));
+    else if (unit_->nextReport(buf, n, to)) {
+        ErrorCode e = sendOwn(hl::Bytes(buf, n), to);
+        if (e == ERRNO_OK) {
+            unit_->reportSent();
+            LOG_INFO("Holdline: report sent to %08x", (unsigned)to);
+        } else {
+            unit_->postponeReport(300);
+            LOG_WARN("Holdline: report not sent yet (error %d)", (int)e);
+        }
+    }
 }
 
 hl::Result HoldlineModule::ask(const char *text, uint8_t category, uint32_t &waitSeconds)
@@ -528,6 +581,14 @@ hl::Result HoldlineModule::ask(const char *text, uint8_t category, uint32_t &wai
     uiGeneration_++;
     holdlineUiChanged();
     return r;
+}
+
+void HoldlineModule::confirmAlert(uint32_t msg_id)
+{
+    if (!unit_->confirmAlert(msg_id, false))
+        return;
+    holdline::haptic(2); // the press has been taken
+    alertConfirmed();
 }
 
 bool HoldlineModule::cycleLanguage()
@@ -553,8 +614,8 @@ void HoldlineModule::announceAlert(uint32_t msg_id)
     // One line for the haptic band, the listening hub and the sign-language screen
     // (hardware/addons/README.md). `tpl` selects the pre-recorded sign-language clip.
     static char line[hl::kMaxMessage + 96];
-    snprintf(line, sizeof(line), "HL ALERT sev=%u tpl=%u lang=%.*s orig=%u text=%.*s", info.severity, a.template_code, (int)c.lang.size, c.lang.data,
-             c.is_fallback ? 1 : 0, (int)c.text.size, c.text.data);
+    snprintf(line, sizeof(line), "HL ALERT id=%08x sev=%u tpl=%u lang=%.*s orig=%u text=%.*s", (unsigned)info.msg_id, info.severity, a.template_code,
+             (int)c.lang.size, c.lang.data, c.is_fallback ? 1 : 0, (int)c.text.size, c.text.data);
     holdline::bandSend(line);
     meshtastic_ClientNotification *cn = clientNotificationPool.allocZeroed();
     if (cn) { // the paired phone, if any
@@ -611,6 +672,24 @@ void HoldlineModule::onKeysUpdated(uint32_t root_id, uint32_t serial)
     uiGeneration_++;
 }
 
+void HoldlineModule::onReceipt(uint32_t question_id)
+{
+    uiGeneration_++;
+    if (question_id) {
+        holdline::haptic(0);
+        char line[32];
+        snprintf(line, sizeof(line), "HL ARRIVED question=%u", (unsigned)question_id);
+        holdline::bandSend(line);
+        meshtastic_ClientNotification *cn = clientNotificationPool.allocZeroed();
+        if (cn) {
+            cn->level = meshtastic_LogRecord_Level_INFO;
+            snprintf(cn->message, sizeof(cn->message), "%s", hl::uiText(hl::Ui::QuestionArrived, unit_->language()));
+            service->sendClientNotification(cn);
+        }
+    }
+    holdlineUiChanged();
+}
+
 // ------------------------------------------------------------------ local link (core/hl_local.h)
 void HoldlineModule::handleLocal(const meshtastic_MeshPacket &mp)
 {
@@ -647,6 +726,12 @@ void HoldlineModule::restartSoon()
 }
 void HoldlineModule::languageChanged()
 {
+    uiGeneration_++;
+    holdlineUiChanged();
+}
+void HoldlineModule::alertConfirmed()
+{
+    holdline::light(0); // somebody is there
     uiGeneration_++;
     holdlineUiChanged();
 }
