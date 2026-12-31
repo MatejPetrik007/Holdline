@@ -166,7 +166,7 @@ The agents have no shell and no network. Code they changed is tested as another 
 
 Also allow "GitHub Actions to create and approve pull requests" (Settings → Actions → General). Without it, the branch is pushed and the e-mail links to it. Then run the workflow by hand with `mail-test`, and with `known`.
 
-The agents use the same usage limits as the owner's own chats, so they run at night. When a limit is reached, the run fails. The next daily run judges the same entries again; a Monday review has to be started by hand (`review`).
+The agents use the same usage limits as the owner's own chats, so they run at night. Replacing an algorithm is the most expensive job and may take several nights. When a limit is reached, the run fails. The next daily run judges the same entries again and goes on with fixes that were cut off; a Monday review has to be started by hand (`review`).
 
 GitHub pauses scheduled workflows of a public repository after 60 days without activity and sends an e-mail about it.
 
