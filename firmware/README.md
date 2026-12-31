@@ -93,7 +93,7 @@ Without `household/keys/roots.json` the build pins the **throwaway development r
 
 ## Flash
 
-`build/out/<board>/firmware.factory.bin` is the complete image for a unit that is not provisioned yet (bootloader, partition table, application). Attach the antenna first, then write it at offset 0 (`pip install esptool`):
+`build/out/<board>/firmware.factory.bin` is the complete image for a unit that is not provisioned yet (bootloader, partition table, application). Signed releases on the [website](https://holdline.cz/en/firmware) have it too, from 0.0.5-dev on. Attach the antenna first, then write it at offset 0 (`pip install esptool`):
 
 ```bash
 esptool --chip esp32s3 write-flash 0x0 build/out/heltec-wireless-paper/firmware.factory.bin

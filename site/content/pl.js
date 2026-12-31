@@ -302,14 +302,18 @@ export default {
 <div class="toc"><a href="#/firmware#releases">Pobierz firmware</a><a href="#/firmware#verify">Zweryfikuj plik firmware'u</a><a href="#/firmware#flash">Pierwsze wgranie kablem</a><a href="#/firmware#build">Skompiluj własny firmware</a></div>
 
 <h2 id="releases">Pobieranie firmware'u</h2>
-<p>Wybierz swoją płytkę i pobierz trzy pliki: <code>firmware.bin</code>, <code>manifest.json</code> i <code>manifest.sig</code>. Potem <a href="#/firmware#verify">zweryfikuj je poniżej</a>. To aktualizacje dla węzła, na którym Holdline już działa. Na nową płytkę wgraj najpierw <a href="#/firmware#flash">pełny obraz</a>.</p>
+<p>Wybierz swoją płytkę i pobierz obraz firmware'u, <code>manifest.json</code> i <code>manifest.sig</code>. Potem <a href="#/firmware#verify">zweryfikuj je poniżej</a>.</p>
+<ul>
+  <li><code>firmware.bin</code> to aktualizacja dla węzła, na którym Holdline już działa.</li>
+  <li><code>firmware.factory.bin</code> to pełny obraz do <a href="#/firmware#flash">pierwszego wgrania</a> na nową płytkę. Wydania do 0.0.4-dev włącznie go nie mają.</li>
+</ul>
 <div id="rel-list"><p>…</p></div>
 
 <h2 id="verify">Weryfikacja firmware'u</h2>
 <p>Upuść tutaj trzy pliki wydania. Sprawdzenie odbywa się w twojej przeglądarce za pomocą WebCrypto i dołączonej biblioteki postkwantowej. Żaden plik nie jest nigdzie wysyłany.</p>
 <p>Wydania są podpisane postkwantowym algorytmem ML-DSA-65 (FIPS 204), standaryzowanym przez NIST, oraz algorytmem Ed25519 jako hybrydowym zabezpieczeniem. Ważny podpis oznacza, że wydanie pochodzi od wydawcy tej strony. <b>Nie</b> oznacza, że zatwierdził je rząd lub inny organ.</p>
 <div class="drops">
-  <label class="drop" data-kind="bin"><b>firmware.bin</b><span class="small">binarka, którą chcesz wgrać</span><span class="fname">upuść plik lub kliknij</span><input type="file" accept=".bin,application/octet-stream"></label>
+  <label class="drop" data-kind="bin"><b>firmware.bin</b><span class="small">lub firmware.factory.bin</span><span class="fname">upuść plik lub kliknij</span><input type="file" accept=".bin,application/octet-stream"></label>
   <label class="drop" data-kind="manifest"><b>manifest.json</b><span class="small">zawiera hash pliku</span><span class="fname">upuść plik lub kliknij</span><input type="file" accept=".json,application/json"></label>
   <label class="drop" data-kind="sig"><b>manifest.sig</b><span class="small">{ "ML-DSA-65": "…", "Ed25519": "…" }</span><span class="fname">upuść plik lub kliknij</span><input type="file"></label>
 </div>
@@ -319,9 +323,9 @@ export default {
 <h2 id="flash">Pierwsze wgranie kablem</h2>
 <p>Na nową płytkę firmware wgrywa się za pierwszym razem przez USB, jako pełny obraz z końcówką <code>.factory.bin</code>. Z samym <code>firmware.bin</code> pusta płytka nie wystartuje.</p>
 <ol class="steps">
-  <li><h3>Pobierz obraz dla swojej płytki</h3><p>Na <a href="{{REPO}}/releases" rel="noopener">GitHubie</a> znajdź najnowsze wydanie, które ma wśród plików obraz dla twojej płytki. Plik ma w nazwie nazwę płytki i kończy się na <code>.factory.bin</code>. Jeśli żadnego tam nie ma, <a href="#/firmware#build">skompiluj go samodzielnie</a>.</p><p>Wydawca nie podpisuje tych obrazów. Porównaj hash pobranego pliku z plikiem <code>SHA256SUMS</code> z tego samego wydania.</p></li>
+  <li><h3>Pobierz i zweryfikuj obraz dla swojej płytki</h3><p>Na <a href="#/firmware#releases">liście wydań</a> otwórz swoją płytkę, pobierz <code>firmware.factory.bin</code>, <code>manifest.json</code> i <code>manifest.sig</code>, a potem <a href="#/firmware#verify">zweryfikuj je</a>. Wydania do 0.0.4-dev włącznie nie mają tego obrazu. W ich przypadku <a href="#/firmware#build">skompiluj go samodzielnie</a>.</p></li>
   <li><h3>Podłącz antenę i USB</h3><p><b>Najpierw antena.</b> Nadawanie bez niej może zniszczyć radio. Na czas wgrywania odłącz baterię. W ESP32-S3-DevKitC-1 użyj złącza z opisem UART.</p></li>
-  <li><h3>Wgraj obraz pod adres 0x0</h3><p>Najprościej użyć <a href="https://espressif.github.io/esptool-js/" rel="noopener">narzędzia internetowego Espressif</a>, producenta układu. Otwórz je w przeglądarce Chrome lub Edge, wybierz plik i jako adres wpisz <code>0x0</code>.</p><p>W wierszu poleceń użyj <a href="https://docs.espressif.com/projects/esptool/en/latest/esp32s3/installation.html" rel="noopener">esptool</a> i zamiast <code>firmware.factory.bin</code> wpisz nazwę swojego pliku:</p><pre><code>esptool --chip esp32s3 write-flash 0x0 firmware.factory.bin</code></pre><p>Jeśli narzędzie nie połączy się z płytką, przytrzymaj przycisk BOOT (na płytkach Heltec PRG) i krótko naciśnij RST.</p></li>
+  <li><h3>Wgraj obraz pod adres 0x0</h3><p>Najprościej użyć <a href="https://espressif.github.io/esptool-js/" rel="noopener">narzędzia internetowego Espressif</a>, producenta układu. Otwórz je w przeglądarce Chrome lub Edge, wybierz plik i jako adres wpisz <code>0x0</code>.</p><p>W wierszu poleceń użyj <a href="https://docs.espressif.com/projects/esptool/en/latest/esp32s3/installation.html" rel="noopener">esptool</a> w katalogu z obrazem:</p><pre><code>esptool --chip esp32s3 write-flash 0x0 firmware.factory.bin</code></pre><p>Jeśli narzędzie nie połączy się z płytką, przytrzymaj przycisk BOOT (na płytkach Heltec PRG) i krótko naciśnij RST.</p></li>
   <li><h3>Spójrz na ekran</h3><p>Po restarcie pokaże „Unit is not activated”. Co dalej, opisuje <a href="#/hardware#connect">Podłączenie własnego węzła</a>.</p></li>
 </ol>
 
@@ -566,7 +570,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 </ul>
 <h2>Weryfikacja krok po kroku</h2>
 <ol>
-  <li>WebCrypto oblicza SHA-256 pliku <code>firmware.bin</code>, a wynik jest porównywany z polem <code>sha256</code> w <code>manifest.json</code>.</li>
+  <li>WebCrypto oblicza SHA-256 obrazu firmware'u, a wynik jest porównywany z hashami w <code>manifest.json</code>.</li>
   <li>Dokładne bajty <code>manifest.json</code> są sprawdzane względem <code>manifest.sig</code> algorytmami ML-DSA-65 i Ed25519 z dołączonej biblioteki noble. Wynik PASS wymaga zgodnego hasha i ważnych podpisów wszystkich algorytmów z <code>signature_algs</code>.</li>
   <li>Wyświetlane są odciski kluczy (SHA-256 każdego klucza publicznego), żeby można je było porównać z innym źródłem.</li>
   <li>Nic nie jest przy tym nigdzie wysyłane.</li>

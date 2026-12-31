@@ -7,6 +7,7 @@
 //   node tools/sign.mjs sign <firmware.bin> <outDir> --version 1.0.0 --board heltec-wireless-paper --commit <sha>
 //                                                     -> <outDir>/firmware.bin, manifest.json, manifest.sig
 //                                                        and an entry appended to site/releases.json
+//             [--factory <firmware.factory.bin>]       -> also the complete image for a first flash, under the same signatures
 //   node tools/sign.mjs cosign <outDir>              -> adds the second signature, when `sign` had only one of the two keys
 //
 // `--key <file>` names a key file for split, sign and cosign; it may be given twice. Without it: keys/private.json, or the
@@ -14,7 +15,7 @@
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 import { join, dirname, basename } from 'node:path';
@@ -112,6 +113,8 @@ function addToIndex(manifest, outDir) {
   releases.unshift({ ...manifest, ...(Object.keys(notes).length ? { notes } : {}), path: base });
   writeFileSync(relFile, JSON.stringify(releases, null, 2) + '\n');
 }
+// A complete image for a first flash: bootloader, partition table at 0x8000 and, at the end, the application.
+const isComplete = (image) => image.length > 0x8022 && image.readUInt16LE(0x8000) === 0x50aa && image.readUInt16LE(0x8020) === 0x50aa;
 const saveSignatures = (outDir, sig) => writeFileSync(join(outDir, 'manifest.sig'), JSON.stringify(sig, null, 2) + '\n');
 const missingFrom = (sig) => Object.keys(ALGS).filter((alg) => !sig[alg]);
 
@@ -151,9 +154,17 @@ if (cmd === 'keygen') {
   console.log('Keep them on two devices, make backups, and then delete the file with both keys and every copy of it.');
 } else if (cmd === 'sign') {
   const [bin, outDir] = rest;
-  if (!bin || !outDir) { console.error('usage: sign <firmware.bin> <outDir> --version X --board Y --commit SHA'); process.exit(1); }
+  if (!bin || !outDir) { console.error('usage: sign <firmware.bin> <outDir> --version X --board Y --commit SHA [--factory <firmware.factory.bin>]'); process.exit(1); }
+  // The application is always the first file: units and phone apps take that one as the update.
+  const app = readFileSync(bin), factory = arg('factory', undefined);
+  if (isComplete(app)) fail(`${bin} is a complete image for a first flash, a unit cannot take it as an update. Name the application here and this file with --factory.`);
+  const images = { 'firmware.bin': app };
+  if (factory) {
+    const complete = readFileSync(factory);
+    if (!isComplete(complete) || !complete.subarray(-app.length).equals(app)) fail(`${factory} is not the complete image of ${bin}.`);
+    images['firmware.factory.bin'] = complete;
+  }
   const priv = await loadKeys();
-  const data = readFileSync(bin);
   const manifest = {
     name: 'holdline',
     version: arg('version', '0.0.0'),
@@ -161,7 +172,7 @@ if (cmd === 'keygen') {
     upstream_commit: arg('commit', 'unknown'),
     built_at: new Date().toISOString(),
     signature_algs: ['ML-DSA-65', 'Ed25519'],
-    files: [{ name: 'firmware.bin', size: data.length, sha256: sha256(data) }],
+    files: Object.entries(images).map(([name, data]) => ({ name, size: data.length, sha256: sha256(data) })),
     note: arg('note', undefined),
   };
   const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest, null, 2) + '\n');
@@ -172,16 +183,16 @@ if (cmd === 'keygen') {
       if (!verifies(alg, sig[alg], manifestBytes, pub)) fail(`The ${alg} key does not belong to ${pubFile}: the website and the units would refuse this release. Nothing signed.`);
     }
   mkdirSync(outDir, { recursive: true });
-  copyFileSync(bin, join(outDir, 'firmware.bin'));
+  for (const [name, data] of Object.entries(images)) writeFileSync(join(outDir, name), data);
   writeFileSync(join(outDir, 'manifest.json'), manifestBytes);
   saveSignatures(outDir, sig);
-  const missing = missingFrom(sig);
+  const missing = missingFrom(sig), names = Object.keys(images).join(' and ');
   if (missing.length) {
-    console.log(`Half signed ${basename(bin)} -> ${outDir}. The ${missing.join(', ')} signature is missing, so it is not in site/releases.json yet.`);
+    console.log(`Half signed ${names} -> ${outDir}. The ${missing.join(', ')} signature is missing, so it is not in site/releases.json yet.`);
     console.log(`Take the directory to the other key and run: node tools/sign.mjs cosign ${outDir} --key <file>`);
   } else {
     addToIndex(manifest, outDir);
-    console.log(`Signed ${basename(bin)} -> ${outDir}`);
+    console.log(`Signed ${names} -> ${outDir}`);
   }
 } else if (cmd === 'cosign') {
   const [outDir] = rest;
@@ -216,6 +227,6 @@ if (cmd === 'keygen') {
     console.log(`Signed ${outDir}; both signatures are valid.`);
   }
 } else {
-  console.log('usage: node tools/sign.mjs keygen | split | sign <firmware.bin> <outDir> [--version --board --commit --note --note-cs --note-pl --note-en] | cosign <outDir>   [--key <file> [--key <file>]]');
+  console.log('usage: node tools/sign.mjs keygen | split | sign <firmware.bin> <outDir> [--factory <firmware.factory.bin>] [--version --board --commit --note --note-cs --note-pl --note-en] | cosign <outDir>   [--key <file> [--key <file>]]');
 }
 input?.rl.close();

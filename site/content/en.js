@@ -302,14 +302,18 @@ export default {
 <div class="toc"><a href="#/firmware#releases">Download firmware</a><a href="#/firmware#verify">Verify a firmware file</a><a href="#/firmware#flash">First flash by cable</a><a href="#/firmware#build">Build it yourself</a></div>
 
 <h2 id="releases">Download</h2>
-<p>Pick your board and download three files: <code>firmware.bin</code>, <code>manifest.json</code> and <code>manifest.sig</code>. Then <a href="#/firmware#verify">verify them below</a>. These are updates for a node that already runs Holdline. A new board needs the <a href="#/firmware#flash">complete image</a> first.</p>
+<p>Pick your board and download a firmware image, <code>manifest.json</code> and <code>manifest.sig</code>. Then <a href="#/firmware#verify">verify them below</a>.</p>
+<ul>
+  <li><code>firmware.bin</code> is the update for a node that already runs Holdline.</li>
+  <li><code>firmware.factory.bin</code> is the complete image for the <a href="#/firmware#flash">first flash</a> of a new board. Releases up to 0.0.4-dev do not have it.</li>
+</ul>
 <div id="rel-list"><p>…</p></div>
 
 <h2 id="verify">Verify a firmware file</h2>
 <p>Drop the three release files here. The check runs in your browser with WebCrypto and a bundled post-quantum library. No file is uploaded anywhere.</p>
 <p>Releases are signed with ML-DSA-65 (FIPS 204), a post-quantum algorithm standardised by NIST, and with Ed25519 as a hybrid fallback. A valid signature means that the release comes from the publisher of this site. It does <b>not</b> mean that a government or any other authority has approved it.</p>
 <div class="drops">
-  <label class="drop" data-kind="bin"><b>firmware.bin</b><span class="small">the binary you want to flash</span><span class="fname">drop file or click</span><input type="file" accept=".bin,application/octet-stream"></label>
+  <label class="drop" data-kind="bin"><b>firmware.bin</b><span class="small">or firmware.factory.bin</span><span class="fname">drop file or click</span><input type="file" accept=".bin,application/octet-stream"></label>
   <label class="drop" data-kind="manifest"><b>manifest.json</b><span class="small">lists the file hash</span><span class="fname">drop file or click</span><input type="file" accept=".json,application/json"></label>
   <label class="drop" data-kind="sig"><b>manifest.sig</b><span class="small">{ "ML-DSA-65": "…", "Ed25519": "…" }</span><span class="fname">drop file or click</span><input type="file"></label>
 </div>
@@ -319,9 +323,9 @@ export default {
 <h2 id="flash">First flash by cable</h2>
 <p>The first time, a new board gets its firmware over USB, as a complete image that ends in <code>.factory.bin</code>. With <code>firmware.bin</code> alone an empty board does not start.</p>
 <ol class="steps">
-  <li><h3>Download the image for your board</h3><p>On <a href="{{REPO}}/releases" rel="noopener">GitHub</a>, find the newest release that has an image for your board among its files. The file has the board in its name and ends in <code>.factory.bin</code>. If there is none, <a href="#/firmware#build">build it yourself</a>.</p><p>The publisher does not sign these images. Compare the hash of the file you downloaded with <code>SHA256SUMS</code> from the same release.</p></li>
+  <li><h3>Download and verify the image for your board</h3><p>Open your board in the <a href="#/firmware#releases">list of releases</a>, download <code>firmware.factory.bin</code>, <code>manifest.json</code> and <code>manifest.sig</code>, and <a href="#/firmware#verify">verify them</a>. Releases up to 0.0.4-dev do not have this image. For those, <a href="#/firmware#build">build it yourself</a>.</p></li>
   <li><h3>Connect the antenna and USB</h3><p><b>The antenna goes on first.</b> Transmitting without it can destroy the radio. Disconnect the battery while you flash. On the ESP32-S3-DevKitC-1, use the port labelled UART.</p></li>
-  <li><h3>Write the image to address 0x0</h3><p>The easiest way is the <a href="https://espressif.github.io/esptool-js/" rel="noopener">web tool from Espressif</a>, the maker of the chip. Open it in Chrome or Edge, choose the file and enter <code>0x0</code> as the address.</p><p>On the command line, use <a href="https://docs.espressif.com/projects/esptool/en/latest/esp32s3/installation.html" rel="noopener">esptool</a> and replace <code>firmware.factory.bin</code> with the name of your file:</p><pre><code>esptool --chip esp32s3 write-flash 0x0 firmware.factory.bin</code></pre><p>If the tool cannot connect to the board, hold the BOOT button (PRG on Heltec boards) and press RST briefly.</p></li>
+  <li><h3>Write the image to address 0x0</h3><p>The easiest way is the <a href="https://espressif.github.io/esptool-js/" rel="noopener">web tool from Espressif</a>, the maker of the chip. Open it in Chrome or Edge, choose the file and enter <code>0x0</code> as the address.</p><p>On the command line, use <a href="https://docs.espressif.com/projects/esptool/en/latest/esp32s3/installation.html" rel="noopener">esptool</a> in the folder with the image:</p><pre><code>esptool --chip esp32s3 write-flash 0x0 firmware.factory.bin</code></pre><p>If the tool cannot connect to the board, hold the BOOT button (PRG on Heltec boards) and press RST briefly.</p></li>
   <li><h3>Look at the screen</h3><p>After the restart it shows “Unit is not activated”. <a href="#/hardware#connect">Connect a self-built node</a> says what comes next.</p></li>
 </ol>
 
@@ -566,7 +570,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 </ul>
 <h2>Verification step by step</h2>
 <ol>
-  <li>WebCrypto calculates the SHA-256 of <code>firmware.bin</code>, and the result is compared with the <code>sha256</code> field in <code>manifest.json</code>.</li>
+  <li>WebCrypto calculates the SHA-256 of the firmware image, and the result is compared with the hashes in <code>manifest.json</code>.</li>
   <li>The exact bytes of <code>manifest.json</code> are checked against <code>manifest.sig</code> with ML-DSA-65 and Ed25519 from the bundled noble library. For a PASS, the hash has to match and the signatures of every algorithm in <code>signature_algs</code> have to be valid.</li>
   <li>The key fingerprints (SHA-256 of each public key) are shown so that you can compare them with another source.</li>
   <li>Nothing is uploaded at any point.</li>

@@ -302,14 +302,18 @@ export default {
 <div class="toc"><a href="#/firmware#releases">Stáhnout firmware</a><a href="#/firmware#verify">Ověřit soubor firmwaru</a><a href="#/firmware#flash">První nahrání kabelem</a><a href="#/firmware#build">Sestavit vlastní firmware</a></div>
 
 <h2 id="releases">Stažení firmwaru</h2>
-<p>Vyberte svou desku a stáhněte tři soubory: <code>firmware.bin</code>, <code>manifest.json</code> a <code>manifest.sig</code>. Pak je <a href="#/firmware#verify">ověřte níže</a>. Jsou to aktualizace pro uzel, na kterém už Holdline běží. Do nové desky nahrajte nejdřív <a href="#/firmware#flash">úplný obraz</a>.</p>
+<p>Vyberte svou desku a stáhněte obraz firmwaru, <code>manifest.json</code> a <code>manifest.sig</code>. Pak je <a href="#/firmware#verify">ověřte níže</a>.</p>
+<ul>
+  <li><code>firmware.bin</code> je aktualizace pro uzel, na kterém už Holdline běží.</li>
+  <li><code>firmware.factory.bin</code> je úplný obraz pro <a href="#/firmware#flash">první nahrání</a> do nové desky. Vydání 0.0.4-dev a starší ho nemají.</li>
+</ul>
 <div id="rel-list"><p>…</p></div>
 
 <h2 id="verify">Ověření firmwaru</h2>
 <p>Přetáhněte sem tři soubory vydání. Kontrola proběhne ve vašem prohlížeči pomocí WebCrypto a přibalené postkvantové knihovny. Žádný soubor se nikam nenahrává.</p>
 <p>Vydání jsou podepsaná postkvantovým algoritmem ML-DSA-65 (FIPS 204), který standardizoval NIST, a navíc algoritmem Ed25519 jako hybridní zálohou. Platný podpis znamená, že vydání pochází od vydavatele tohoto webu. <b>Neznamená</b>, že ho schválila vláda nebo jiná autorita.</p>
 <div class="drops">
-  <label class="drop" data-kind="bin"><b>firmware.bin</b><span class="small">binárka, kterou chcete nahrát</span><span class="fname">přetáhněte soubor nebo klikněte</span><input type="file" accept=".bin,application/octet-stream"></label>
+  <label class="drop" data-kind="bin"><b>firmware.bin</b><span class="small">nebo firmware.factory.bin</span><span class="fname">přetáhněte soubor nebo klikněte</span><input type="file" accept=".bin,application/octet-stream"></label>
   <label class="drop" data-kind="manifest"><b>manifest.json</b><span class="small">obsahuje hash souboru</span><span class="fname">přetáhněte soubor nebo klikněte</span><input type="file" accept=".json,application/json"></label>
   <label class="drop" data-kind="sig"><b>manifest.sig</b><span class="small">{ "ML-DSA-65": "…", "Ed25519": "…" }</span><span class="fname">přetáhněte soubor nebo klikněte</span><input type="file"></label>
 </div>
@@ -319,9 +323,9 @@ export default {
 <h2 id="flash">První nahrání kabelem</h2>
 <p>Do nové desky se firmware poprvé nahrává přes USB, a to jako úplný obraz s koncovkou <code>.factory.bin</code>. Se samotným <code>firmware.bin</code> prázdná deska nenaběhne.</p>
 <ol class="steps">
-  <li><h3>Stáhněte obraz pro svou desku</h3><p>Na <a href="{{REPO}}/releases" rel="noopener">GitHubu</a> najděte nejnovější vydání, které má mezi soubory obraz pro vaši desku. Soubor má v názvu jméno desky a končí na <code>.factory.bin</code>. Když tam žádný není, <a href="#/firmware#build">sestavte si ho sami</a>.</p><p>Vydavatel tyto obrazy nepodepisuje. Hash staženého souboru porovnejte se souborem <code>SHA256SUMS</code> ze stejného vydání.</p></li>
+  <li><h3>Stáhněte a ověřte obraz pro svou desku</h3><p>V <a href="#/firmware#releases">seznamu vydání</a> otevřete svou desku, stáhněte <code>firmware.factory.bin</code>, <code>manifest.json</code> a <code>manifest.sig</code> a <a href="#/firmware#verify">ověřte je</a>. Vydání 0.0.4-dev a starší tento obraz nemají. U nich si ho <a href="#/firmware#build">sestavte sami</a>.</p></li>
   <li><h3>Připojte anténu a USB</h3><p><b>Anténa patří na desku jako první.</b> Vysílání bez ní může zničit rádio. Baterii při nahrávání odpojte. U desky ESP32-S3-DevKitC-1 použijte konektor s popiskem UART.</p></li>
-  <li><h3>Nahrajte obraz na adresu 0x0</h3><p>Nejjednodušší je <a href="https://espressif.github.io/esptool-js/" rel="noopener">webový nástroj Espressifu</a>, výrobce čipu. Otevřete ho v prohlížeči Chrome nebo Edge, vyberte soubor a jako adresu zadejte <code>0x0</code>.</p><p>V příkazovém řádku použijte <a href="https://docs.espressif.com/projects/esptool/en/latest/esp32s3/installation.html" rel="noopener">esptool</a> a místo <code>firmware.factory.bin</code> napište název svého souboru:</p><pre><code>esptool --chip esp32s3 write-flash 0x0 firmware.factory.bin</code></pre><p>Když se nástroj k desce nepřipojí, podržte tlačítko BOOT (na deskách Heltec PRG) a krátce stiskněte RST.</p></li>
+  <li><h3>Nahrajte obraz na adresu 0x0</h3><p>Nejjednodušší je <a href="https://espressif.github.io/esptool-js/" rel="noopener">webový nástroj Espressifu</a>, výrobce čipu. Otevřete ho v prohlížeči Chrome nebo Edge, vyberte soubor a jako adresu zadejte <code>0x0</code>.</p><p>V příkazovém řádku použijte <a href="https://docs.espressif.com/projects/esptool/en/latest/esp32s3/installation.html" rel="noopener">esptool</a> ve složce s obrazem:</p><pre><code>esptool --chip esp32s3 write-flash 0x0 firmware.factory.bin</code></pre><p>Když se nástroj k desce nepřipojí, podržte tlačítko BOOT (na deskách Heltec PRG) a krátce stiskněte RST.</p></li>
   <li><h3>Podívejte se na displej</h3><p>Po restartu ukáže „Unit is not activated“. Jak pokračovat, popisuje <a href="#/hardware#connect">Připojení vlastního uzlu</a>.</p></li>
 </ol>
 
@@ -566,7 +570,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 </ul>
 <h2>Technický postup ověření</h2>
 <ol>
-  <li>Z <code>firmware.bin</code> se přes WebCrypto spočítá SHA-256 a porovná se s polem <code>sha256</code> v <code>manifest.json</code>.</li>
+  <li>Z obrazu firmwaru se přes WebCrypto spočítá SHA-256 a porovná se s hashi v <code>manifest.json</code>.</li>
   <li>Přesné bajty <code>manifest.json</code> se ověří proti <code>manifest.sig</code> algoritmy ML-DSA-65 a Ed25519 z přibalené knihovny noble. Pro výsledek PASS musí sedět hash a zároveň platit podpisy všech algoritmů ze <code>signature_algs</code>.</li>
   <li>Zobrazí se otisky klíčů (SHA-256 každého veřejného klíče), abyste je mohli porovnat s jiným zdrojem.</li>
   <li>Nic se přitom nikam nenahrává.</li>

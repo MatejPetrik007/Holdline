@@ -88,15 +88,15 @@ The Form page is a placeholder, and nobody collects registrations yet. Whoever d
 
 ## Signed releases
 
-Signed releases are listed in [`site/releases.json`](site/releases.json) and on the [Firmware page](https://holdline.cz/en/firmware). Each directory holds `firmware.bin`, `manifest.json` and `manifest.sig`. To check a release, drop the three files on that page, or press the demo button there to try it out.
+Signed releases are listed in [`site/releases.json`](site/releases.json) and on the [Firmware page](https://holdline.cz/en/firmware). Each directory holds `manifest.json`, `manifest.sig` and the images they sign: `firmware.bin` is the application, which a signed update carries, and `firmware.factory.bin` (from 0.0.5-dev on) is the complete image for a first flash by cable. To check a release, drop an image, the manifest and its signatures on that page, or press the demo button there to try it out.
 
 | Directory | What |
 |---|---|
-| [`site/releases/ci-7aa217f/<board>/`](site/releases/ci-7aa217f/) | **Test builds**, version `0.0.3-dev`, from the [Firmware workflow](.github/workflows/firmware.yml) run on commit `7aa217f` (tag `firmware-v0.0.3-dev`), one per board: `diy-s3-eink`, `heltec-vision-master-e213`, `heltec-vision-master-e290`, `heltec-wireless-paper`. `build-info.txt` is the CI's own record (SHA-256 included). They pin the publisher key above and the **development root keys**, and have not run on hardware: not for deployment. `firmware.bin` is the application image a signed update carries; a first flash needs the factory image from the CI artifact. |
+| [`site/releases/ci-7aa217f/<board>/`](site/releases/ci-7aa217f/) | **Test builds**, version `0.0.3-dev`, from the [Firmware workflow](.github/workflows/firmware.yml) run on commit `7aa217f` (tag `firmware-v0.0.3-dev`), one per board: `diy-s3-eink`, `heltec-vision-master-e213`, `heltec-vision-master-e290`, `heltec-wireless-paper`. `build-info.txt` is the CI's own record (SHA-256 included). They pin the publisher key above and the **development root keys**, and have not run on hardware: not for deployment. A first flash needs the factory image from the CI artifact. |
 | [`site/releases/ci-6a93dcc/<board>/`](site/releases/ci-6a93dcc/) | The previous test builds, version `0.0.2-dev`, from commit `6a93dcc` (tag `firmware-v0.0.2-dev`), for the same boards and with the same limits. |
 | [`site/releases/demo-0.0.1/`](site/releases/demo-0.0.1/) | **Demo**: 4096 random bytes, not firmware. Only for trying the verifier. |
 
-The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is separate. It holds the [Flutter version](app/README.md#two-versions) of the phone app and the firmware images for a first flash by cable. Those come straight from CI and are not signed by the publisher. Pushing a tag `v<version>` fills the page, see [`release.yml`](.github/workflows/release.yml). An entry `firmware-v<version>` there holds only the changelog of a signed test build, its files are on the Firmware page. Until the real root keys exist, every release there is marked as a test build, whatever its version.
+The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is separate. Pushing a tag `v<version>` fills it with the [Flutter version](app/README.md#two-versions) of the phone app and with firmware images for a first flash by cable, see [`release.yml`](.github/workflows/release.yml). Those images come straight from CI and are not signed by the publisher. An entry `firmware-v<version>` there belongs to a signed test build. If it has factory images, they are the files from the Firmware page, and the signatures from there cover them. Until the real root keys exist, every release there is marked as a test build, whatever its version.
 
 ## Signing a release
 
@@ -104,11 +104,12 @@ The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/release
 npm install
 npm run keygen                      # once: keys/private.json (gitignored, keep offline) + site/pubkey.json
 node tools/sign.mjs sign path/to/firmware.bin site/releases/v1.0.0 \
+  --factory path/to/firmware.factory.bin \
   --version 1.0.0 --board heltec-wireless-paper --commit <upstream sha> \
   --note "..." --note-cs "..." --note-pl "..."
 ```
 
-`--note` goes into the signed manifest. `--note-cs`, `--note-pl` and `--note-en` go only into `site/releases.json`, so that the Firmware page can show the note in the reader's language.
+`--factory` puts the complete image for a first flash under the same signatures. The application stays the first file of the manifest, because that is the one a unit takes as an update. `--note` goes into the signed manifest. `--note-cs`, `--note-pl` and `--note-en` go only into `site/releases.json`, so that the Firmware page can show the note in the reader's language.
 
 Then commit `site/releases/`, `site/releases.json` and (after keygen) `site/pubkey.json`, and update the fingerprints in this README.
 
@@ -120,7 +121,7 @@ A tag `firmware-v<version>-<suffix>` builds every board with that version. The v
 tools/sign-ci.sh firmware-v0.0.2-dev
 ```
 
-It downloads the images with the [GitHub CLI](https://cli.github.com) (`gh auth login` once). Without it, download the zips from the run in the browser, put them in `.ci/` and add `--zips`, or `--zips <dir>` for another directory. The script checks that the board, version, commit and SHA-256 of each image are those in the CI's record, and signs them after you confirm. Before you do, make sure that the run has passed and compare the hashes with the summary of the run on GitHub.
+It downloads the images with the [GitHub CLI](https://cli.github.com) (`gh auth login` once). Without it, download the zips from the run in the browser, put them in `.ci/` and add `--zips`, or `--zips <dir>` for another directory. The script checks that the board, the version, the commit and the SHA-256 of both images are those in the CI's record, and signs them after you confirm, one manifest for each board. Before you do, make sure that the run has passed and compare the hashes with the summary of the run on GitHub.
 
 ### Keeping the two keys apart
 
@@ -135,12 +136,13 @@ Move one file to another device, make backups of both, and then delete `keys/pri
 ```bash
 # device 1
 node tools/sign.mjs sign path/to/firmware.bin site/releases/v1.0.0 \
+  --factory path/to/firmware.factory.bin \
   --version 1.0.0 --board heltec-wireless-paper --commit <upstream sha> --key keys/ml-dsa-65.json
 # device 2, after comparing the hash with a build of its own
 node tools/sign.mjs cosign site/releases/v1.0.0 --key keys/ed25519.json --note-cs "..." --note-pl "..."
 ```
 
-`cosign` first checks the other signature and the hash of `firmware.bin`. Only then does it sign and add the release to `site/releases.json`.
+`cosign` first checks the other signature and the hashes of the images. Only then does it sign and add the release to `site/releases.json`.
 
 ## Security watch
 
