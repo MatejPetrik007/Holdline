@@ -1,6 +1,102 @@
 [
   {
     "name": "holdline",
+    "version": "0.0.4-dev",
+    "board": "diy-s3-eink",
+    "upstream_commit": "518d1da5acdee1ac7d61f186f7c8f7dc87c5210a",
+    "built_at": "2026-12-31T16:51:46.925Z",
+    "signature_algs": [
+      "ML-DSA-65",
+      "Ed25519"
+    ],
+    "files": [
+      {
+        "name": "firmware.bin",
+        "size": 1511152,
+        "sha256": "73507cc390ce95bf27e0892d6d963ed2a77274bf5c7199479b9fee729553535e"
+      }
+    ],
+    "note": "TEST release: CI build of Holdline commit bdfc733 (development root keys, not tested on hardware). Not for deployment.",
+    "notes": {
+      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline bdfc733 (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
+      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline bdfc733 (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
+    },
+    "path": "releases/ci-bdfc733/diy-s3-eink"
+  },
+  {
+    "name": "holdline",
+    "version": "0.0.4-dev",
+    "board": "heltec-vision-master-e213",
+    "upstream_commit": "518d1da5acdee1ac7d61f186f7c8f7dc87c5210a",
+    "built_at": "2026-12-31T16:51:46.137Z",
+    "signature_algs": [
+      "ML-DSA-65",
+      "Ed25519"
+    ],
+    "files": [
+      {
+        "name": "firmware.bin",
+        "size": 1513888,
+        "sha256": "2f92b441ee0374c63092dcf24e3212efb3f3807adec8a8144f24fe573bb87fb1"
+      }
+    ],
+    "note": "TEST release: CI build of Holdline commit bdfc733 (development root keys, not tested on hardware). Not for deployment.",
+    "notes": {
+      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline bdfc733 (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
+      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline bdfc733 (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
+    },
+    "path": "releases/ci-bdfc733/heltec-vision-master-e213"
+  },
+  {
+    "name": "holdline",
+    "version": "0.0.4-dev",
+    "board": "heltec-vision-master-e290",
+    "upstream_commit": "518d1da5acdee1ac7d61f186f7c8f7dc87c5210a",
+    "built_at": "2026-12-31T16:51:45.100Z",
+    "signature_algs": [
+      "ML-DSA-65",
+      "Ed25519"
+    ],
+    "files": [
+      {
+        "name": "firmware.bin",
+        "size": 1511920,
+        "sha256": "2ac7343d6620c7f3f900f2817c2067bd9ed288f59c493939ce947526d34e2d75"
+      }
+    ],
+    "note": "TEST release: CI build of Holdline commit bdfc733 (development root keys, not tested on hardware). Not for deployment.",
+    "notes": {
+      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline bdfc733 (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
+      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline bdfc733 (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
+    },
+    "path": "releases/ci-bdfc733/heltec-vision-master-e290"
+  },
+  {
+    "name": "holdline",
+    "version": "0.0.4-dev",
+    "board": "heltec-wireless-paper",
+    "upstream_commit": "518d1da5acdee1ac7d61f186f7c8f7dc87c5210a",
+    "built_at": "2026-12-31T16:51:43.961Z",
+    "signature_algs": [
+      "ML-DSA-65",
+      "Ed25519"
+    ],
+    "files": [
+      {
+        "name": "firmware.bin",
+        "size": 1494480,
+        "sha256": "8101cc8b61f8070e9eb946b729f43febc26653f38b3c72bc3ebee2ddd79f324d"
+      }
+    ],
+    "note": "TEST release: CI build of Holdline commit bdfc733 (development root keys, not tested on hardware). Not for deployment.",
+    "notes": {
+      "cs": "TESTOVACÍ vydání: sestavení z CI pro commit Holdline bdfc733 (vývojové kořenové klíče, netestováno na hardwaru). Není určeno k nasazení.",
+      "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline bdfc733 (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
+    },
+    "path": "releases/ci-bdfc733/heltec-wireless-paper"
+  },
+  {
+    "name": "holdline",
     "version": "0.0.3-dev",
     "board": "diy-s3-eink",
     "upstream_commit": "4c89b6937cc5073fc71fa825dfcca7c9f18becee",
