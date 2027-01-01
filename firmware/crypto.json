@@ -7,7 +7,7 @@
       "components": [{ "name": "Ed25519", "record": "EdDSA", "value": "edwards25519", "use": "sign" }],
       "where": ["firmware/household/core/hl_trust.cpp", "tools/hl/codec.mjs", "tools/hl-vectors.mjs", "firmware/protocol/README.md", "firmware/protocol/holdline.proto", "firmware/SPEC.md"],
       "note": "The only proof that an alert is real. ML-DSA-65 was left out because its 3309 bytes take about 15 radio packets (SPEC 7.2). KeyEntry.alg is there for a successor.",
-      "target": "Ed25519 and ML-DSA-65 side by side; a unit accepts a message only if both verify. Decided on 1 January 2027: for hybrids NUKIB lists ML-DSA-65 and ML-DSA-87, not ML-DSA-44 (Minimalni pozadavky na kryptograficke algoritmy 4.1, chapter 4 e), and the unit verifies ML-DSA-65 already. A typical alert grows from 2 to about 17 packets, so raise the limit of 8 parts for ALERT, FAQ and CANCEL, raise the limit of 24 parts for KEYS (the public keys have 1952 bytes each), and let repeated broadcasts fill in missing parts."
+      "target": "Ed25519 and ML-DSA-65 side by side; a unit accepts a message only if both verify. Decided on 1 January 2027: for hybrids NUKIB lists ML-DSA-65 and ML-DSA-87, not ML-DSA-44 (Minimalni pozadavky na kryptograficke algoritmy 4.1, chapter 4 e), and the unit verifies ML-DSA-65 already. A typical alert grows from 2 to about 17 packets, so raise the limit of 8 parts for ALERT, FAQ and CANCEL, raise the limit of 24 parts for KEYS (the public keys have 1952 bytes each), and let repeated broadcasts fill in missing parts. Leave room for ML-DSA-87 in place of ML-DSA-65: KeyEntry.alg names the algorithms of a key, and the limits hold a signature of 4627 bytes (30 parts with the longest text of today) and a public key of 2592. Nothing signs with it yet."
     },
     {
       "id": "root-signature",
@@ -44,7 +44,8 @@
       "name": "Meshtastic's remote administration of a unit",
       "components": [{ "name": "X25519", "record": "ECDH", "value": "P-256", "use": "ke-initiate", "note": "As above." }],
       "where": ["firmware/household/module/Holdline/HoldlineModule.cpp", "firmware/DECISIONS.md"],
-      "note": "Part of Meshtastic, not of the Holdline protocol. Only for units whose activation bundle carries an admin key, and only one hop. It can be switched off by leaving the key out."
+      "note": "Part of Meshtastic, not of the Holdline protocol. Only for units whose activation bundle carries an admin key, and only one hop. Bundles leave the key out, so it is off (DECISIONS.md).",
+      "target": "Stays off. Decided on 1 January 2027: in its place come signed commands of the Holdline protocol, with the signatures of alerts (Ed25519 and ML-DSA-65, both must verify, room for ML-DSA-87) and SHA-512 wherever a hash is needed. They use the keys and the limits of the new alert signature, so that one comes first. The owner has not chosen the commands yet. Until they are listed here, change nothing."
     },
     {
       "id": "bluetooth",

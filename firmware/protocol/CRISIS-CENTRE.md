@@ -15,8 +15,9 @@ The units in this repository report to the crisis centre (STATUS), expect it to 
 | 5 | Console | For each alert: which units have it, where somebody has confirmed it, which ones do not answer |
 | 6 | Console | For each unit: firmware version, battery, signal, last report |
 | 7 | Server and activation | SHA-512 in place of SHA-256 (section 10) |
+| 8 | Server and keys | Get ready for ML-DSA in the signature of alerts (section 11) |
 
-Nothing changes for alerts, cancellations, key bulletins and the packets of questions. A centre that leaves out 1 to 6 still works with the new units: they send each question three times as before and their reports in vain. Without 7 it can activate no new unit, and units do not recognise its answers and receipts.
+Nothing changes for alerts, cancellations, key bulletins and the packets of questions. A centre that leaves out 1 to 6 still works with the new units: they send each question three times as before and their reports in vain. Without 7 it can activate no new unit, and units do not recognise its answers and receipts. 8 is preparation: units do not verify that signature yet.
 
 ## 1. The radio
 
@@ -192,3 +193,23 @@ There is no transition. Update the centre and the units together:
 
 - **Keys that the centre has stored stay valid.** They are 32 random-looking bytes, whatever hash they came from. An activated unit keeps its key through the update too.
 - **A unit with older firmware** gets its alerts as before, and the centre can still read its reports. But it takes no answer and no receipt from the new centre, and the new centre cannot activate it: `confirm` differs. Update it first, by cable, because it also refuses the new release manifests.
+
+## 11. Signatures: get ready for ML-DSA
+
+Alerts, FAQ entries and cancellations are signed with Ed25519 alone today. ML-DSA-65 is going to be added, so that both signatures must verify, and it has to be possible to use ML-DSA-87 in its place later ([`../crypto.json`](../crypto.json), `target`). Key bulletins and bundles carry Ed25519 and ML-DSA-65 already.
+
+| Signed with | Public key | Signature | The alert of the website demo in three languages (LongFast) |
+|---|---|---|---|
+| Ed25519, as today | 32 B | 64 B | 2 packets, 4 s |
+| Ed25519 and ML-DSA-65 | 32 + 1,952 B | 64 + 3,309 B | 17 packets, 36 s |
+| Ed25519 and ML-DSA-87 | 32 + 2,592 B | 64 + 4,627 B | 24 packets, 50 s |
+
+The form on the air is not fixed yet. Units of today neither show nor relay an alert of more than 8 parts. So send nothing of this before it is in [`README.md`](README.md) and the units have firmware that knows it. This much can be done now:
+
+- **Keys.** An alert key is a set of key pairs, one for each algorithm, each from random bytes of its own. Leave room for all three algorithms.
+- **No fixed sizes** for public keys, signatures and the number of parts, also in the database. `maxParts()` in the codec has the limit.
+- **The bulletin decides.** `KeyEntry.alg` tells the units how to verify a key. Sign with exactly that, and refuse to sign when you do not know the number.
+- **Sign once and keep the packets.** ML-DSA gives other bytes each time it signs the same alert, and parts of two signatures do not fit together.
+- **Hand the packets over in portions**, as `QueueStatus.free` allows. An alert of 24 packets does not fit into the radio's queue of 16.
+
+Meshtastic's remote administration cannot move with the rest: it rests on X25519 and SHA-256. Leave `admin_key` out of the bundles. What is to replace it: [`../DECISIONS.md`](../DECISIONS.md), "Remote administration stays off".
