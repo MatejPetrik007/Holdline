@@ -116,15 +116,15 @@ const report = async () => {
 };
 
 // Activation: the unit introduces itself within ten minutes.
-await unit.run(`publisher ${V['roots.cz.ed25519_public']} ${V['roots.cz.mldsa65_public']} host-sim 0.0.3-dev`);
+await unit.run(`publisher ${V['roots.cz.ed25519_public']} ${V['roots.cz.mldsa65_public']} host-sim 0.0.5-dev`);
 await unit.run('board 80 2 -7 -105');
 assert.deepEqual(await unit.run('provision'), ['ok']);
 await unit.run('reboot');
 let r = await report();
 assert.equal(r.reason, hl.StatusReason.FIRST);
 assert.equal(r.battery, 80);
-assert.deepEqual([r.details.version, r.details.hops, r.details.snr, r.details.rssi], ['0.0.3-pre', 2, -7, -105]);
-assert.deepEqual(centre.outdated(hl.packVersion(0, 0, 4)), [unit_id]);
+assert.deepEqual([r.details.version, r.details.hops, r.details.snr, r.details.rssi], ['0.0.5-pre', 2, -7, -105]);
+assert.deepEqual(centre.outdated(hl.packVersion(0, 0, 6, true)), [unit_id]); // 0.0.6-dev: the first version with SHA-512
 assert.deepEqual(centre.silent(clock), [0x0b0b0b0b]);
 console.log(`first report after ${r.waited} s: version ${r.details.version}, battery ${r.battery} %, ${r.details.hops} hops away`);
 

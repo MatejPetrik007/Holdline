@@ -40,7 +40,13 @@ bool holdlineGatewayMayOriginate(const meshtastic_MeshPacket *p)
 
 Packets of type 7 that are addressed to the radio reach the program on its USB port by themselves, like questions. If the private build has patches of its own for Meshtastic, move them to the version in [`../household/UPSTREAM`](../household/UPSTREAM). Two of our patches are new and the private build needs them too: `NextHopRouter::sniffReceived` and `useReceivedPayload` ([`../household/README.md`](../household/README.md), "The hooks").
 
-Every node number of the centre has to be in the key bulletin, as for questions. Units send their reports only to those, and relay receipts only from those.
+Every node number of the centre has to be in the key bulletin, as for questions. Units send their reports only to those, and relay receipts only from those. A radio computes its number from its own key. One that has been erased or replaced has another number, so keep a backup of the key (`security.private_key`), or plan a new bulletin.
+
+For the packets that the server hands to the radio:
+
+- **Set `hop_limit` to 3.** A packet without it leaves the radio with 0 hops: only direct neighbours hear it, and none of them relays it. Meshtastic fills the field in by itself only when `want_ack` is set.
+- **Repeat the same bytes.** To send a message again, hand over the stored packets with the same `msg_id`, each with a new Meshtastic packet id. Units fill the gaps of the first broadcast with them. A bulletin with a new `msg_id` starts from nothing.
+- **Watch the queue.** It holds 16 packets, and `QueueStatus.free` says how many more fit. One too many is refused (`res` 32). An alert goes ahead of all others, and when the queue is full, it pushes one of them out without telling you. So after an alert, send again what was waiting.
 
 ## 2. Reports (type 7)
 
@@ -86,8 +92,8 @@ const packet = encodeReceipt(refs, anyNewNumber); // 1 to 54 references; send it
 
 - Confirm **every** question and every report that could be opened, also one that has come before: the unit repeats because it has missed the first receipt.
 - Confirm only what is safely stored. The unit shows "question reached the centre" to a person who relies on it.
-- Collect. One packet confirms up to 54 messages. Send it 20 to 30 seconds after the first message in it, or at once when it is full. After an alert that is a few packets instead of hundreds.
-- Reserve the rest of the air time for alerts: not more than one RECEIPT in 20 seconds, and none while the parts of an alert are being sent.
+- Collect. One packet confirms up to 54 messages. Send it 30 seconds after the first message in it. After an alert that is a few packets instead of hundreds.
+- Not more than one RECEIPT in 30 seconds, and none while the parts of an alert are being sent. Relays pass 20 at once and then 120 an hour. With one every 20 seconds they begin to drop them after 19 minutes.
 - No signature, no alert key, no operator. The machine can do this alone.
 
 ## 4. Alerts
@@ -110,15 +116,17 @@ For each unit in the alert's area:
 | received, nobody has confirmed it | bit 1 is set |
 | waiting | no report about it yet, and less than 2.5 windows and two minutes have passed |
 | **no answer** | the same, later than that. Two reports were due by then |
-| does not report | it runs firmware older than 0.0.4 (no report ever, and no flag 16 in HELLO at its activation), or its reports are switched off |
+| does not report | it runs firmware older than 0.0.4 (no report ever, and no flag 16 in HELLO at its activation), its reports are switched off, or it is a relay without a key |
 
 "No answer" means that the unit does not work, has no power, or is out of reach. It does not say which. The last regular report often does: a battery at 5 %, or many hops with a weak signal.
+
+Relays report as well, if they have a key. So do the key agreement with every device, not only with households. A relay can be locked without it, but then it never reports, and a locked unit takes no key any more: it has to be erased and activated again.
 
 A confirmation takes a while on purpose: at most one window while the alert is new, later at most about as long as the alert is old. The console should say so, or operators will call people who have pressed the button a minute ago. The reason is in [`README.md`](README.md), section 8.
 
 ## 6. The units
 
-- **Not updated:** `version < packVersion(0, 0, 4)`. Compare the packed numbers, not texts. A pre-release such as `0.0.4-dev` counts as older than `0.0.4`, and an ordinary CI build calls itself `0.0.0-dev`.
+- **Not updated:** `version < packVersion(0, 0, 6, true)`, which is everything before `0.0.6-dev`, the first version with SHA-512 (section 10). Compare the packed numbers, not texts. A pre-release such as `0.0.6-dev` counts as older than `0.0.6`, and an ordinary CI build calls itself `0.0.0-dev`.
 - **Silent:** no report for 36 hours. Regular ones come every 18 to 30 hours.
 - **Keys not up to date:** `bulletin` is smaller than the serial of the bulletin you sent last. Such a unit will refuse alerts signed with a newer key. `refused` greater than 0 with `refused_why` 6 (unknown key) says that this has happened already.
 - **Unstable:** `crashes` has grown since the last report, or `starts` grows by several a day.
@@ -163,7 +171,7 @@ A change is finished when these pass:
 3. The same report twice: stored once, confirmed twice.
 4. A report with one changed bit, or with the key of another unit: neither stored nor confirmed.
 5. A question: after the RECEIPT the unit says `arrived`, and `tx` does not give it again.
-6. A report from 0.0.3 on the list of units that need an update, one from 0.0.4 not.
+6. A report from `0.0.5-dev` on the list of units that need an update, one from `0.0.6-dev` not.
 
 ## 10. SHA-512 in place of SHA-256
 
@@ -183,4 +191,4 @@ The labels of the signatures, `HLv1-msg` and `HLv1-root`, stay: nothing about th
 There is no transition. Update the centre and the units together:
 
 - **Keys that the centre has stored stay valid.** They are 32 random-looking bytes, whatever hash they came from. An activated unit keeps its key through the update too.
-- **A unit with older firmware** gets its alerts as before, but it takes no answer and no receipt from the new centre, and the new centre cannot activate it: `confirm` differs. Update it first, by cable, because it also refuses the new release manifests.
+- **A unit with older firmware** gets its alerts as before, and the centre can still read its reports. But it takes no answer and no receipt from the new centre, and the new centre cannot activate it: `confirm` differs. Update it first, by cable, because it also refuses the new release manifests.
