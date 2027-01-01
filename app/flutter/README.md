@@ -1,8 +1,6 @@
-# Holdline phone app, Flutter version
+# Holdline phone app: code, build and tests
 
-Written in Dart. The same app as the native ones in [`../android`](../android) and [`../ios`](../ios), from one code base for Android and iPhone. It stands beside them and does not replace them: its id is `cz.holdline.app.flutter` and its name on the phone "Holdline Flutter", so both can be installed on one phone.
-
-What the app does, what it is trusted with, how the transfer works and how to prepare an update that a unit accepts is described in [`../README.md`](../README.md). All of it holds here too.
+Written in Dart with Flutter, one code base for Android and iPhone. What the app does, what it is trusted with, how the transfer works and how to prepare an update that a unit accepts is described in [`../README.md`](../README.md).
 
 **Status: not yet tried with a real unit.** The protocol is tested against the unit's own code, compiled for a computer, and the app goes through its whole way with the demo unit on an Android emulator and in the iOS simulator. Pairing, speed and the restart over real Bluetooth need a board.
 
@@ -12,6 +10,7 @@ What the app does, what it is trusted with, how the transfer works and how to pr
 |---|---|
 | `core` | Protocol, checks of a release, demo unit, and the reading and writing order over Bluetooth. Plain Dart, no Flutter |
 | `lib` | Bluetooth, downloads, state, screens |
+| `android`, `ios` | The frame that every Flutter app has. Its few lines of Kotlin and Swift start the app, keep the screen on and open the phone's settings |
 | `lib/strings.g.dart` | Texts, written by `node app/strings/generate.mjs` from `app/strings/strings.json` |
 | `assets/pubkey.json` | Copy of `site/pubkey.json`. A test fails when they differ |
 | `test` | The app with a make-believe Bluetooth behind the plugin, downloads, readability |
@@ -63,7 +62,7 @@ There are three of them, in one file:
 
 For each release raise the number after `+` in `pubspec.yaml`. Android refuses a lower one.
 
-**iPhone:** run `flutter build ios --config-only` once, open `ios/Runner.xcworkspace` in Xcode on a Mac, choose your team under Signing & Capabilities, and run. A release for Google Play or the App Store needs signing keys of your own; there are none here.
+**iPhone:** run `flutter build ios --config-only` once, open `ios/Runner.xcworkspace` in Xcode on a Mac, choose your team under Signing & Capabilities, and run. A free Apple account is enough for your own iPhone (the app then works for 7 days). TestFlight and the App Store need the paid Apple Developer Program. A release for Google Play or the App Store needs signing keys of your own; there are none here.
 
 ## Tests
 

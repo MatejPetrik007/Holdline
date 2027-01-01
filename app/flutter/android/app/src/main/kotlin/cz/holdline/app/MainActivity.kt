@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-package cz.holdline.app.flutter
+package cz.holdline.app
 
 import android.content.Intent
 import android.net.Uri

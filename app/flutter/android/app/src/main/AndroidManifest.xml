@@ -17,7 +17,7 @@
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="Holdline Flutter"
+        android:label="Holdline"
         android:localeConfig="@xml/locales"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false">

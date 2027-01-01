@@ -11,7 +11,7 @@ xcrun simctl bootstatus "$device" > /dev/null
 flutter build ios --simulator --debug --target=integration_test/app_test.dart
 xcrun simctl install "$device" build/ios/iphonesimulator/Runner.app
 # On a port of our choice: left alone, Flutter looks for the port in the simulator's log, often misses it and waits forever.
-xcrun simctl launch "$device" cz.holdline.app.flutter --start-paused --vm-service-port=8181 --disable-service-auth-codes --disable-vm-service-publication
+xcrun simctl launch "$device" cz.holdline.app --start-paused --vm-service-port=8181 --disable-service-auth-codes --disable-vm-service-publication
 for _ in $(seq 120); do if curl -s -o /dev/null http://127.0.0.1:8181/; then break; fi; sleep 1; done
 # Prints the log of the whole simulator as well, so only the end of it is shown.
 result=0

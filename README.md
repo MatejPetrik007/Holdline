@@ -68,7 +68,7 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 | `tools/security/` | Security watch: looks for known bugs in everything we pin and for new ones in our code (see [Security watch](#security-watch)) |
 | `hardware/` | Parts list, wiring and accessibility add-ons |
 | `firmware/` | Public firmware of the household unit: [specification](firmware/SPEC.md), [protocol and test vectors](firmware/protocol/), the unit engine with tests that run on a computer, and the Meshtastic module. [Not yet run on hardware](firmware/README.md) |
-| `app/` | Phone app for Android and iPhone, in a Flutter and a native version. It installs signed firmware updates over Bluetooth, shows the current alert and lets a person confirm it, sends questions, shows whether they have arrived, and changes the unit's language. [Not yet tried with a real unit](app/README.md) |
+| `app/` | Phone app for Android and iPhone, written in Flutter. It installs signed firmware updates over Bluetooth, shows the current alert and lets a person confirm it, sends questions, shows whether they have arrived, and changes the unit's language. [Not yet tried with a real unit](app/README.md) |
 
 ## How the question channel works
 
@@ -95,7 +95,7 @@ Signed releases are listed in [`site/releases.json`](site/releases.json) and on 
 | [`site/releases/ci-7aa217f/<board>/`](site/releases/ci-7aa217f/) | **Test builds**, version `0.0.3-dev`, from the [Firmware workflow](.github/workflows/firmware.yml) run on commit `7aa217f` (tag `firmware-v0.0.3-dev`), one per board: `diy-s3-eink`, `heltec-vision-master-e213`, `heltec-vision-master-e290`, `heltec-wireless-paper`. `build-info.txt` is the CI's own record (SHA-256 included). They pin the publisher key above and the **development root keys**, and have not run on hardware: not for deployment. A first flash needs the factory image from the CI artifact. |
 | [`site/releases/ci-6a93dcc/<board>/`](site/releases/ci-6a93dcc/) | The previous test builds, version `0.0.2-dev`, from commit `6a93dcc` (tag `firmware-v0.0.2-dev`), for the same boards and with the same limits. |
 
-The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is separate. Pushing a tag `v<version>` fills it with the [Flutter version](app/README.md#two-versions) of the phone app and with firmware images for a first flash by cable, see [`release.yml`](.github/workflows/release.yml). Those images come straight from CI and are not signed by the publisher. An entry `firmware-v<version>` there belongs to a signed test build. If it has factory images, they are the files from the Firmware page, and the signatures from there cover them. Until the real root keys exist, every release there is marked as a test build, whatever its version.
+The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is separate. Pushing a tag `v<version>` fills it with the [phone app](app/README.md) for Android and with firmware images for a first flash by cable, see [`release.yml`](.github/workflows/release.yml). Those images come straight from CI and are not signed by the publisher. An entry `firmware-v<version>` there belongs to a signed test build. If it has factory images, they are the files from the Firmware page, and the signatures from there cover them. Until the real root keys exist, every release there is marked as a test build, whatever its version.
 
 ## Signing a release
 
@@ -158,7 +158,7 @@ Critical and high ones do not wait for Monday. Their e-mail comes the same morni
 
 **What it looks at**
 
-- **Known bugs, every night.** `tools/security/sources.mjs` asks OSV, NVD and the GitHub advisories and release notes of the projects we use: npm, PyPI, Dart and Android packages, GitHub Actions, Meshtastic, Crypto, mldsa-native, mlkem-native, ESP-IDF, RadioLib, NimBLE and the ESP32 hardware. Claude then checks each new entry against our code. At most 30 a night, so the first nights work through the backlog. A night without new entries does not use Claude.
+- **Known bugs, every night.** `tools/security/sources.mjs` asks OSV, NVD and the GitHub advisories and release notes of the projects we use: npm, PyPI and Dart packages, GitHub Actions, Meshtastic, Crypto, mldsa-native, mlkem-native, ESP-IDF, RadioLib, NimBLE and the ESP32 hardware. Claude then checks each new entry against our code. At most 30 a night, so the first nights work through the backlog. A night without new entries does not use Claude.
 - **Cryptography, every night.** [`firmware/crypto.json`](firmware/crypto.json) lists which algorithms Holdline uses and for what, and under `target` what to move to. `tools/security/guidance.mjs` compares it with the [status that NIST gives each algorithm](https://csrc.nist.gov/projects/crypto-transitions/timelines) and reads the news of the authorities. A use is reported when none of its algorithms stays acceptable.
 - **Our own code, once a week.** One of four parts in turn (`protocol`, `module`, `tools`, `site`), and the changes of the week. A second agent tries to disprove every finding before it is reported.
 

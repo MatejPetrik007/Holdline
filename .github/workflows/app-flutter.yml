@@ -1,7 +1,7 @@
 name: App (Flutter)
 
 # Builds and tests the Flutter app (app/flutter). Its core is tested against the unit's real code, compiled for this
-# computer (firmware/household/core/test/hl_unit_sim.cpp), like the cores of the native apps in app.yml.
+# computer (firmware/household/core/test/hl_unit_sim.cpp).
 on:
   workflow_call: # from release.yml
   push:

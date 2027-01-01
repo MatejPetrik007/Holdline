@@ -90,10 +90,6 @@ export function inventory(root) {
     for (const m of read(root, `firmware/household/${file}`).matchAll(/^([\w.-]+)==(\S+)/gm)) add('PyPI', 'pypi', m[1], m[2]);
   }
   for (const m of read(root, 'app/flutter/pubspec.lock').matchAll(/^ {2}([\w]+):\n(?: {4}.*\n)*? {4}source: hosted\n {4}version: "([^"]+)"/gm)) add('Pub', 'pub', m[1], m[2]);
-  const toml = read(root, 'app/android/gradle/libs.versions.toml');
-  for (const m of toml.matchAll(/module = "([^"]+)", version\.ref = "([^"]+)"/g)) {
-    add('Maven', 'maven', m[1], new RegExp(`^${m[2]} = "([^"]+)"`, 'm').exec(toml)[1]);
-  }
   for (const file of readdirSync(join(root, '.github/workflows'))) {
     for (const m of read(root, `.github/workflows/${file}`).matchAll(/uses:\s*([\w.-]+\/[\w.-]+)[\w./-]*@[0-9a-f]{40}\s*#\s*v(\d[\w.]*)/g)) {
       add('GitHub Actions', 'action', m[1], m[2]);

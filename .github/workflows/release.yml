@@ -1,6 +1,6 @@
 name: Release
 
-# A tag v<version> builds and tests that commit and puts the Flutter app and the firmware of every board on the
+# A tag v<version> builds and tests that commit and puts the Android app and the firmware of every board on the
 # Releases page. The version has to be the one in app/flutter/pubspec.yaml. The firmware here is not signed by the
 # publisher: it is for a first flash by cable. Signed updates are on the website (tools/sign.mjs).
 # The app is signed with the permanent keys of the environment "release", if they are there: app/flutter/README.md.
@@ -50,7 +50,7 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           gh run download "$GITHUB_RUN_ID" --dir built
           mkdir files
-          cp built/holdline-flutter-android/holdline.apk "files/holdline-app-flutter-$version-android.apk"
+          cp built/holdline-flutter-android/holdline.apk "files/holdline-app-$version-android.apk"
           for info in built/*/build-info.txt; do
             board="$(sed -n 's/^board=//p' "$info")"
             grep -qx "version=$version" "$info"
@@ -70,7 +70,7 @@ jobs:
           keystore="$RUNNER_TEMP/android.jks"
           trap 'rm -f "$keystore"' EXIT
           base64 -d <<< "$ANDROID_KEYSTORE" > "$keystore"
-          apk="files/holdline-app-flutter-${GITHUB_REF_NAME#v}-android.apk"
+          apk="files/holdline-app-${GITHUB_REF_NAME#v}-android.apk"
           source/app/flutter/sign-release.sh "$keystore" "$apk" signed.apk
           mv signed.apk "$apk"
           echo "ANDROID_SIGNED=1" >> "$GITHUB_ENV"
@@ -85,13 +85,13 @@ jobs:
           fi
           signed="It is signed with a one-time key, so remove an older one before you install it."
           if [ -n "${ANDROID_SIGNED:-}" ]; then
-            signed="A newer version installs over an older release. A test build from Actions has to be removed first."
+            signed="A newer version installs over an older release. Remove version 0.0.1, called \"Holdline Flutter\", and test builds from Actions first."
           fi
           cat > notes.md <<NOTES
           $test
 
-          ### Phone app (Flutter)
-          \`holdline-app-flutter-*-android.apk\` is the Flutter version for Android 8 and newer. On the phone it is called "Holdline Flutter". $signed "Try it without a unit" works without hardware. For an iPhone it has to be built in Xcode: [how](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/app/flutter/README.md#build).
+          ### Phone app
+          \`holdline-app-*-android.apk\` is the app for Android 8 and newer. $signed "Try it without a unit" works without hardware. For an iPhone it has to be built in Xcode: [how](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/app/flutter/README.md#build).
 
           ### Firmware
           One pair of files for each board:
