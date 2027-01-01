@@ -9,13 +9,21 @@ final class ReleaseTests: XCTestCase {
         UnitInfo(activated: true, router: false, reports: true, testKeys: testKeys, unitID: 1, version: Version(floor)!, language: "cs", versionFloor: Version(floor)!, board: "heltec-wireless-paper")
     }
 
-    func testAcceptsEveryReleaseOnTheWebsite() throws {
+    func testAcceptsEveryReleaseOnTheWebsiteThatHasASHA512() throws {
         let all = try releases()
-        XCTAssertGreaterThanOrEqual(all.count, 5)
+        XCTAssertGreaterThanOrEqual(all.count, 4)
         for r in all {
             let firmware = try Firmware.verify(manifest: file("site/\(r.path)/manifest.json"), signature: file("site/\(r.path)/manifest.sig"), image: file("site/\(r.path)/firmware.bin"), keys: keys())
-            XCTAssertEqual(firmware.release.sha256, r.sha256)
+            XCTAssertEqual(firmware.release.sha512, r.sha512)
             XCTAssertEqual(firmware.release.version, r.version)
+        }
+    }
+
+    func testRefusesAReleaseWithoutASHA512() throws {
+        let old = "site/releases/ci-bdfc733/heltec-wireless-paper"
+        XCTAssertFalse(try releases().contains { $0.path.contains("ci-bdfc733") })
+        XCTAssertThrowsError(try Firmware.verify(manifest: file("\(old)/manifest.json"), signature: file("\(old)/manifest.sig"), image: file("\(old)/firmware.bin"), keys: keys())) {
+            XCTAssertTrue(($0 as? BadFirmware)?.reason.contains("manifest") == true, "\($0)")
         }
     }
 
@@ -49,7 +57,7 @@ final class ReleaseTests: XCTestCase {
     }
 
     func testOffersOnlyWhatTheUnitWouldTake() {
-        func release(_ version: String, _ board: String = "heltec-wireless-paper") -> Release { Release(board: board, version: Version(version)!, versionText: version, size: 1, sha256: "", path: "releases/x") }
+        func release(_ version: String, _ board: String = "heltec-wireless-paper") -> Release { Release(board: board, version: Version(version)!, versionText: version, size: 1, sha512: "", path: "releases/x") }
         let all = [release("1.0.0"), release("1.2.0"), release("1.3.0-rc1"), release("2.0.0", "diy-s3-eink")]
         XCTAssertEqual(Release.newest(for: unit("1.0.0"), in: all)?.versionText, "1.2.0")
         XCTAssertEqual(Release.newest(for: unit("1.0.0", testKeys: true), in: all)?.versionText, "1.3.0-rc1")

@@ -34,16 +34,16 @@ const te = new TextEncoder();
 const td = new TextDecoder('utf-8', { fatal: true });
 const CTX_MSG = te.encode('HLv1-msg');
 const CTX_ROOT = te.encode('HLv1-root');
-const CTX_QREF = te.encode('HLv1-qref');
-const CTX_RECEIPT = te.encode('HLv1-rcpt');
-const CTX_UNITKEY_SALT = te.encode('HLv1 unit-key');
-const CTX_UNITKEY_INFO = te.encode('holdline unit key v1');
-const CTX_KEYCONFIRM = te.encode('HLv1-kc');
+const CTX_QREF = te.encode('HLv2-qref');
+const CTX_RECEIPT = te.encode('HLv2-rcpt');
+const CTX_UNITKEY_SALT = te.encode('HLv2 unit-key');
+const CTX_UNITKEY_INFO = te.encode('holdline unit key v2');
+const CTX_KEYCONFIRM = te.encode('HLv2-kc');
 
 export const hex = (u8) => Buffer.from(u8).toString('hex');
 export const unhex = (s) => new Uint8Array(Buffer.from(s, 'hex'));
 export const concat = (...a) => new Uint8Array(Buffer.concat(a.map((x) => Buffer.from(x))));
-export const sha256 = (...a) => new Uint8Array(createHash('sha256').update(concat(...a)).digest());
+export const sha512 = (...a) => new Uint8Array(createHash('sha512').update(concat(...a)).digest());
 const u32le = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); return new Uint8Array(b); };
 const u16le = (v) => { const b = Buffer.alloc(2); b.writeUInt16LE(v); return new Uint8Array(b); };
 
@@ -262,7 +262,7 @@ export function openQuestion(packet, unitKey) {
 }
 /** 32-bit reference to a question, computable only with the per-unit key. Never 0. */
 export function questionRef(unitKey, unitId, questionId) {
-  const v = createHmac('sha256', unitKey).update(concat(CTX_QREF, u32le(unitId), u32le(questionId))).digest().readUInt32LE(0);
+  const v = createHmac('sha512', unitKey).update(concat(CTX_QREF, u32le(unitId), u32le(questionId))).digest().readUInt32LE(0);
   return v === 0 ? 1 : v;
 }
 
@@ -314,7 +314,7 @@ export function openStatus(packet, unitKey) {
 }
 /** How a RECEIPT names a QUESTION or STATUS. Only the unit and the authority can compute it. */
 export function receiptRef(unitKey, type, unitId, msgId) {
-  return createHmac('sha256', unitKey).update(concat(CTX_RECEIPT, [type], u32le(unitId), u32le(msgId))).digest().readUInt32LE(0);
+  return createHmac('sha512', unitKey).update(concat(CTX_RECEIPT, [type], u32le(unitId), u32le(msgId))).digest().readUInt32LE(0);
 }
 /** The packet that confirms up to MAX_RECEIPTS messages, for a broadcast. `msg_id`: any number not used lately. */
 export function encodeReceipt(refs, msg_id) {
@@ -336,9 +336,9 @@ export const reportWindow = (homes, secondsPerHome = 30) => Math.min(86400, Math
 // ---------------------------------------------------------------- per-unit key agreement (provisioning)
 /** Both sides: derive the per-unit AES-256 key and the key-confirmation tag. */
 export function deriveUnitKey({ mlkemPk, x25519UnitPk, mlkemCt, x25519StationPk, mlkemSs, x25519Ss, unitId }) {
-  const salt = sha256(CTX_UNITKEY_SALT, mlkemPk, x25519UnitPk, mlkemCt, x25519StationPk);
-  const key = new Uint8Array(hkdfSync('sha256', concat(mlkemSs, x25519Ss), salt, concat(CTX_UNITKEY_INFO, u32le(unitId)), 32));
-  const confirm = new Uint8Array(createHmac('sha256', key).update(concat(CTX_KEYCONFIRM, salt)).digest().subarray(0, 16));
+  const salt = sha512(CTX_UNITKEY_SALT, mlkemPk, x25519UnitPk, mlkemCt, x25519StationPk);
+  const key = new Uint8Array(hkdfSync('sha512', concat(mlkemSs, x25519Ss), salt, concat(CTX_UNITKEY_INFO, u32le(unitId)), 32));
+  const confirm = new Uint8Array(createHmac('sha512', key).update(concat(CTX_KEYCONFIRM, salt)).digest().subarray(0, 16));
   return { key, confirm };
 }
 /** Station side of the hybrid KEM (reference; the real station is part of the authority system). */

@@ -260,7 +260,7 @@ function wireCopy() {
 // ---------- verify ----------
 const hexOf = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const unhex = (s) => new Uint8Array((s.match(/../g) || []).map((h) => parseInt(h, 16)));
-const sha256 = async (bytes) => hexOf(await crypto.subtle.digest('SHA-256', bytes));
+const sha512 = async (bytes) => hexOf(await crypto.subtle.digest('SHA-512', bytes));
 
 function initFirmware() { initVerify(); initReleases(); }
 
@@ -328,10 +328,10 @@ async function runVerify(files, show) {
     const pub = await (await fetch('/pubkey.json', { cache: 'no-store' })).json();
     const { ml_dsa65, ed25519 } = await import('./vendor/noble.js');
 
-    const binHash = await sha256(files.bin);
-    const entry = (manifest.files || []).find((f) => f.sha256?.toLowerCase() === binHash) || (manifest.files || [])[0];
-    const listed = entry?.sha256?.toLowerCase() === binHash;
-    row(listed, V.hash, listed ? `${entry.name} · ${binHash}` : binHash);
+    const binHash = await sha512(files.bin);
+    const entry = (manifest.files || []).find((f) => f.sha512?.toLowerCase() === binHash);
+    const old = !(manifest.files || []).some((f) => f.sha512); // releases up to 0.0.4-dev
+    row(Boolean(entry), V.hash, entry ? `${entry.name} · ${binHash}` : old ? V.noHash : binHash);
 
     // Both signatures are always required. The manifest is the thing being checked, so it has no say in how.
     for (const alg of ['ML-DSA-65', 'Ed25519']) {
@@ -342,7 +342,7 @@ async function runVerify(files, show) {
       } catch { ok = false; }
       row(ok, `${V.sig} ${alg}`, ok ? V.sigOk : V.sigBad);
     }
-    for (const alg of Object.keys(pub)) row(null, `${V.fp} ${alg}`, await sha256(unhex(pub[alg])));
+    for (const alg of Object.keys(pub)) row(null, `${V.fp} ${alg}`, await sha512(unhex(pub[alg])));
     row(null, V.meta, `v${esc(manifest.version)} · ${esc(manifest.board)} · ${esc(manifest.upstream_commit)}${manifest.note ? ' · ' + esc(manifest.note) : ''}`);
   } catch (e) {
     pass = false;

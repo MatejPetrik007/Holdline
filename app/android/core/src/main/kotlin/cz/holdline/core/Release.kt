@@ -42,7 +42,7 @@ data class Release(
     val version: Version,
     val versionText: String,
     val size: Int,
-    val sha256: String,
+    val sha512: String,
     /** Where the three files are, relative to the site. Empty in a manifest. */
     val path: String = "",
     val notes: Map<String, String> = emptyMap(),
@@ -72,7 +72,7 @@ data class Release(
                 version = Version.parse(text) ?: return null,
                 versionText = text,
                 size = (file["size"] as? JsonPrimitive)?.intOrNull?.takeIf { it in 1..MAX_IMAGE } ?: return null,
-                sha256 = file.text("sha256")?.takeIf { HASH.matches(it) } ?: return null,
+                sha512 = file.text("sha512")?.takeIf { HASH.matches(it) } ?: return null,
                 path = o.text("path").orEmpty(),
                 notes = (o["notes"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }.toMap(),
             )
@@ -83,7 +83,7 @@ data class Release(
         /** Larger than any application partition of the boards. */
         const val MAX_IMAGE = 8 * 1024 * 1024
         private val PATH = Regex("""releases/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*""")
-        private val HASH = Regex("[0-9a-f]{64}")
+        private val HASH = Regex("[0-9a-f]{128}")
     }
 }
 
@@ -125,14 +125,14 @@ class Firmware private constructor(val release: Release, val manifest: ByteArray
             // Authentic from here on.
             val release = (Json.parseToJsonElement(manifest.decodeToString()) as? JsonObject)?.let(Release::of)
                 ?: throw BadFirmware("the manifest cannot be read")
-            if (image.size != release.size || sha256(image) != release.sha256) throw BadFirmware("the image is not the one that was signed")
+            if (image.size != release.size || sha512(image) != release.sha512) throw BadFirmware("the image is not the one that was signed")
             return Firmware(release, manifest, signature, image)
         }
 
         /** For [DemoUnit] only: nobody has signed it, and a real unit refuses it. */
         internal fun demo(release: Release, image: ByteArray) = Firmware(release, "{}".toByteArray(), "{}".toByteArray(), image)
 
-        fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHex()
+        fun sha512(bytes: ByteArray): String = MessageDigest.getInstance("SHA-512").digest(bytes).toHex()
     }
 }
 

@@ -95,7 +95,7 @@ key       = the per-unit key from provisioning (section 5)
 
 The language and the category are inside the ciphertext. The question counter is the nonce counter: a unit reserves counter values in flash in blocks of 16 before using them, so a power cut cannot make it reuse one. If the stored counter is lost, the unit goes on from a random value of at least 2^24. Question ids of one unit are therefore unique, but not always consecutive.
 
-**Question reference.** The authority answers by publishing an FAQ entry. `Faq.answers_question_ref` = the first 4 bytes (little-endian; 0 is replaced by 1) of `HMAC-SHA-256(unit_key, "HLv1-qref" || unit_id(4) || question_id(4))`. Only the asking unit and the authority can compute it, so the public FAQ does not say who asked.
+**Question reference.** The authority answers by publishing an FAQ entry. `Faq.answers_question_ref` = the first 4 bytes (little-endian; 0 is replaced by 1) of `HMAC-SHA-512(unit_key, "HLv2-qref" || unit_id(4) || question_id(4))`. Only the asking unit and the authority can compute it, so the public FAQ does not say who asked.
 
 Limits (defaults; the bundle can change the first two): 1 question per 10 minutes and 10 per 24 hours per unit; each question is transmitted at most 3 times (at once, after 10 minutes, after 1 hour), and not again once a RECEIPT has confirmed it (section 9).
 
@@ -106,12 +106,12 @@ Limits (defaults; the bundle can change the first two): 1 question per 10 minute
 Hybrid ML-KEM-768 + X25519. The unit generates both key pairs and sends the public keys; the station encapsulates and sends `mlkem_ct(1088) || x25519_station_pub(32) || unit_id(4)`.
 
 ```
-salt     = SHA-256("HLv1 unit-key" || mlkem_pub || x25519_unit_pub || mlkem_ct || x25519_station_pub)
-unit_key = HKDF-SHA-256(ikm = mlkem_ss || x25519_ss, salt, info = "holdline unit key v1" || unit_id(4), 32 bytes)
-confirm  = HMAC-SHA-256(unit_key, "HLv1-kc" || salt)[0..16]
+salt     = SHA-512("HLv2 unit-key" || mlkem_pub || x25519_unit_pub || mlkem_ct || x25519_station_pub)
+unit_key = HKDF-SHA-512(ikm = mlkem_ss || x25519_ss, salt, info = "holdline unit key v2" || unit_id(4), 32 bytes)
+confirm  = HMAC-SHA-512(unit_key, "HLv2-kc" || salt)[0..16]
 ```
 
-The unit returns `confirm`; the station compares it with its own.
+The unit returns `confirm`; the station compares it with its own. `salt` is the whole hash, 64 bytes. Firmware up to 0.0.5-dev did the same with SHA-256 and the labels `HLv1`/`v1`; the two do not agree on a key, and the station notices it here.
 
 ### Bundle
 
@@ -261,7 +261,7 @@ The crisis centre confirms questions and reports. Without it a unit repeats a qu
 A single packet, sent as a broadcast: `header(14) || n × ref(4)`, 1 to 54 references. `msg_id` is any number the centre has not used lately, `key_id` and `epoch` are 0.
 
 ```
-ref = first 4 bytes (little-endian) of HMAC-SHA-256(unit_key, "HLv1-rcpt" || type(1) || unit_id(4) || msg_id(4))
+ref = first 4 bytes (little-endian) of HMAC-SHA-512(unit_key, "HLv2-rcpt" || type(1) || unit_id(4) || msg_id(4))
 ```
 
 `type` is 3 for a QUESTION and 7 for a STATUS, `msg_id` the number of that question or report. Only the unit and the crisis centre can compute a reference. So a RECEIPT needs no signature and no alert key, and nobody can tell from it whose message has arrived. A made-up one hits a pending message of a unit with a probability of about 1 in 10^7 per packet, and all it can do is stop the repetition of that message. The reference differs from the question reference in the FAQ (section 4), which would otherwise show who asked.

@@ -48,7 +48,7 @@ class UnitClientTest {
         val keys = PublisherKeys(ed.generatePublicKey().encoded, (pq.public as MLDSAPublicKeyParameters).encoded)
 
         fun release(version: String, board: String, image: ByteArray): Firmware {
-            val manifest = """{"name":"holdline","version":"$version","board":"$board","files":[{"name":"firmware.bin","size":${image.size},"sha256":"${Firmware.sha256(image)}"}]}""".toByteArray()
+            val manifest = """{"name":"holdline","version":"$version","board":"$board","files":[{"name":"firmware.bin","size":${image.size},"sha512":"${Firmware.sha512(image)}"}]}""".toByteArray()
             val a = Ed25519Signer().apply { init(true, ed); update(manifest, 0, manifest.size) }.generateSignature()
             val b = MLDSASigner().apply { init(true, pq.private as MLDSAPrivateKeyParameters); update(manifest, 0, manifest.size) }.generateSignature()
             return Firmware.verify(manifest, """{"ML-DSA-65":"${hex(b)}","Ed25519":"${hex(a)}"}""".toByteArray(), image, keys)
@@ -102,8 +102,8 @@ class UnitClientTest {
      * section 9). [type]: 3 for a question, 7 for a report.
      */
     private fun receipt(type: Int, id: UInt): String {
-        val named = "HLv1-rcpt".toByteArray() + type.toByte() + vectors.getValue("unit.unit_id").toUInt().le() + id.le()
-        val code = Mac.getInstance("HmacSHA256").run { init(SecretKeySpec(unhex(vectors.getValue("unit.key")), algorithm)); doFinal(named) }
+        val named = "HLv2-rcpt".toByteArray() + type.toByte() + vectors.getValue("unit.unit_id").toUInt().le() + id.le()
+        val code = Mac.getInstance("HmacSHA512").run { init(SecretKeySpec(unhex(vectors.getValue("unit.key")), algorithm)); doFinal(named) }
         return hex(byteArrayOf(1, 8) + (id + 1000u).le() + byteArrayOf(0, 1) + ByteArray(6) + code.copyOf(4))
     }
 
@@ -165,7 +165,7 @@ class UnitClientTest {
         assertTrue(next.release.installableOn(info))
         val seen = mutableListOf<Int>()
         client.update(next) { sent, total -> assertEquals(image.size, total); seen += sent }
-        assertEquals("1.1.0 ${image.size} ${Firmware.sha256(image)}", sim.command("image"))
+        assertEquals("1.1.0 ${image.size} ${Firmware.sha512(image)}", sim.command("image"))
         assertEquals(seen.sorted(), seen)
         assertEquals(image.size, seen.last())
         assertEquals(Version(1, 1, 0), client.info().version)

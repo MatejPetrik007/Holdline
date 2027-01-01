@@ -22,7 +22,7 @@ struct ReleaseStore {
 
     /// Throws URLError without the internet and BadFirmware when the files are not what the publisher signed.
     func download(_ release: Release) async throws -> Firmware {
-        let dir = folder.appending(path: release.sha256)
+        let dir = folder.appending(path: release.sha512)
         func file(_ name: String) throws -> Data { try Data(contentsOf: dir.appending(path: name)) }
         if let kept = try? Firmware.verify(manifest: file("manifest.json"), signature: file("manifest.sig"), image: file("firmware.bin"), keys: keys) { return kept }
         let manifest = try await get("\(release.path)/manifest.json", limit: 64 << 10)

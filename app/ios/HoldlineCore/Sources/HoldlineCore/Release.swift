@@ -34,17 +34,17 @@ public struct Release: Equatable, Sendable {
     public let version: Version
     public let versionText: String
     public let size: Int
-    public let sha256: String
+    public let sha512: String
     /// Where the three files are, relative to the site. Empty in a manifest.
     public let path: String
     public let notes: [String: String]
 
-    init(board: String, version: Version, versionText: String, size: Int, sha256: String, path: String = "", notes: [String: String] = [:]) {
+    init(board: String, version: Version, versionText: String, size: Int, sha512: String, path: String = "", notes: [String: String] = [:]) {
         self.board = board
         self.version = version
         self.versionText = versionText
         self.size = size
-        self.sha256 = sha256
+        self.sha512 = sha512
         self.path = path
         self.notes = notes
     }
@@ -53,8 +53,8 @@ public struct Release: Equatable, Sendable {
         // The first file is the application image, as in hl::verifyManifest.
         guard o["name"] as? String == "holdline", let text = o["version"] as? String, let version = Version(text), let board = o["board"] as? String,
               let file = (o["files"] as? [Any])?.first as? [String: Any], let size = file["size"] as? Int, (1...Self.maxImage).contains(size),
-              let hash = file["sha256"] as? String, hash.wholeMatch(of: #/[0-9a-f]{64}/#) != nil else { return nil }
-        self.init(board: board, version: version, versionText: text, size: size, sha256: hash, path: o["path"] as? String ?? "", notes: o["notes"] as? [String: String] ?? [:])
+              let hash = file["sha512"] as? String, hash.wholeMatch(of: #/[0-9a-f]{128}/#) != nil else { return nil }
+        self.init(board: board, version: version, versionText: text, size: size, sha512: hash, path: o["path"] as? String ?? "", notes: o["notes"] as? [String: String] ?? [:])
     }
 
     /// The unit's own rules (hl::checkInstallable).
@@ -112,7 +112,7 @@ public struct Firmware: Sendable {
 
         // Authentic from here on.
         guard let o = (try? JSONSerialization.jsonObject(with: manifest)) as? [String: Any], let release = Release(o) else { throw BadFirmware("the manifest cannot be read") }
-        guard image.count == release.size, sha256(image) == release.sha256 else { throw BadFirmware("the image is not the one that was signed") }
+        guard image.count == release.size, sha512(image) == release.sha512 else { throw BadFirmware("the image is not the one that was signed") }
         return Firmware(release: release, manifest: manifest, signature: signature, image: image)
     }
 
@@ -132,7 +132,7 @@ public struct Firmware: Sendable {
         return false
     }
 
-    static func sha256(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
+    static func sha512(_ data: Data) -> String { SHA512.hash(data: data).map { String(format: "%02x", $0) }.joined() }
 }
 
 extension Data {

@@ -3,7 +3,7 @@
 //
 // Order of checks: (1) both publisher signatures over the manifest bytes, (2) board,
 // pre-release and anti-rollback policy, (3) the image is written to the inactive app
-// partition while its SHA-256 is computed, (4) size and hash must equal the manifest,
+// partition while its SHA-512 is computed, (4) size and hash must equal the manifest,
 // (5) ESP-IDF validates the image, and only then (6) the boot partition is switched.
 // A failure at any step leaves the running firmware untouched.
 //
@@ -16,7 +16,7 @@
 #include "HoldlineModule.h"
 #include "HoldlinePinnedKeys.h"
 #include "configuration.h"
-#include "core/hl_sha256.h"
+#include "core/hl_sha512.h"
 
 #if defined(ARCH_ESP32)
 #include <Preferences.h>
@@ -25,7 +25,7 @@
 namespace
 {
 hl::ReleaseInfo release;
-hl::Sha256 hash;
+hl::Sha512 hash;
 esp_ota_handle_t handle = 0;
 const esp_partition_t *target = nullptr;
 uint32_t written = 0;
@@ -143,9 +143,9 @@ hl::Result updateFinish()
 {
     if (!active)
         return hl::Result::NotAuthorized;
-    uint8_t digest[32];
+    uint8_t digest[hl::kHashLen];
     hash.finish(digest);
-    if (written != release.size || !hl::ctEqual(digest, release.sha256, 32)) {
+    if (written != release.size || !hl::ctEqual(digest, release.sha512, sizeof(digest))) {
         abortUpdate();
         return hl::Result::BadSignature; // not the image the publisher signed
     }

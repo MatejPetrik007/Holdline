@@ -97,7 +97,7 @@ const unit = new SimulatedUnit(process.argv[2]);
 const unit_id = Number(V['unit.unit_id']);
 const secret = hl.unhex(V['operational.cieszyn.secret']);
 const centre = new Centre({
-  units: [[unit_id, hl.unhex(V['unit.key'])], [0x0b0b0b0b, hl.sha256(new Uint8Array([1]))]], // the second one never answers
+  units: [[unit_id, hl.unhex(V['unit.key'])], [0x0b0b0b0b, new Uint8Array(32).fill(1)]], // the second one never answers
   sign: (bytes) => ed25519.sign(bytes, secret), key_id: 0x0201, epoch: 7,
 });
 let clock = NOW;

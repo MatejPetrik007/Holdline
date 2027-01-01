@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build one board of the Holdline public firmware and print the SHA-256 of the image.
+# Build one board of the Holdline public firmware and print the SHA-512 of the image.
 # SPDX-License-Identifier: GPL-3.0-only
 #
 #   firmware/household/build.sh <board> [build-dir]
@@ -44,7 +44,7 @@ cp "$app" "$out/firmware.bin"
 cp "${app%.bin}.factory.bin" "$out/firmware.factory.bin"
 # shellcheck disable=SC1091
 source "$here/UPSTREAM"
-sha="$(sha256sum "$out/firmware.bin" | cut -d' ' -f1)"
+sha="$(sha512sum "$out/firmware.bin" | cut -d' ' -f1)"
 cat > "$out/build-info.txt" <<INFO
 board=$board
 version=$HOLDLINE_VERSION
@@ -53,7 +53,7 @@ upstream=$MESHTASTIC_TAG ($MESHTASTIC_COMMIT)
 source_date_epoch=$SOURCE_DATE_EPOCH
 platformio=$(pio --version)
 size=$(wc -c < "$out/firmware.bin" | tr -d ' ')
-sha256=$sha
-factory_sha256=$(sha256sum "$out/firmware.factory.bin" | cut -d' ' -f1)
+sha512=$sha
+factory_sha512=$(sha512sum "$out/firmware.factory.bin" | cut -d' ' -f1)
 INFO
 cat "$out/build-info.txt"

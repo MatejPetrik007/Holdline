@@ -5,7 +5,7 @@
 # Needs the Android build-tools 37 and Java 24, or newer.
 # SPDX-License-Identifier: GPL-3.0-only
 #
-#   ANDROID_KEYSTORE_PASSWORD=<password> ANDROID_CERT_SHA256=<the three fingerprints> \
+#   ANDROID_KEYSTORE_PASSWORD=<password> ANDROID_CERT_SHA512=<the three fingerprints> \
 #     app/flutter/sign-release.sh <keystore> <app.apk> <signed.apk>
 set -euo pipefail
 die() { echo "sign-release.sh: $*" >&2; exit 1; }
@@ -21,18 +21,20 @@ trap 'rm -rf "$work"' EXIT
 
 fingerprints() { # of these keys
   for alias; do
-    keytool -exportcert -keystore "$keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$alias" | sha256sum | cut -d' ' -f1
+    keytool -exportcert -keystore "$keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$alias" | sha512sum | cut -d' ' -f1
   done | sort
 }
 signers() { # of the signed app, as Android with the API level $1 to $2 sees it
-  "$apksigner" verify --print-certs --min-sdk-version "$1" --max-sdk-version "$2" "$signed" \
-    | sed -n 's/^.*certificate SHA-256 digest: //p' | sort -u
+  # apksigner itself prints no SHA-512, but the certificates.
+  "$apksigner" verify --print-certs-pem --min-sdk-version "$1" --max-sdk-version "$2" "$signed" \
+    | awk '/BEGIN CERTIFICATE/ { pem = ""; next } /END CERTIFICATE/ { print pem; next } { pem = pem $0 }' \
+    | while read -r pem; do base64 -d <<< "$pem" | sha512sum | cut -d' ' -f1; done | sort -u
 }
 
 keytool -list -keystore "$keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD
 # A release with a wrong key could never be updated, so stop before that.
-known="$(grep -oE '([0-9A-Fa-f]{2}:?){32}' <<< "${ANDROID_CERT_SHA256:?}" | tr -d : | tr A-F a-f | sort || true)"
-[ "$(fingerprints holdline hybrid-classical hybrid-pqc)" = "$known" ] || die "the keys do not have the fingerprints in ANDROID_CERT_SHA256"
+known="$(grep -oE '[0-9a-f]{128}' <<< "${ANDROID_CERT_SHA512:?}" | sort || true)"
+[ "$(fingerprints holdline hybrid-classical hybrid-pqc)" = "$known" ] || die "the keys do not have the fingerprints in ANDROID_CERT_SHA512"
 
 # "holdline" vouches for the pair. A phone that knows the pair never goes back to "holdline" alone.
 for alias in hybrid-classical hybrid-pqc; do

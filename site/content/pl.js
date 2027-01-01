@@ -70,13 +70,13 @@ export default {
     },
     verify: {
       waiting: 'czekam na pliki: {n}/3',
-      hash: 'SHA-256 firmware\'u zgadza się z manifestem', sig: 'Podpis', sigOk: 'ważny dla klucza wydawcy', sigBad: 'NIEWAŻNY lub brak',
+      hash: 'SHA-512 firmware\'u zgadza się z manifestem', noHash: 'Manifest nie ma SHA-512. Wydań do 0.0.4-dev nie da się tu zweryfikować.', sig: 'Podpis', sigOk: 'ważny dla klucza wydawcy', sigBad: 'NIEWAŻNY lub brak',
       fp: 'Odcisk klucza wydawcy', meta: 'Wydanie', error: 'Nie można zweryfikować',
       pass: 'PASS · autentyczne wydanie', fail: 'FAIL · nie wgrywaj', test: 'TEST · autentyczne, ale nie wdrażaj',
       testNote: 'Ten plik naprawdę opublikował ten projekt, ale to tylko kompilacja testowa. Testowy firmware ufa kluczowi deweloperskiemu, który jest publiczny, więc fałszywe ostrzeżenie dla niego może podpisać każdy. Nie wgrywaj go na węzeł dla gospodarstwa domowego.',
       compare: 'Porównaj powyższe odciski kluczy z odciskami opublikowanymi gdzie indziej, w README na GitHubie lub na wydrukowanej karcie. Jeśli się różnią, nie ufaj wynikowi PASS.',
     },
-    releases: { testOnly: '<b>Na razie tylko wydania testowe.</b> Nie były sprawdzone na sprzęcie i nie są przeznaczone do wdrożenia.', board: 'Płytka', commit: 'Commit upstream', built: 'Zbudowano', algs: 'Algorytmy podpisu', file: 'Plik', size: 'Rozmiar', verify: 'Zweryfikuj to wydanie', none: 'Brak wydań.' },
+    releases: { testOnly: '<b>Na razie tylko wydania testowe.</b> Nie były sprawdzone na sprzęcie i nie są przeznaczone do wdrożenia.', board: 'Płytka', commit: 'Commit upstream', built: 'Zbudowano', algs: 'Algorytmy podpisu', file: 'Plik', size: 'Rozmiar', verify: 'Zweryfikuj to wydanie', none: 'Brak wydań.', noHash: 'brak, starsze wydanie' },
     ask: { place: { cz: ['Kraj (region)', 'Okres (powiat)', 'Obec (gmina)'], pl: ['Województwo', 'Powiat', 'Gmina'], pick: 'Wybierz…', failed: 'Nie udało się wczytać listy gmin. Odśwież stronę albo wybierz pytanie ogólne.' }, tooShort: 'Napisz proszę trochę więcej, co najmniej 10 znaków.', opened: 'W nowej karcie otworzył się formularz na GitHubie. Wyślij go tam. Po zatwierdzeniu pytanie zostanie przetłumaczone i pojawi się w kanale poniżej.' },
     channel: { answered: 'odpowiedziano', pending: 'czeka na odpowiedź', authority: 'Odpowiedź', translatedFrom: 'przetłumaczono z', empty: 'Nie ma jeszcze żadnych pytań.' },
     footer: DISCLAIMER + '<p><a href="#/crisis">72 godziny i blackout: co robić przy braku prądu</a></p>' + `<p class="stamp">Strona nie używa cookies, nikogo nie śledzi i nie pobiera niczego od stron trzecich. Firmware weryfikuje bezpośrednio w twojej przeglądarce. <a href="{{REPO}}">Kod źródłowy jest na GitHubie</a>, sprzęt ma licencję CERN-OHL-S-2.0, a firmware GPL-3.0.</p>`,
@@ -158,7 +158,7 @@ export default {
 <div class="grid">
   <div class="card"><div class="feature-icon">⌁</div><span class="num">01</span><h3>Wiadomości bez internetu</h3><p>Węzły tworzą sieć LoRa i przekazują sobie wiadomość jeden drugiemu. Nie potrzebują do tego internetu, kart SIM ani sieci komórkowej. Obsługiwane płytki są na stronie <a href="#/hardware#boards">Sprzęt</a>.</p></div>
   <div class="card"><div class="feature-icon">▤</div><span class="num">02</span><h3>Energooszczędny E-Ink</h3><p>E-Ink utrzymuje ostatni obraz także bez prądu, więc wiadomość da się przeczytać nawet po rozładowaniu baterii. Układ pinów jest na stronie <a href="#/hardware#pins">Sprzęt</a>.</p></div>
-  <div class="card"><div class="feature-icon">✓</div><span class="num">03</span><h3>Weryfikowalny firmware</h3><p>Każde wydanie ma manifest z hashami SHA-256, podpisany postkwantowym algorytmem ML-DSA-65 (FIPS 204) oraz algorytmem Ed25519. Ważny podpis dowodzi, że plik pochodzi od wydawcy. Nie oznacza, że zatwierdził go jakiś urząd.</p></div>
+  <div class="card"><div class="feature-icon">✓</div><span class="num">03</span><h3>Weryfikowalny firmware</h3><p>Każde wydanie ma manifest z hashami SHA-512, podpisany postkwantowym algorytmem ML-DSA-65 (FIPS 204) oraz algorytmem Ed25519. Ważny podpis dowodzi, że plik pochodzi od wydawcy. Nie oznacza, że zatwierdził go jakiś urząd.</p></div>
   <a class="card" href="#/solar"><div class="feature-icon">☀</div><span class="num">04</span><h3>Działa na słońce</h3><p>Panel 2–6 W i jedno ogniwo 18650 utrzymają węzeł w pracy w nocy i w pochmurne dni. →</p></a>
   <a class="card" href="#/hardware#pins"><div class="feature-icon">⚒</div><span class="num">05</span><h3>Gotowy albo własnej budowy</h3><p>W proponowanym modelu węzeł przychodzi złożony, wystarczy podłączyć panel słoneczny i go zamontować. Schemat, pinout i lista części są publiczne dla osób, które chcą zbudować własny. →</p></a>
   <a class="card" href="#/access"><div class="feature-icon">⠿</div><span class="num">06</span><h3>Dodatki dla osób głuchych i niewidomych</h3><p>Do węzła zaprojektowano dodatki, na przykład klawiaturę brajlowską i opaskę haptyczną. One też są open source, więc można je zbudować samodzielnie. →</p></a>
@@ -169,7 +169,7 @@ export default {
 <div class="two">
   <div>
     <h2>Weryfikacja firmware'u</h2>
-    <p>Strona <a href="#/firmware#verify">Firmware</a> oblicza hash SHA-256 twojego <code>.bin</code>, porównuje go z manifestem i sprawdza podpisy ML-DSA-65 oraz Ed25519 kluczem publicznym wydawcy. Wszystko odbywa się w twojej przeglądarce. Pokazany odcisk klucza porównaj potem z odciskiem w repozytorium na GitHubie lub na wydrukowanej karcie. Szczegóły są na stronie <a href="#/security">Bezpieczeństwo</a>.</p>
+    <p>Strona <a href="#/firmware#verify">Firmware</a> oblicza hash SHA-512 twojego <code>.bin</code>, porównuje go z manifestem i sprawdza podpisy ML-DSA-65 oraz Ed25519 kluczem publicznym wydawcy. Wszystko odbywa się w twojej przeglądarce. Pokazany odcisk klucza porównaj potem z odciskiem w repozytorium na GitHubie lub na wydrukowanej karcie. Szczegóły są na stronie <a href="#/security">Bezpieczeństwo</a>.</p>
     <p>Firmware Holdline to Meshtastic z naszym modułem i zmianami. Jak go skompilować i wgrać na płytkę, opisuje strona <a href="#/firmware#flash">Firmware</a>, a szczegóły są w <a href="{{REPO}}/blob/main/firmware/README.md" rel="noopener">repozytorium Holdline</a>.</p>
   </div>
   <div>
@@ -337,7 +337,7 @@ export default {
 sudo chown -R "$USER" /home/runner
 cd /home/runner/work/Holdline
 export PLATFORMIO_CORE_DIR=/home/runner/.platformio</code></pre></li>
-  <li><h3>Sklonuj repozytorium Holdline</h3><p>W <code>version</code> wpisz wersję, którą chcesz skompilować. Znajdziesz ją wyżej, na liście wydań.</p><pre><code>version=0.0.4-dev
+  <li><h3>Sklonuj repozytorium Holdline</h3><p>W <code>version</code> wpisz wersję, którą chcesz skompilować. Znajdziesz ją wyżej, na liście wydań.</p><pre><code>version=0.0.5-dev
 git clone https://github.com/MatejPetrik007/Holdline.git
 cd Holdline
 git checkout "firmware-v$version"</code></pre></li>
@@ -345,7 +345,7 @@ git checkout "firmware-v$version"</code></pre></li>
 source build/venv/bin/activate
 PIP_CONSTRAINT=firmware/household/constraints-build.txt pip install -r firmware/household/requirements-build.txt</code></pre></li>
   <li><h3>Skompiluj firmware</h3><p>Dla innej płytki wpisz <code>heltec-vision-master-e213</code>, <code>heltec-vision-master-e290</code> albo <code>diy-s3-eink</code>. Pierwsza kompilacja trwa około 10–20 minut i zajmuje 8 GB na dysku.</p><pre><code>HOLDLINE_VERSION="$version" firmware/household/build.sh heltec-wireless-paper</code></pre></li>
-  <li><h3>Porównaj hash</h3><p>Na koniec skrypt wypisze <code>sha256</code> pliku <code>firmware.bin</code>. W katalogach z kroku 2 powinien wyjść taki sam jak przy tym wydaniu na górze strony.</p></li>
+  <li><h3>Porównaj hash</h3><p>Oblicz hash SHA-512 pliku <code>firmware.bin</code>. W katalogach z kroku 2 powinien wyjść taki sam jak przy tym wydaniu na górze strony.</p><pre><code>sha512sum build/out/heltec-wireless-paper/firmware.bin</code></pre></li>
   <li><h3>Wgraj go na płytkę</h3><p>Dla nowej płytki jest w <code>build/out/heltec-wireless-paper/</code> plik <code>firmware.factory.bin</code>. Dalej postępuj jak przy <a href="#/firmware#flash">pierwszym wgraniu kablem</a>.</p></li>
 </ol>
 <p>Szczegóły i testy bez sprzętu są w pliku <a href="{{REPO}}/blob/main/firmware/README.md" rel="noopener">firmware/README.md</a> w repozytorium Holdline. Holdline opiera się na projekcie <a href="https://github.com/meshtastic/firmware" rel="noopener">Meshtastic</a>.</p>`,
@@ -514,7 +514,7 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 <details class="qa"><summary>Jakiej częstotliwości używać w Polsce i Czechach?</summary><div><p>Pasmo EU 868 MHz. Firmware Holdline ma je ustawione na stałe i innego nie obsługuje. Do własnej budowy kup radio i antenę w wersji 868 MHz.</p></div></details>
 <details class="qa"><summary>Ekran pozostaje pusty. Co teraz?</summary><div><p>W gotowym węźle sprawdź wtyczkę panelu i pozwól baterii ładować się kilka godzin w świetle dziennym. Jeśli to nie pomoże, <a href="#/faq#ask">zadaj pytanie</a>. We własnym węźle sprawdź połączenia BUSY i RST, upewnij się, że model wyświetlacza w wariancie pasuje do twojego panelu (2,13″ i 2,9″ mają inne sterowniki), i zmierz 3,3 V na module. Na płytkach Heltec wyświetlacz jest zasilany przez Vext (GPIO45, LOW = włączone).</p></div></details>
 <details class="qa"><summary>Jak podłączyć węzeł do sieci?</summary><div><p>Dostarczane węzły byłyby już podłączone. Na własny węzeł najpierw wgraj firmware Holdline. Kanał i klucze sieci wgra do niego potem kablem centrum kryzysowe. Instrukcja: <a href="#/hardware#connect">Sprzęt → podłączenie własnego węzła</a>.</p></div></details>
-<details class="qa"><summary>Skąd mam wiedzieć, że firmware jest autentyczny?</summary><div><p>Strona <a href="#/firmware#verify">Firmware</a> sprawdza w przeglądarce hash SHA-256 oraz podpisy ML-DSA-65 i Ed25519. Potem porównaj odcisk klucza z tym, który jest w README na GitHubie.</p></div></details>
+<details class="qa"><summary>Skąd mam wiedzieć, że firmware jest autentyczny?</summary><div><p>Strona <a href="#/firmware#verify">Firmware</a> sprawdza w przeglądarce hash SHA-512 oraz podpisy ML-DSA-65 i Ed25519. Potem porównaj odcisk klucza z tym, który jest w README na GitHubie.</p></div></details>
 <details class="qa"><summary>Czy klawiaturę brajlowską lub opaskę haptyczną można podłączyć samodzielnie?</summary><div><p>Tak. Oba dodatki to open hardware. Klawiatura używa I²C na GPIO17/18, a opaska haptyczna Pro modułu szeregowego na GPIO15/16. Instrukcja: <a href="#/access#build">Dostępność → własna budowa</a>.</p></div></details>
 <details class="qa"><summary>Co robi mesh podczas blackoutu?</summary><div><p>Dalej dostarcza wiadomości, gdy stacje komórkowe milkną. Jak to wygląda, pokazuje <a href="#/demo">symulacja blackoutu</a>.</p></div></details>
 <details class="qa"><summary>Czy mogę tu pisać z innymi użytkownikami?</summary><div><p>Nie. Na tej stronie można tylko zadać pytanie. Pytania i odpowiedzi pojawiają się w kanale tylko do odczytu, a użytkownicy nie mogą ich komentować.</p></div></details>
@@ -555,13 +555,13 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 <p class="eyebrow">model bezpieczeństwa</p>
 <h1>Co chronią hash i podpisy firmware'u</h1>
 <h2>Różnica między hashem a podpisem</h2>
-<p><b>Hash SHA-256</b> to odcisk pliku. Jeśli w firmwarze zmieni się jeden bit, hash wyjdzie zupełnie inny. Manifest zawiera oczekiwany hash, więc strona <a href="#/firmware#verify">Firmware</a> rozpozna, czy twój <code>.bin</code> zgadza się bit w bit z plikiem zbudowanym przez wydawcę. Kto go zbudował, tego z samego hasha się nie dowiesz.</p>
+<p><b>Hash SHA-512</b> to odcisk pliku. Jeśli w firmwarze zmieni się jeden bit, hash wyjdzie zupełnie inny. Manifest zawiera oczekiwany hash, więc strona <a href="#/firmware#verify">Firmware</a> rozpozna, czy twój <code>.bin</code> zgadza się bit w bit z plikiem zbudowanym przez wydawcę. Kto go zbudował, tego z samego hasha się nie dowiesz.</p>
 <p><b>Podpis</b> to kryptograficzna pieczęć wydawcy na manifeście. Jeśli ktoś zmieni manifest lub podmieni firmware, podpis przestanie się zgadzać. Strona Firmware sprawdza go kluczem wydawcy, który jest częścią strony jako <code>pubkey.json</code>.</p>
 <h2>Dlaczego kryptografia postkwantowa</h2>
 <p>Dzisiejsze podpisy, na przykład Ed25519, opierają się na matematyce, którą przyszłe duże komputery kwantowe mogłyby złamać. ML-DSA (FIPS 204) to standard NIST zaprojektowany tak, by się im oprzeć. Ed25519 pozostaje obok jako hybrydowe zabezpieczenie.</p>
 <div class="callout"><p>Ważny podpis dowodzi, że wydanie opublikował posiadacz klucza prywatnego tej strony. <b>Nie</b> jest to zatwierdzenie przez rząd, regulatora ani inny organ. Nie poświadcza też, że firmware jest bezpieczny, wolny od błędów lub legalny w twoim kraju.</p></div>
 <h2>Jak sprawdzić klucz publiczny</h2>
-<p>Podpis jest tyle wart, co klucz, którym go sprawdzasz. Strona Firmware pokazuje odcisk SHA-256 każdego klucza wydawcy. Porównaj go z odciskiem z innego źródła, np. z README na GitHubie lub z wydrukowanej karty przekazanej osobiście. Jeśli się różnią, nie ufaj żadnemu wynikowi PASS.</p>
+<p>Podpis jest tyle wart, co klucz, którym go sprawdzasz. Strona Firmware pokazuje odcisk SHA-512 każdego klucza wydawcy. Porównaj go z odciskiem z innego źródła, np. z README na GitHubie lub z wydrukowanej karty przekazanej osobiście. Jeśli się różnią, nie ufaj żadnemu wynikowi PASS.</p>
 <h2>Czego podpisywanie firmware'u nie obejmuje</h2>
 <ul>
   <li>Szyfrowania wiadomości. Zapewnia je Meshtastic własnym mechanizmem dla każdego kanału, zob. <a href="https://meshtastic.org/docs/overview/encryption/" rel="noopener">oficjalną dokumentację</a>.</li>
@@ -570,9 +570,9 @@ Zima w Europie Środkowej (≈ 1 godzina słoneczna): panel 5–6 W i 2 ogniwa �
 </ul>
 <h2>Weryfikacja krok po kroku</h2>
 <ol>
-  <li>WebCrypto oblicza SHA-256 obrazu firmware'u, a wynik jest porównywany z hashami w <code>manifest.json</code>.</li>
+  <li>WebCrypto oblicza SHA-512 obrazu firmware'u, a wynik jest porównywany z hashami w <code>manifest.json</code>.</li>
   <li>Dokładne bajty <code>manifest.json</code> są sprawdzane względem <code>manifest.sig</code> algorytmami ML-DSA-65 i Ed25519 z dołączonej biblioteki noble. Wynik PASS wymaga zgodnego hasha i ważnych podpisów wszystkich algorytmów z <code>signature_algs</code>.</li>
-  <li>Wyświetlane są odciski kluczy (SHA-256 każdego klucza publicznego), żeby można je było porównać z innym źródłem.</li>
+  <li>Wyświetlane są odciski kluczy (SHA-512 każdego klucza publicznego), żeby można je było porównać z innym źródłem.</li>
   <li>Nic nie jest przy tym nigdzie wysyłane.</li>
 </ol>
 <p>Wydawcy podpisują wydania poleceniem <code>node tools/sign.mjs</code>, zob. README.</p>`,

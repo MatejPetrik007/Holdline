@@ -39,7 +39,7 @@ enum LocalOp : uint8_t {
     kOpQuestions = 0x0e,   // -> the unit's own questions, newest first, for each: question_id(4), state(1)
     kOpUpdateBegin = 0x10, // data = manifest length(4); upload = manifest.json || manifest.sig
     kOpUpdateData = 0x11,  // data = next bytes of the firmware image
-    kOpUpdateEnd = 0x12,   // verify size and SHA-256, switch boot partition, restart
+    kOpUpdateEnd = 0x12,   // verify size and SHA-512, switch boot partition, restart
 };
 
 // What READ returns after ALERT: msg_id(4) || severity(1) || flags(1) || issued_at(4) || expires_at(4) ||

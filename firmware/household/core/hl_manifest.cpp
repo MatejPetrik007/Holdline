@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "hl_manifest.h"
 #include "hl_crypto.h"
-#include "hl_sha256.h"
+#include "hl_sha512.h"
 #include <new>
 
 namespace hl
@@ -240,7 +240,7 @@ Result verifyManifest(Bytes manifest, Bytes sig_json, const PublisherKeys &keys,
             return Result::Malformed;
         out.size = out.size * 10 + (uint32_t)(v.data[i] - '0');
     }
-    if (!jsonGet(entry, "sha256", v, &t) || t != 's' || !hexDecode((const char *)v.data, v.size, out.sha256, 32) || out.size == 0)
+    if (!jsonGet(entry, "sha512", v, &t) || t != 's' || !hexDecode((const char *)v.data, v.size, out.sha512, sizeof(out.sha512)) || out.size == 0)
         return Result::Malformed;
     return Result::Ok;
 }

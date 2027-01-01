@@ -49,7 +49,7 @@ final class DemoUnit implements UnitPort {
     final random = Random(1);
     final image = Uint8List.fromList(List.generate(_imageSize, (_) => random.nextInt(256)));
     return Firmware.demo(
-      Release(board: _board, version: _newVersion, versionText: '$_newVersion', size: image.length, sha256: Firmware.hashOf(image)),
+      Release(board: _board, version: _newVersion, versionText: '$_newVersion', size: image.length, sha512: Firmware.hashOf(image)),
       image,
     );
   }

@@ -14,6 +14,6 @@ When the root public keys exist, add `roots.json`:
 
 - `root_id`: 1 to 65535, the value in the `key_id` field of KEYS and BUNDLE headers.
 - Up to 4 roots. A unit accepts a provisioning bundle only from a root in this file; further roots (the neighbouring country's, in the cross-border pilot) can be added by a bundle and are then trusted for key bulletins only.
-- `gen-pinned-keys.mjs` prints the SHA-256 fingerprint of every key it pins. Compare them with the fingerprints the authority publishes before signing a release.
+- `gen-pinned-keys.mjs` prints the SHA-512 fingerprint of every key it pins. Compare them with the fingerprints the authority publishes before signing a release.
 
 The firmware publisher keys are taken from [`site/pubkey.json`](../../../site/pubkey.json), the same file the website's verifier uses.

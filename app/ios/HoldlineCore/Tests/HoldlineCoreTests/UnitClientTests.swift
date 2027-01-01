@@ -50,11 +50,11 @@ final class UnitClientTests: XCTestCase {
     /// What a crisis centre broadcasts when a message of the simulated unit has reached it (firmware/protocol/README.md,
     /// section 9). `type`: 3 for a question, 7 for a report.
     private func receipt(_ type: UInt8, _ id: UInt32) -> String {
-        var named = Data("HLv1-rcpt".utf8)
+        var named = Data("HLv2-rcpt".utf8)
         named.append(type)
         named.append(UInt32(vectors["unit.unit_id"]!)!.le)
         named.append(id.le)
-        let code = Data(HMAC<SHA256>.authenticationCode(for: named, using: SymmetricKey(data: Data(hex: vectors["unit.key"]!)!)))
+        let code = Data(HMAC<SHA512>.authenticationCode(for: named, using: SymmetricKey(data: Data(hex: vectors["unit.key"]!)!)))
         var packet = Data([1, 8])
         packet.append((id + 1000).le)
         packet.append(Data([0, 1, 0, 0, 0, 0, 0, 0]))
@@ -136,7 +136,7 @@ final class UnitClientTests: XCTestCase {
         XCTAssertEqual(sim.command("image"), "none")
         sim.dropAnswer = nil
         try await client.update(next) { sent, total in XCTAssertLessThanOrEqual(sent, total) }
-        XCTAssertEqual(sim.command("image"), "1.1.0 \(image.count) \(next.release.sha256)")
+        XCTAssertEqual(sim.command("image"), "1.1.0 \(image.count) \(next.release.sha512)")
         let after = try await client.info()
         XCTAssertEqual(after.version, Version(1, 1, 0))
 
@@ -212,7 +212,7 @@ private struct Publisher {
     }
 
     func release(_ version: String, _ board: String, _ image: Data) throws -> Firmware {
-        let manifest = Data(#"{"name":"holdline","version":"\#(version)","board":"\#(board)","files":[{"name":"firmware.bin","size":\#(image.count),"sha256":"\#(Firmware.sha256(image))"}]}"#.utf8)
+        let manifest = Data(#"{"name":"holdline","version":"\#(version)","board":"\#(board)","files":[{"name":"firmware.bin","size":\#(image.count),"sha512":"\#(Firmware.sha512(image))"}]}"#.utf8)
         let signature = try JSONEncoder().encode(["ML-DSA-65": pq.signature(for: manifest).hex, "Ed25519": ed.signature(for: manifest).hex])
         return try Firmware.verify(manifest: manifest, signature: signature, image: image, keys: keys)
     }

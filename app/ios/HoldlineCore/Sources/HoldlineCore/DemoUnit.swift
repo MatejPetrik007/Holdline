@@ -131,7 +131,7 @@ public final class DemoUnit: UnitPort, @unchecked Sendable {
     /// The update a demo unit offers. Nobody has signed it, and a real unit refuses it.
     public static func firmware() -> Firmware {
         let image = Data((0..<imageSize).map { UInt8(truncatingIfNeeded: $0 &* 31) })
-        let release = Release(board: board, version: newVersion, versionText: newVersion.description, size: image.count, sha256: Firmware.sha256(image))
+        let release = Release(board: board, version: newVersion, versionText: newVersion.description, size: image.count, sha512: Firmware.sha512(image))
         return Firmware(release: release, manifest: Data("{}".utf8), signature: Data("{}".utf8), image: image)
     }
 }

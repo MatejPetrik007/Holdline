@@ -70,13 +70,13 @@ export default {
     },
     verify: {
       waiting: 'waiting for files: {n}/3',
-      hash: 'SHA-256 of firmware matches manifest', sig: 'Signature', sigOk: 'valid for publisher key', sigBad: 'INVALID or missing',
+      hash: 'SHA-512 of firmware matches manifest', noHash: 'The manifest has no SHA-512. Releases up to 0.0.4-dev cannot be verified here.', sig: 'Signature', sigOk: 'valid for publisher key', sigBad: 'INVALID or missing',
       fp: 'Publisher key fingerprint', meta: 'Release', error: 'Could not verify',
       pass: 'PASS · authentic release', fail: 'FAIL · do not flash', test: 'TEST · authentic, do not deploy',
       testNote: 'This project really did publish this file, but it is only a test build. Test firmware trusts the development key, which is public, so anyone can sign a false alert for it. Do not put it on a node for a household.',
       compare: 'Compare the key fingerprints above with the ones published elsewhere, in the GitHub README or on a printed card. If they differ, do not trust a PASS.',
     },
-    releases: { testOnly: '<b>Only test releases so far.</b> They have not been tried on hardware and are not for deployment.', board: 'Board', commit: 'Upstream commit', built: 'Built at', algs: 'Signature algs', file: 'File', size: 'Size', verify: 'Verify this release', none: 'No releases yet.' },
+    releases: { testOnly: '<b>Only test releases so far.</b> They have not been tried on hardware and are not for deployment.', board: 'Board', commit: 'Upstream commit', built: 'Built at', algs: 'Signature algs', file: 'File', size: 'Size', verify: 'Verify this release', none: 'No releases yet.', noHash: 'none, older release' },
     ask: { place: { cz: ['Region (kraj)', 'District (okres)', 'Municipality (obec)'], pl: ['Voivodeship (województwo)', 'County (powiat)', 'Municipality (gmina)'], pick: 'Choose…', failed: 'The list of municipalities could not be loaded. Reload the page or choose a general question.' }, tooShort: 'Please write a bit more, at least 10 characters.', opened: 'A GitHub form opened in a new tab. Submit it there. Once approved, your question will be translated and appear in the channel below.' },
     channel: { answered: 'answered', pending: 'waiting for answer', authority: 'Answer', translatedFrom: 'translated from', empty: 'No questions yet.' },
     footer: DISCLAIMER + '<p><a href="#/crisis">72 hours without power: what to do in a blackout</a></p>' + `<p class="stamp">This site uses no cookies or tracking and loads nothing from third parties. It verifies firmware in your own browser. The <a href="{{REPO}}">source is on GitHub</a>, with hardware under CERN-OHL-S-2.0 and firmware under GPL-3.0.</p>`,
@@ -158,7 +158,7 @@ export default {
 <div class="grid">
   <div class="card"><div class="feature-icon">⌁</div><span class="num">01</span><h3>Messages without internet</h3><p>Nodes form a LoRa mesh and hand each message on to the next one. They need no internet, SIM cards or mobile network. The supported boards are on the <a href="#/hardware#boards">Hardware</a> page.</p></div>
   <div class="card"><div class="feature-icon">▤</div><span class="num">02</span><h3>Low-power E-Ink display</h3><p>E-Ink holds the last image without power, so you can still read the message after the battery runs out. The pinout is on the <a href="#/hardware#pins">Hardware</a> page.</p></div>
-  <div class="card"><div class="feature-icon">✓</div><span class="num">03</span><h3>Verifiable firmware</h3><p>Every release has a manifest with SHA-256 hashes, signed with post-quantum ML-DSA-65 (FIPS 204) and with Ed25519. A valid signature proves that the file comes from the publisher. It does not mean that any authority has approved it.</p></div>
+  <div class="card"><div class="feature-icon">✓</div><span class="num">03</span><h3>Verifiable firmware</h3><p>Every release has a manifest with SHA-512 hashes, signed with post-quantum ML-DSA-65 (FIPS 204) and with Ed25519. A valid signature proves that the file comes from the publisher. It does not mean that any authority has approved it.</p></div>
   <a class="card" href="#/solar"><div class="feature-icon">☀</div><span class="num">04</span><h3>Runs on sunlight</h3><p>A 2–6 W panel and one 18650 cell keep a node running through nights and cloudy days. →</p></a>
   <a class="card" href="#/hardware#pins"><div class="feature-icon">⚒</div><span class="num">05</span><h3>Ready-made or self-built</h3><p>In the proposed model the node arrives assembled, and you only plug in the solar panel and mount it. Schematics, pinout and parts list are public for anyone who wants to build one. →</p></a>
   <a class="card" href="#/access"><div class="feature-icon">⠿</div><span class="num">06</span><h3>Add-ons for deaf and blind people</h3><p>Add-ons such as a Braille keyboard and a haptic band are designed for the node. They are open source too, so you can build them yourself. →</p></a>
@@ -169,7 +169,7 @@ export default {
 <div class="two">
   <div>
     <h2>Checking the firmware</h2>
-    <p>The <a href="#/firmware#verify">Firmware page</a> calculates the SHA-256 hash of your <code>.bin</code>, compares it with the manifest and checks the ML-DSA-65 and Ed25519 signatures with the publisher's public key. All of it happens in your browser. Then compare the key fingerprint it shows with the one in the GitHub repository or on a printed card. The <a href="#/security">Security page</a> has the details.</p>
+    <p>The <a href="#/firmware#verify">Firmware page</a> calculates the SHA-512 hash of your <code>.bin</code>, compares it with the manifest and checks the ML-DSA-65 and Ed25519 signatures with the publisher's public key. All of it happens in your browser. Then compare the key fingerprint it shows with the one in the GitHub repository or on a printed card. The <a href="#/security">Security page</a> has the details.</p>
     <p>Holdline firmware is Meshtastic with our own module and changes. The <a href="#/firmware#flash">Firmware</a> page shows how to build it and flash a board, and the <a href="{{REPO}}/blob/main/firmware/README.md" rel="noopener">Holdline repository</a> has the details.</p>
   </div>
   <div>
@@ -337,7 +337,7 @@ export default {
 sudo chown -R "$USER" /home/runner
 cd /home/runner/work/Holdline
 export PLATFORMIO_CORE_DIR=/home/runner/.platformio</code></pre></li>
-  <li><h3>Clone the Holdline repository</h3><p>Set <code>version</code> to the version you want to build. It is in the list of releases at the top.</p><pre><code>version=0.0.4-dev
+  <li><h3>Clone the Holdline repository</h3><p>Set <code>version</code> to the version you want to build. It is in the list of releases at the top.</p><pre><code>version=0.0.5-dev
 git clone https://github.com/MatejPetrik007/Holdline.git
 cd Holdline
 git checkout "firmware-v$version"</code></pre></li>
@@ -345,7 +345,7 @@ git checkout "firmware-v$version"</code></pre></li>
 source build/venv/bin/activate
 PIP_CONSTRAINT=firmware/household/constraints-build.txt pip install -r firmware/household/requirements-build.txt</code></pre></li>
   <li><h3>Build the firmware</h3><p>For another board, write <code>heltec-vision-master-e213</code>, <code>heltec-vision-master-e290</code> or <code>diy-s3-eink</code>. The first build takes about 10 to 20 minutes and needs 8 GB of disk space.</p><pre><code>HOLDLINE_VERSION="$version" firmware/household/build.sh heltec-wireless-paper</code></pre></li>
-  <li><h3>Compare the hash</h3><p>At the end the script prints the <code>sha256</code> of <code>firmware.bin</code>. In the folders from step 2 it should be the same as for that release at the top.</p></li>
+  <li><h3>Compare the hash</h3><p>Calculate the SHA-512 hash of <code>firmware.bin</code>. In the folders from step 2 it should be the same as for that release at the top.</p><pre><code>sha512sum build/out/heltec-wireless-paper/firmware.bin</code></pre></li>
   <li><h3>Flash it</h3><p>For a new board, <code>build/out/heltec-wireless-paper/</code> has the file <code>firmware.factory.bin</code>. Continue as with the <a href="#/firmware#flash">first flash by cable</a>.</p></li>
 </ol>
 <p>Details and the tests without hardware are in <a href="{{REPO}}/blob/main/firmware/README.md" rel="noopener">firmware/README.md</a> in the Holdline repository. Holdline is built on <a href="https://github.com/meshtastic/firmware" rel="noopener">Meshtastic</a>.</p>`,
@@ -514,7 +514,7 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <details class="qa"><summary>Which frequency do I use in Czechia and Poland?</summary><div><p>The EU 868 MHz band. It is fixed in Holdline firmware, which supports no other. For your own build, buy the 868 MHz version of the radio and antenna.</p></div></details>
 <details class="qa"><summary>The screen stays blank. What now?</summary><div><p>On a ready-made node, check the solar plug and let the battery charge in daylight for a few hours. If that doesn't help, <a href="#/faq#ask">ask a question</a>. On your own build, check the BUSY and RST wiring, make sure the display model in the variant matches your panel (2.13″ and 2.9″ use different drivers) and measure 3.3 V on the module. On Heltec boards the display is powered through Vext (GPIO45, LOW = on).</p></div></details>
 <details class="qa"><summary>How do I connect my node to the network?</summary><div><p>Delivered nodes would already be connected. On your own node, flash Holdline firmware first. The crisis centre then loads the channel and the network keys over a cable. Steps: <a href="#/hardware#connect">Hardware → connect a self-built node</a>.</p></div></details>
-<details class="qa"><summary>How do I know the firmware is genuine?</summary><div><p>The <a href="#/firmware#verify">Firmware page</a> checks the SHA-256 hash and the ML-DSA-65 and Ed25519 signatures in your browser. Then compare the key fingerprint with the one in the GitHub README.</p></div></details>
+<details class="qa"><summary>How do I know the firmware is genuine?</summary><div><p>The <a href="#/firmware#verify">Firmware page</a> checks the SHA-512 hash and the ML-DSA-65 and Ed25519 signatures in your browser. Then compare the key fingerprint with the one in the GitHub README.</p></div></details>
 <details class="qa"><summary>Can I connect a Braille keyboard or a haptic band myself?</summary><div><p>Yes. Both add-ons are open hardware. The keyboard uses I²C on GPIO17/18, and the haptic band Pro uses the serial module on GPIO15/16. Steps: <a href="#/access#build">Accessibility → your own build</a>.</p></div></details>
 <details class="qa"><summary>What does the mesh do in a blackout?</summary><div><p>It keeps delivering messages after the cell towers go silent. The <a href="#/demo">blackout simulation</a> shows how that looks.</p></div></details>
 <details class="qa"><summary>Can I chat with other users here?</summary><div><p>No. You can only ask a question. Questions and answers appear in the read-only channel, and users cannot comment on them.</p></div></details>
@@ -555,13 +555,13 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 <p class="eyebrow">security model</p>
 <h1>What the firmware hash and signatures protect</h1>
 <h2>The difference between a hash and a signature</h2>
-<p>A <b>SHA-256 hash</b> is a fingerprint of a file. If a single bit of the firmware changes, the hash comes out completely different. The manifest lists the expected hash, so the <a href="#/firmware#verify">Firmware page</a> can tell whether your <code>.bin</code> is bit for bit the file the publisher built. The hash alone doesn't tell you who built it.</p>
+<p>A <b>SHA-512 hash</b> is a fingerprint of a file. If a single bit of the firmware changes, the hash comes out completely different. The manifest lists the expected hash, so the <a href="#/firmware#verify">Firmware page</a> can tell whether your <code>.bin</code> is bit for bit the file the publisher built. The hash alone doesn't tell you who built it.</p>
 <p>A <b>signature</b> is the publisher's cryptographic stamp on the manifest. If anyone edits the manifest or swaps the firmware, the signature stops matching. The Firmware page checks it with the publisher's key, which is part of this site as <code>pubkey.json</code>.</p>
 <h2>Why post-quantum cryptography</h2>
 <p>Today's signatures, such as Ed25519, rely on maths that large quantum computers could break in the future. ML-DSA (FIPS 204) is a NIST standard designed to resist them. Ed25519 stays alongside it as a hybrid fallback.</p>
 <div class="callout"><p>A valid signature proves that the release was published by the holder of this site's private key. It is <b>not</b> an endorsement by any government, regulator or other authority. Nor does it certify that the firmware is safe, free of bugs or legal in your country.</p></div>
 <h2>How to check the public key</h2>
-<p>A signature is only as trustworthy as the key you check it with. The Firmware page shows the SHA-256 fingerprint of each publisher key. Compare it with the fingerprint from another source, such as the GitHub README or a printed card handed over in person. If they differ, do not trust any PASS.</p>
+<p>A signature is only as trustworthy as the key you check it with. The Firmware page shows the SHA-512 fingerprint of each publisher key. Compare it with the fingerprint from another source, such as the GitHub README or a printed card handed over in person. If they differ, do not trust any PASS.</p>
 <h2>What firmware signing does not cover</h2>
 <ul>
   <li>Message encryption. Meshtastic handles that with its own per-channel mechanism, see the <a href="https://meshtastic.org/docs/overview/encryption/" rel="noopener">official docs</a>.</li>
@@ -570,9 +570,9 @@ Central-European winter (≈ 1 sun-hour): use a 5–6 W panel and 2 cells ✓</d
 </ul>
 <h2>Verification step by step</h2>
 <ol>
-  <li>WebCrypto calculates the SHA-256 of the firmware image, and the result is compared with the hashes in <code>manifest.json</code>.</li>
+  <li>WebCrypto calculates the SHA-512 of the firmware image, and the result is compared with the hashes in <code>manifest.json</code>.</li>
   <li>The exact bytes of <code>manifest.json</code> are checked against <code>manifest.sig</code> with ML-DSA-65 and Ed25519 from the bundled noble library. For a PASS, the hash has to match and the signatures of every algorithm in <code>signature_algs</code> have to be valid.</li>
-  <li>The key fingerprints (SHA-256 of each public key) are shown so that you can compare them with another source.</li>
+  <li>The key fingerprints (SHA-512 of each public key) are shown so that you can compare them with another source.</li>
   <li>Nothing is uploaded at any point.</li>
 </ol>
 <p>Publishers sign releases with <code>node tools/sign.mjs</code>, see the README.</p>`,

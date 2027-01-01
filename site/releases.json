@@ -13,13 +13,11 @@
       {
         "name": "firmware.bin",
         "size": 1511152,
-        "sha256": "06e5973a327ff521cf021b0cec59502dee469afe2b62eedb04f95d0d70afdc1d",
         "sha512": "75365caaf1c4c90abda2f64b48aff7dce74777166cb905d3dd22f8564743b975e07e851b0dec280780fc1f1ec1bd20cf056d5e6b7903e3ce5c38e064c47536df"
       },
       {
         "name": "firmware.factory.bin",
         "size": 1576688,
-        "sha256": "bd30137f26274823fda7307cc10dbe04d8d858a66f8e4d99665b7d6af64c871e",
         "sha512": "02da7575e37d5d95417ed2bfd0168fa3099eab2b587a0ff168e9ec09a3a2e0505ac2d952427399eb881ffc86fc631cf4721a2b073f837e3fcc6fc71dfc564c87"
       }
     ],
@@ -44,13 +42,11 @@
       {
         "name": "firmware.bin",
         "size": 1513888,
-        "sha256": "3b418ae0941fc8fe7ba850591e2e31fd3791fd6e7d0e90917a78c9d938de2b15",
         "sha512": "edbcd8254b98674be81c7dbd5b26b9243b60d56033a9f42f77fc8e40ee4402fb4065b4b546f34d8e7ebe1d5c10a0cdc07fe6615e7950b7b57a8c182a2a075367"
       },
       {
         "name": "firmware.factory.bin",
         "size": 1579424,
-        "sha256": "1c5ca06e54cf2e33761bd8d84b6577be4ad2235cb8f58d0b092c25b46b489ff5",
         "sha512": "6f0cf8259226febcf565bb2790ac5a9e15668d6a62a56a5e8d8708082676feddd78e02c907005afff5cf2d33a9897c0a279b293e8cd4bdff95cc15795b94749f"
       }
     ],
@@ -75,13 +71,11 @@
       {
         "name": "firmware.bin",
         "size": 1511920,
-        "sha256": "3de5256a6f12d6112a1f023bc365dd0381f1bc625a38253a3e5e41a680c2a09b",
         "sha512": "cd6f5f7f107387ce9201320cf1c28a330ba46671b9aa4d50be96837bf3e12057822d9d51144aa53bba8af1d77c78c7668a77b640abfd9bfea97379849ec8736e"
       },
       {
         "name": "firmware.factory.bin",
         "size": 1577456,
-        "sha256": "ad9dd9db789ffffd89eed56c70cd4d8d2b46aaa8c9c07c8acbc89d7e0207d634",
         "sha512": "37b93d4831e5fed614ca6c20e214b2c20c3b48c9854a4553d20644dc763a96af0f4e2bc2c53948e040d06ce69b0bf83db234cc3a8232a77f9a7eaa7c903eaf29"
       }
     ],
@@ -106,13 +100,11 @@
       {
         "name": "firmware.bin",
         "size": 1494480,
-        "sha256": "07af957c9b031b02448d3395f3f640e72352e06b3feda39e9f0dcb2663d069dc",
         "sha512": "dfefdaec6df2329a2d8d60c05789fe06d1a5cea9fd6a61378a7bc451ed11accb402b0baf9b3ca4f6587e4cd189864ad34a97ff5dbf37c1dfb432c233db96ef58"
       },
       {
         "name": "firmware.factory.bin",
         "size": 1560016,
-        "sha256": "71cb072ad86fc87f4e794aad0ec4d330568531f008610dd67efe6658a85a7580",
         "sha512": "cd2b0998de0cca39fe5776a20b8ef4a0afe6988e100204a4476a5cbc56d626f9d10caa6c464fc2c5e211e146ab06c1553a835d34c77154276f0b08199bc5e2b7"
       }
     ],
@@ -136,8 +128,7 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1511152,
-        "sha256": "73507cc390ce95bf27e0892d6d963ed2a77274bf5c7199479b9fee729553535e"
+        "size": 1511152
       }
     ],
     "note": "TEST release: CI build of Holdline commit bdfc733 (development root keys, not tested on hardware). Not for deployment.",
@@ -160,8 +151,7 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1513888,
-        "sha256": "2f92b441ee0374c63092dcf24e3212efb3f3807adec8a8144f24fe573bb87fb1"
+        "size": 1513888
       }
     ],
     "note": "TEST release: CI build of Holdline commit bdfc733 (development root keys, not tested on hardware). Not for deployment.",
@@ -184,8 +174,7 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1511920,
-        "sha256": "2ac7343d6620c7f3f900f2817c2067bd9ed288f59c493939ce947526d34e2d75"
+        "size": 1511920
       }
     ],
     "note": "TEST release: CI build of Holdline commit bdfc733 (development root keys, not tested on hardware). Not for deployment.",
@@ -208,8 +197,7 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1494480,
-        "sha256": "8101cc8b61f8070e9eb946b729f43febc26653f38b3c72bc3ebee2ddd79f324d"
+        "size": 1494480
       }
     ],
     "note": "TEST release: CI build of Holdline commit bdfc733 (development root keys, not tested on hardware). Not for deployment.",
@@ -232,8 +220,7 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1473440,
-        "sha256": "ac8f2dbdf3213a2bf0e863a598f508e4607df7c862b06524b21f4cec0592d6f6"
+        "size": 1473440
       }
     ],
     "note": "TEST release: CI build of Holdline commit 7aa217f (development root keys, not tested on hardware). Not for deployment.",
@@ -256,8 +243,7 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1475984,
-        "sha256": "d223b05aae53a3dc583ddad9dc8592d0aea0950c6f1562b3c78d3945045aea4e"
+        "size": 1475984
       }
     ],
     "note": "TEST release: CI build of Holdline commit 7aa217f (development root keys, not tested on hardware). Not for deployment.",
@@ -280,8 +266,7 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1474080,
-        "sha256": "97dfaaab838b0adb1d595ec57ab8502742367e0e2335651fd05071109e547e99"
+        "size": 1474080
       }
     ],
     "note": "TEST release: CI build of Holdline commit 7aa217f (development root keys, not tested on hardware). Not for deployment.",
@@ -304,8 +289,7 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1456640,
-        "sha256": "dfd5dfde001cc78aa820b3665aa9c915ee2959a163b1837ce4275143730f5ec1"
+        "size": 1456640
       }
     ],
     "note": "TEST release: CI build of Holdline commit 7aa217f (development root keys, not tested on hardware). Not for deployment.",
@@ -328,8 +312,7 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1468976,
-        "sha256": "829e0702cfe455df5227353acfd090ced1e3ea63a418f54726ee8b78dc1b1a18"
+        "size": 1468976
       }
     ],
     "note": "TEST release: CI build of Holdline commit 6a93dcc (development root keys, not tested on hardware). Not for deployment.",
@@ -352,8 +335,7 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1472048,
-        "sha256": "e2044085d429df6a96ff1af54f3e7cc1b4f2fc70abe7d8421ce45acf41b4cbcc"
+        "size": 1472048
       }
     ],
     "note": "TEST release: CI build of Holdline commit 6a93dcc (development root keys, not tested on hardware). Not for deployment.",
@@ -376,8 +358,7 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1470256,
-        "sha256": "cedcb3744b306f113e00e17c57bb81c3861ae42c66c338390bd40e60b2b339d6"
+        "size": 1470256
       }
     ],
     "note": "TEST release: CI build of Holdline commit 6a93dcc (development root keys, not tested on hardware). Not for deployment.",
@@ -400,8 +381,7 @@
     "files": [
       {
         "name": "firmware.bin",
-        "size": 1451648,
-        "sha256": "4583d50a1863b2afd9e5f144b4022a9fc0d23b97052b1b3a87ff1b915f427595"
+        "size": 1451648
       }
     ],
     "note": "TEST release: CI build of Holdline commit 6a93dcc (development root keys, not tested on hardware). Not for deployment.",

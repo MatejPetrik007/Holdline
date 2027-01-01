@@ -53,12 +53,15 @@ There are three of them, in one file:
 
 2. Keep the file and the password in two places. GitHub does not give a secret back, and without the keys everybody has to remove the app.
 3. GitHub → Settings → Environments → New environment `release`. Allow only tags `v*` and add yourself as a required reviewer.
-4. Store the keys, their password and the three SHA256 fingerprints:
+4. Store the keys, their password and the SHA-512 fingerprints of the three certificates:
 
    ```bash
    base64 < holdline-android.jks | gh secret set ANDROID_KEYSTORE --env release --repo MatejPetrik007/Holdline
    gh secret set ANDROID_KEYSTORE_PASSWORD --env release --repo MatejPetrik007/Holdline
-   keytool -list -v -keystore holdline-android.jks | sed -n 's/^.*SHA256: //p' | gh variable set ANDROID_CERT_SHA256 --env release --repo MatejPetrik007/Holdline
+   read -rsp "Password of the keystore: " ANDROID_KEYSTORE_PASSWORD; export ANDROID_KEYSTORE_PASSWORD
+   for alias in holdline hybrid-classical hybrid-pqc; do
+     keytool -exportcert -keystore holdline-android.jks -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$alias" | openssl dgst -sha512 -r
+   done | cut -d' ' -f1 | gh variable set ANDROID_CERT_SHA512 --env release --repo MatejPetrik007/Holdline
    ```
 
 For each release raise the number after `+` in `pubspec.yaml`. Android refuses a lower one.
@@ -78,7 +81,7 @@ app/flutter/simulator-test.sh                                # the same in the i
 
 ## Signatures
 
-The app checks both signatures of a release before it sends anything: ML-DSA-65 with [`pqcrypto`](https://pub.dev/packages/pqcrypto), Ed25519 with [`cryptography`](https://pub.dev/packages/cryptography), and SHA-256 with [`crypto`](https://pub.dev/packages/crypto). All three are plain Dart. The tests let them accept every release in `site/releases` and refuse changed manifests, images, signatures and keys.
+The app checks both signatures of a release before it sends anything: ML-DSA-65 with [`pqcrypto`](https://pub.dev/packages/pqcrypto), Ed25519 with [`cryptography`](https://pub.dev/packages/cryptography), and SHA-512 with [`crypto`](https://pub.dev/packages/crypto). All three are plain Dart. The tests let them accept the releases in `site/releases` that have a SHA-512 (from 0.0.5-dev on) and refuse changed manifests, images, signatures and keys.
 
 `pqcrypto` is a young library without an independent security review. Nothing depends on it: the check in the app only shows a damaged or false download early. The unit checks both signatures again with its own code and decides alone.
 

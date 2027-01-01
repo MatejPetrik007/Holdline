@@ -40,7 +40,7 @@ const bytes = (hex, len, what) => {
   return Buffer.from(hex, 'hex');
 };
 const cArray = (buf) => { const rows = []; for (let i = 0; i < buf.length; i += 16) rows.push('    ' + [...buf.subarray(i, i + 16)].map((b) => '0x' + b.toString(16).padStart(2, '0')).join(', ')); return rows.join(',\n'); };
-const fp = (buf) => createHash('sha256').update(buf).digest('hex');
+const fp = (buf) => createHash('sha512').update(buf).digest('hex');
 
 if (!Array.isArray(roots) || roots.length < 1 || roots.length > 4) throw new Error('1 to 4 root keys expected');
 const seen = new Set();

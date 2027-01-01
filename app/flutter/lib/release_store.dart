@@ -40,7 +40,7 @@ class ReleaseStore {
   /// Throws [IOException] without the internet and [BadFirmware] when the files are not what the publisher signed.
   Future<Firmware> download(Release release) async {
     final folder = await _folder();
-    final mine = Directory('${folder.path}/${release.sha256}');
+    final mine = Directory('${folder.path}/${release.sha512}');
     try {
       return await _verify(release, [for (final name in _files) await File('${mine.path}/$name').readAsBytes()]);
     } on IOException {

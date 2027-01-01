@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "hl_report.h"
 #include "hl_crypto.h"
-#include "hl_sha256.h"
+#include "hl_sha512.h"
 #include <initializer_list>
 
 namespace hl
@@ -60,12 +60,12 @@ Result sealStatus(const uint8_t unit_key[32], uint32_t unit_id, uint32_t report_
 
 uint32_t receiptRef(const uint8_t unit_key[32], uint8_t type, uint32_t unit_id, uint32_t msg_id)
 {
-    uint8_t in[9], mac[32];
+    uint8_t in[9], mac[kHashLen];
     in[0] = type;
     wr32(in + 1, unit_id);
     wr32(in + 5, msg_id);
-    HmacSha256 h(unit_key, 32);
-    h.update((const uint8_t *)"HLv1-rcpt", 9);
+    HmacSha512 h(unit_key, 32);
+    h.update((const uint8_t *)"HLv2-rcpt", 9);
     h.update(in, sizeof(in));
     h.finish(mac);
     return rd32(mac);

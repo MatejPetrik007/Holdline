@@ -18,13 +18,21 @@ class ReleaseTest {
         Version.parse(floor)!!.let { UnitInfo(true, false, true, testKeys, 1u, it, "cs", it, board) }
 
     @Test
-    fun acceptsEveryReleaseOnTheWebsite() {
-        assertTrue(releases.size >= 5)
+    fun acceptsEveryReleaseOnTheWebsiteThatHasASha512() {
+        assertTrue(releases.size >= 4)
         for (r in releases) {
             val firmware = Firmware.verify(file(r, "manifest.json"), file(r, "manifest.sig"), file(r, "firmware.bin"), keys)
-            assertEquals(r.sha256, firmware.release.sha256)
+            assertEquals(r.sha512, firmware.release.sha512)
             assertEquals(r.version, firmware.release.version)
         }
+    }
+
+    @Test
+    fun refusesAReleaseWithoutASha512() {
+        fun old(name: String) = File(repo, "site/releases/ci-bdfc733/heltec-wireless-paper/$name").readBytes()
+        assertTrue(releases.none { "ci-bdfc733" in it.path })
+        val error = assertThrows(BadFirmware::class.java) { Firmware.verify(old("manifest.json"), old("manifest.sig"), old("firmware.bin"), keys) }
+        assertTrue(error.message!!, "manifest" in error.message!!)
     }
 
     @Test

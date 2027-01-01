@@ -13,7 +13,7 @@ void main() {
   final releases = Release.list(listing);
   Uint8List file(Release r, String name) => inRepo('site/${r.path}/$name').readAsBytesSync();
   Release release(String version, [String board = 'heltec-wireless-paper']) =>
-      Release(board: board, version: Version.parse(version)!, versionText: version, size: 1, sha256: '', path: 'releases/x');
+      Release(board: board, version: Version.parse(version)!, versionText: version, size: 1, sha512: '', path: 'releases/x');
   UnitInfo unit(String floor, {bool testKeys = false}) => UnitInfo(
     activated: true,
     router: false,
@@ -27,8 +27,8 @@ void main() {
   );
   Matcher refuses(String part) => throwsA(isA<BadFirmware>().having((e) => e.message, 'message', contains(part)));
 
-  test('accepts every release on the website', () async {
-    expect(releases.length, greaterThanOrEqualTo(5));
+  test('accepts every release on the website that has a SHA-512', () async {
+    expect(releases.length, greaterThanOrEqualTo(4));
     for (final r in releases) {
       final firmware = await Firmware.verify(
         manifest: file(r, 'manifest.json'),
@@ -36,10 +36,19 @@ void main() {
         image: file(r, 'firmware.bin'),
         keys: keys,
       );
-      expect(firmware.release.sha256, r.sha256);
+      expect(firmware.release.sha512, r.sha512);
       expect(firmware.release.version, r.version);
       expect(firmware.release.board, r.board);
     }
+  });
+
+  test('refuses a release without a SHA-512', () async {
+    Uint8List old(String name) => inRepo('site/releases/ci-bdfc733/heltec-wireless-paper/$name').readAsBytesSync();
+    expect(releases.where((r) => r.path.contains('ci-bdfc733')), isEmpty);
+    await expectLater(
+      Firmware.verify(manifest: old('manifest.json'), signature: old('manifest.sig'), image: old('firmware.bin'), keys: keys),
+      refuses('manifest'),
+    );
   });
 
   test('refuses anything changed', () async {

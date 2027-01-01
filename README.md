@@ -41,9 +41,13 @@ What you can find here:
 Compare these with the fingerprints that the [Firmware page](https://holdline.cz/en/firmware#verify) shows after it checks a release:
 
 ```
-ML-DSA-65  5bfb726d48249bf18f6e570ea20da1b68c149f2cc723f5c5d74dce3ea443cff2
-Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
+ML-DSA-65
+aa97696d560b91cb6d5a6225e3e42847fc525d216c8a2d44f1fe05867ca24c8b28b3454aba69edde226b7cc0b060e50b674d0c441317c9726982e1f2586a72e6
+Ed25519
+f604a292285b5d06d4d927a4f54b76be1c126eb232d72ed7d81c59c3f5f9dfc37fb924181d07b581431a6eed4252eedcef0134eefd1cbacaef1f1359ddde5b8d
 ```
+
+They are the SHA-512 of each public key in [`site/pubkey.json`](site/pubkey.json). Until January 2027 this README showed the SHA-256 of the same keys.
 
 ## Repository layout
 
@@ -92,8 +96,10 @@ Signed releases are listed in [`site/releases.json`](site/releases.json) and on 
 
 | Directory | What |
 |---|---|
-| [`site/releases/ci-7aa217f/<board>/`](site/releases/ci-7aa217f/) | **Test builds**, version `0.0.3-dev`, from the [Firmware workflow](.github/workflows/firmware.yml) run on commit `7aa217f` (tag `firmware-v0.0.3-dev`), one per board: `diy-s3-eink`, `heltec-vision-master-e213`, `heltec-vision-master-e290`, `heltec-wireless-paper`. `build-info.txt` is the CI's own record (SHA-256 included). They pin the publisher key above and the **development root keys**, and have not run on hardware: not for deployment. A first flash needs the factory image from the CI artifact. |
-| [`site/releases/ci-6a93dcc/<board>/`](site/releases/ci-6a93dcc/) | The previous test builds, version `0.0.2-dev`, from commit `6a93dcc` (tag `firmware-v0.0.2-dev`), for the same boards and with the same limits. |
+| [`site/releases/ci-41465c9/<board>/`](site/releases/ci-41465c9/) | **Test builds**, version `0.0.5-dev`, from the [Firmware workflow](.github/workflows/firmware.yml) run on commit `41465c9` (tag `firmware-v0.0.5-dev`), one per board: `diy-s3-eink`, `heltec-vision-master-e213`, `heltec-vision-master-e290`, `heltec-wireless-paper`. `build-info.txt` is the CI's own record. They pin the publisher key above and the **development root keys**, and have not run on hardware: not for deployment. |
+| [`ci-bdfc733`](site/releases/ci-bdfc733/), [`ci-7aa217f`](site/releases/ci-7aa217f/), [`ci-6a93dcc`](site/releases/ci-6a93dcc/) | Older test builds: `0.0.4-dev`, `0.0.3-dev` and `0.0.2-dev`. Only for reference: their signed manifests have no SHA-512, so the website, the phone apps and newer units no longer accept them. |
+
+The image is identified by its SHA-512 and by nothing else. The manifest of `0.0.5-dev` still lists a SHA-256 beside it, which nothing reads any more. Later ones have only the SHA-512, so units with `0.0.5-dev` or older cannot take them as an update and need one flash by cable.
 
 The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is separate. Pushing a tag `v<version>` fills it with the [Flutter version](app/README.md#two-versions) of the phone app and with firmware images for a first flash by cable, see [`release.yml`](.github/workflows/release.yml). Those images come straight from CI and are not signed by the publisher. An entry `firmware-v<version>` there belongs to a signed test build. If it has factory images, they are the files from the Firmware page, and the signatures from there cover them. Until the real root keys exist, every release there is marked as a test build, whatever its version.
 
@@ -120,7 +126,7 @@ A tag `firmware-v<version>-<suffix>` builds every board with that version. The v
 tools/sign-ci.sh firmware-v0.0.2-dev
 ```
 
-It downloads the images with the [GitHub CLI](https://cli.github.com) (`gh auth login` once). Without it, download the zips from the run in the browser, put them in `.ci/` and add `--zips`, or `--zips <dir>` for another directory. The script checks that the board, the version, the commit and the SHA-256 of both images are those in the CI's record, and signs them after you confirm, one manifest for each board. Before you do, make sure that the run has passed and compare the hashes with the summary of the run on GitHub.
+It downloads the images with the [GitHub CLI](https://cli.github.com) (`gh auth login` once). Without it, download the zips from the run in the browser, put them in `.ci/` and add `--zips`, or `--zips <dir>` for another directory. The script checks that the board, the version, the commit and the SHA-512 of both images are those in the CI's record, and signs them after you confirm, one manifest for each board. Before you do, make sure that the run has passed and compare the hashes with the summary of the run on GitHub.
 
 ### Keeping the two keys apart
 

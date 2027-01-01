@@ -14,8 +14,9 @@ The units in this repository report to the crisis centre (STATUS), expect it to 
 | 4 | Server | Put `report_window_s` into every alert |
 | 5 | Console | For each alert: which units have it, where somebody has confirmed it, which ones do not answer |
 | 6 | Console | For each unit: firmware version, battery, signal, last report |
+| 7 | Server and activation | SHA-512 in place of SHA-256 (section 10) |
 
-Nothing changes for alerts, FAQ entries, cancellations, key bulletins, questions and the activation. A centre that does none of this still works with the new units. They then send each question three times as before and their reports in vain.
+Nothing changes for alerts, cancellations, key bulletins and the packets of questions. A centre that leaves out 1 to 6 still works with the new units: they send each question three times as before and their reports in vain. Without 7 it can activate no new unit, and units do not recognise its answers and receipts.
 
 ## 1. The radio
 
@@ -129,7 +130,7 @@ The interval of the regular reports is `report_interval_s` in the bundle: 0 = ab
 
 1. Update the centre's own radio, then the relay routers, then the households. A unit with older firmware does not relay types 7 and 8, so the reports of the homes behind it do not arrive.
 2. Until a home has been updated, show "does not report", not "no answer".
-3. Units that are updated need no new activation. The key from their activation is used for the reports too.
+3. Units that are updated need no new activation. The key from their activation is used for the reports too, and it stays valid with SHA-512 (section 10).
 
 ## 8. Personal data
 
@@ -163,3 +164,23 @@ A change is finished when these pass:
 4. A report with one changed bit, or with the key of another unit: neither stored nor confirmed.
 5. A question: after the RECEIPT the unit says `arrived`, and `tx` does not give it again.
 6. A report from 0.0.3 on the list of units that need an update, one from 0.0.4 not.
+
+## 10. SHA-512 in place of SHA-256
+
+From the first firmware after 0.0.5-dev on, units use SHA-512 for everything they share with the centre. Four things change; the packets keep their form and length.
+
+| What | Before | Now |
+|---|---|---|
+| Activation: `salt`, `unit_key`, `confirm` | SHA-256, HKDF and HMAC with it; labels `HLv1 unit-key`, `holdline unit key v1`, `HLv1-kc` | SHA-512, HKDF and HMAC with it; labels `HLv2 unit-key`, `holdline unit key v2`, `HLv2-kc`. `salt` is 64 bytes long, `unit_key` still 32, `confirm` still 16 |
+| `Faq.answers_question_ref` | `HMAC-SHA-256`, label `HLv1-qref` | `HMAC-SHA-512`, label `HLv2-qref` |
+| References in a RECEIPT | `HMAC-SHA-256`, label `HLv1-rcpt` | `HMAC-SHA-512`, label `HLv2-rcpt` |
+| Test vectors, with the development root key | seeds from SHA-256 | seeds from SHA-512, cut to 32 bytes. All throwaway keys are new |
+
+The labels of the signatures, `HLv1-msg` and `HLv1-root`, stay: nothing about them has changed. So does the encryption of questions and reports.
+
+`deriveUnitKey`, `questionRef` and `receiptRef` in `codec.mjs` do all of this. Check your own code against `kem.*`, `question.*` and `receipt.*` in the new test vectors.
+
+There is no transition. Update the centre and the units together:
+
+- **Keys that the centre has stored stay valid.** They are 32 random-looking bytes, whatever hash they came from. An activated unit keeps its key through the update too.
+- **A unit with older firmware** gets its alerts as before, but it takes no answer and no receipt from the new centre, and the new centre cannot activate it: `confirm` differs. Update it first, by cable, because it also refuses the new release manifests.

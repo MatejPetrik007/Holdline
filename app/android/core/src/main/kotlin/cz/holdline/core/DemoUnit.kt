@@ -120,7 +120,7 @@ class DemoUnit(
         /** The update a demo unit offers. */
         fun firmware(): Firmware {
             val image = Random(1).nextBytes(IMAGE_SIZE)
-            return Firmware.demo(Release(BOARD, NEW_VERSION, NEW_VERSION.toString(), image.size, Firmware.sha256(image)), image)
+            return Firmware.demo(Release(BOARD, NEW_VERSION, NEW_VERSION.toString(), image.size, Firmware.sha512(image)), image)
         }
 
         private fun varint(value: UInt): ByteArray {

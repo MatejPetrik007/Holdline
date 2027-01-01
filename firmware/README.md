@@ -87,7 +87,7 @@ PIP_CONSTRAINT=firmware/household/constraints-build.txt pip install -r firmware/
 firmware/household/build.sh heltec-wireless-paper
 ```
 
-Boards: `heltec-wireless-paper` (reference), `heltec-vision-master-e213`, `heltec-vision-master-e290`, `diy-s3-eink`. The script checks out upstream Meshtastic at the commit pinned in [`household/UPSTREAM`](household/UPSTREAM), applies the overlay, builds, and prints the SHA-256 of `build/out/<board>/firmware.bin` (the image a release signs). CI does the same for every push and shows the hashes in the run summary.
+Boards: `heltec-wireless-paper` (reference), `heltec-vision-master-e213`, `heltec-vision-master-e290`, `diy-s3-eink`. The script checks out upstream Meshtastic at the commit pinned in [`household/UPSTREAM`](household/UPSTREAM), applies the overlay, builds, and prints the SHA-512 of `build/out/<board>/firmware.bin` (the image a release signs). CI does the same for every push and shows the hashes in the run summary.
 
 Without `household/keys/roots.json` the build pins the **throwaway development root** from the test vectors. Such a unit logs `DEVELOPMENT KEYS - NOT FOR DEPLOYMENT` at boot and must not be handed out: anyone can sign alerts for it. See [`household/keys/README.md`](household/keys/README.md).
 
@@ -99,11 +99,11 @@ Without `household/keys/roots.json` the build pins the **throwaway development r
 esptool --chip esp32s3 write-flash 0x0 build/out/heltec-wireless-paper/firmware.factory.bin
 ```
 
-`firmware.bin` is the application alone. It is what a release manifest signs and what a provisioned unit takes through the signed update path of the local link ([`protocol/README.md`](protocol/README.md), section 5): the manifest and both signatures are verified, then the board, the version (no rollback, no reinstall) and finally the SHA-256 of the image as written.
+`firmware.bin` is the application alone. It is what a release manifest signs and what a provisioned unit takes through the signed update path of the local link ([`protocol/README.md`](protocol/README.md), section 5): the manifest and both signatures are verified, then the board, the version (no rollback, no reinstall) and finally the SHA-512 of the image as written. Units with 0.0.5-dev or older look for a SHA-256, which manifests no longer have: flash them once by cable.
 
 ## Verify a release
 
-Every release is a signed manifest. Check it in the browser on the website's **Verify** page, or rebuild the tagged source with `build.sh` and compare the SHA-256 with the manifest. The compiler writes paths into the image, so the hash matches only on Linux and in the folders of the GitHub runner: [the steps](https://holdline.cz/en/firmware#build). The publisher key fingerprints are in the [main README](../README.md#publisher-key-fingerprints). The unit applies the same check as the website: the host tests verify the demo release in `site/releases/` with the unit's code.
+Every release is a signed manifest. Check it in the browser on the website's **Verify** page, or rebuild the tagged source with `build.sh` and compare the SHA-512 with the manifest. The compiler writes paths into the image, so the hash matches only on Linux and in the folders of the GitHub runner: [the steps](https://holdline.cz/en/firmware#build). The publisher key fingerprints are in the [main README](../README.md#publisher-key-fingerprints). The unit applies the same check as the website: the host tests verify a release in `site/releases/` with the unit's code.
 
 ## Production units
 

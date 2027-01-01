@@ -45,7 +45,7 @@ const catalogue = (mldsa = fine) => ({
     { name: 'ECDH', status: [{ uses: ['ke-initiate'], parameters: { curve: ['P-256'] }, timeline: ends }] },
     { name: 'ML-DSA', parameters: { parameter_set: ['ML-DSA-65'] }, status: [{ uses: ['sign', 'verify'], timeline: mldsa }] },
     { name: 'ML-KEM', parameters: { parameter_set: ['ML-KEM-768'] }, status: [{ uses: ['key-establish'], timeline: fine }] },
-    { name: 'SHA-256', status: [{ uses: ['sign'], timeline: fine }] },
+    { name: 'SHA-512', status: [{ uses: ['sign'], timeline: fine }] },
   ],
 });
 

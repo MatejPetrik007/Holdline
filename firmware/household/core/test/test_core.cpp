@@ -8,27 +8,52 @@
 #include "test_util.h"
 #include "../hl_local.h"
 #include <Ed25519.h>
+#include <SHA512.h>
 
 using namespace hl;
 
 static void testHash()
 {
-    uint8_t d[32];
-    sha256(Bytes((const uint8_t *)"abc", 3), d);
-    CHECK_HEX(d, 32, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    uint8_t d[kHashLen];
+    sha512(Bytes((const uint8_t *)"abc", 3), d);
+    CHECK_HEX(d, kHashLen, "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f");
     std::vector<uint8_t> big(1000000, 'a');
-    sha256(Bytes(big.data(), big.size()), d);
-    CHECK_HEX(d, 32, "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
-    // RFC 4231 test case 2
-    HmacSha256 h((const uint8_t *)"Jefe", 4);
+    sha512(Bytes(big.data(), big.size()), d);
+    CHECK_HEX(d, kHashLen, "e718483d0ce769644e2e42c7bc15b4638e1f98b13b2044285632a803afa973ebde0ff244877ea60a4cb0432ce577c31beb009c5c2c49aa2e4eadb217ad8cc09b");
+    // Every length around the block boundaries, in uneven pieces, against the library that Ed25519 uses.
+    for (size_t n = 0; n <= 400; n++) {
+        for (size_t i = 0; i < n; i++)
+            big[i] = (uint8_t)(31 * i + n);
+        uint8_t theirs[kHashLen];
+        ::SHA512 library;
+        library.update(big.data(), n);
+        library.finalize(theirs, sizeof(theirs));
+        Sha512 ours;
+        for (size_t at = 0, step = 1; at < n; at += step, step = step * 3 % 131 + 1) {
+            if (step > n - at)
+                step = n - at;
+            ours.update(big.data() + at, step);
+        }
+        ours.finish(d);
+        CHECK_MSG(memcmp(d, theirs, kHashLen) == 0, std::to_string(n));
+    }
+    // RFC 4231 test cases 2 and 6, the second one with a key longer than a block
+    HmacSha512 h((const uint8_t *)"Jefe", 4);
     h.update((const uint8_t *)"what do ya want for nothing?", 28);
     h.finish(d);
-    CHECK_HEX(d, 32, "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843");
-    // RFC 5869 test case 1
+    CHECK_HEX(d, kHashLen, "164b7a7bfcf819e2e395fbe73b56e0a387bd64222e831fd610270cd7ea2505549758bf75c05a994a6d034f65f8f0e6fdcaeab1a34d4a6b4b636e070a38bce737");
+    std::vector<uint8_t> longKey(131, 0xaa);
+    HmacSha512 h6(longKey.data(), longKey.size());
+    h6.update((const uint8_t *)"Test Using Larger Than Block-Size Key - Hash Key First", 54);
+    h6.finish(d);
+    CHECK_HEX(d, kHashLen, "80b24263c7c1a3ebb71493c1dd7be8b49b46d1f41b4aeec1121b013783f8f3526b56d037e05f2598bd0fd2215d6a1e5295e64f73f63f0aec8b915a985d786598");
+    // The inputs of RFC 5869 test case 1. The RFC has no results for SHA-512; these come from Python's hmac.
     auto ikm = unhex("0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"), salt = unhex("000102030405060708090a0b0c"), info = unhex("f0f1f2f3f4f5f6f7f8f9");
-    uint8_t okm[42];
-    hkdfSha256(B(ikm), B(salt), B(info), okm, 42);
-    CHECK_HEX(okm, 42, "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865");
+    uint8_t okm[100];
+    hkdfSha512(B(ikm), B(salt), B(info), okm, 42);
+    CHECK_HEX(okm, 42, "832390086cda71fb47625bb5ceb168e4c8e26a1a16ed34d9fc7fe92c1481579338da362cb8d9f925d7cb");
+    hkdfSha512(B(ikm), B(salt), B(info), okm, 100);
+    CHECK_HEX(okm, 100, "832390086cda71fb47625bb5ceb168e4c8e26a1a16ed34d9fc7fe92c1481579338da362cb8d9f925d7cbcce0dff7098769cf15959867d571c1715450cb530137be3fb62f3cf32b84feba8f1eb1b563e20d9749b8640b8264c4b69b14ad5199115e1d609c");
 }
 
 static void testHeaderAndDecode()
@@ -1743,10 +1768,10 @@ static void testReportNote()
 
 static void testManifest()
 {
-    auto manifest = readFile(repoRoot + "/site/releases/ci-bdfc733/heltec-wireless-paper/manifest.json");
-    auto sig = readFile(repoRoot + "/site/releases/ci-bdfc733/heltec-wireless-paper/manifest.sig");
+    auto manifest = readFile(repoRoot + "/site/releases/ci-41465c9/heltec-wireless-paper/manifest.json");
+    auto sig = readFile(repoRoot + "/site/releases/ci-41465c9/heltec-wireless-paper/manifest.sig");
     auto pub = readFile(repoRoot + "/site/pubkey.json");
-    auto image = readFile(repoRoot + "/site/releases/ci-bdfc733/heltec-wireless-paper/firmware.bin");
+    auto image = readFile(repoRoot + "/site/releases/ci-41465c9/heltec-wireless-paper/firmware.bin");
     Bytes edHex, pqHex;
     CHECK(jsonGet(B(pub), "Ed25519", edHex) && jsonGet(B(pub), "ML-DSA-65", pqHex));
     std::vector<uint8_t> ed(32), pq(kMldsaPubLen);
@@ -1760,10 +1785,15 @@ static void testManifest()
     CHECK(strcmp(rel.board, "heltec-wireless-paper") == 0);
     CHECK(strcmp(rel.file, "firmware.bin") == 0);
     CHECK_EQ(rel.size, image.size());
-    uint8_t d[32];
-    sha256(B(image), d);
-    CHECK(memcmp(d, rel.sha256, 32) == 0);
-    CHECK(rel.version.prerelease && rel.version.patch == 4);
+    uint8_t d[kHashLen];
+    sha512(B(image), d);
+    CHECK(memcmp(d, rel.sha512, kHashLen) == 0);
+    CHECK(rel.version.prerelease && rel.version.patch == 5);
+    // Releases up to 0.0.4-dev carry both signatures, but only a SHA-256.
+    auto old = readFile(repoRoot + "/site/releases/ci-bdfc733/heltec-wireless-paper/manifest.json");
+    auto oldSig = readFile(repoRoot + "/site/releases/ci-bdfc733/heltec-wireless-paper/manifest.sig");
+    CHECK(verifyManifest(B(old), B(oldSig), keys, rel) == Result::Malformed);
+    CHECK(verifyManifest(B(manifest), B(sig), keys, rel) == Result::Ok);
 
     auto m2 = manifest;
     m2[30] ^= 1;
@@ -1971,18 +2001,18 @@ static void testLocalLink()
     const uint32_t unitId = 0x0badc0de;
     wr32(up.data() + kMlkemCtLen + 32, unitId);
     // The station's side of the derivation, written out independently of hl_kem.cpp.
-    uint8_t salt[32], key[32], mac[32], info[24];
-    Sha256 sh;
-    sh.update((const uint8_t *)"HLv1 unit-key", 13);
+    uint8_t salt[kHashLen], key[32], mac[kHashLen], info[24];
+    Sha512 sh;
+    sh.update((const uint8_t *)"HLv2 unit-key", 13);
     sh.update(pub.data(), pub.size());
     sh.update(up.data(), kMlkemCtLen + 32);
     sh.finish(salt);
-    memcpy(info, "holdline unit key v1", 20);
+    memcpy(info, "holdline unit key v2", 20);
     wr32(info + 20, unitId);
-    hkdfSha256(Bytes(ikm, 64), Bytes(salt, 32), Bytes(info, 24), key, 32);
-    HmacSha256 hm(key, 32);
-    hm.update((const uint8_t *)"HLv1-kc", 7);
-    hm.update(salt, 32);
+    hkdfSha512(Bytes(ikm, 64), Bytes(salt, kHashLen), Bytes(info, 24), key, 32);
+    HmacSha512 hm(key, 32);
+    hm.update((const uint8_t *)"HLv2-kc", 7);
+    hm.update(salt, kHashLen);
     hm.finish(mac);
 
     CHECK(localCall(link, kOpKemFinish).status == Result::Malformed); // nothing uploaded

@@ -23,7 +23,7 @@ set(CRYPTO "${HL_DEPS}/Crypto")
 
 add_library(holdline_core STATIC
   hl_codec.cpp hl_kem.cpp hl_local.cpp hl_manifest.cpp hl_question.cpp hl_reasm.cpp hl_relay.cpp hl_report.cpp
-  hl_sha256.cpp hl_text.cpp hl_trust.cpp hl_unit.cpp
+  hl_sha512.cpp hl_text.cpp hl_trust.cpp hl_unit.cpp
   backend/hl_crypto_meshtastic.cpp backend/hl_mldsa.c backend/hl_mlkem.c
   # The same Crypto library sources the firmware links, built for the host.
   ${CRYPTO}/Ed25519.cpp ${CRYPTO}/Curve25519.cpp ${CRYPTO}/SHA512.cpp ${CRYPTO}/BigNumberUtil.cpp

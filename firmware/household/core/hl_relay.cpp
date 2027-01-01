@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "hl_relay.h"
-#include "hl_sha256.h"
+#include "hl_sha512.h"
 
 namespace hl
 {
@@ -37,8 +37,8 @@ bool DupeCounter::heard(uint32_t from, uint32_t packet_id, uint8_t threshold)
 
 static void digest8(Bytes b, uint8_t out[8])
 {
-    uint8_t d[32];
-    sha256(b, d);
+    uint8_t d[kHashLen];
+    sha512(b, d);
     memcpy(out, d, 8);
 }
 

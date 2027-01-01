@@ -6,7 +6,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname } from 'node:path';
 
 const FILE = process.env.STATE_FILE || 'build/security-state';
-const key = () => createHash('sha256').update(`holdline-security-state ${process.env.CLAUDE_CODE_OAUTH_TOKEN || ''}`).digest();
+const key = () => createHash('sha512').update(`holdline-security-state ${process.env.CLAUDE_CODE_OAUTH_TOKEN || ''}`).digest().subarray(0, 32);
 
 const empty = () => ({
   handled: {}, // entries of the databases that were judged

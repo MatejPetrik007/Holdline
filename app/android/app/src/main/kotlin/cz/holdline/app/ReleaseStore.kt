@@ -31,7 +31,7 @@ class ReleaseStore(context: Context) {
 
     /** Throws [IOException] without the internet and [BadFirmware] when the files are not what the publisher signed. */
     suspend fun download(release: Release): Firmware = withContext(Dispatchers.IO) {
-        val dir = File(folder, release.sha256)
+        val dir = File(folder, release.sha512)
         runCatching { read(dir) }.getOrNull()?.let { return@withContext it }
         val files = mapOf("manifest.json" to (64 shl 10), "manifest.sig" to (64 shl 10), "firmware.bin" to release.size)
             .mapValues { (name, limit) -> get("${release.path}/$name", limit) }
