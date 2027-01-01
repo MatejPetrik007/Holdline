@@ -2,7 +2,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-// The colours of holdline.cz (site/styles.css), as in the native apps.
+// The colours of holdline.cz (site/styles.css).
 const _light = ColorScheme(
   brightness: Brightness.light,
   surface: Color(0xFFF3F1EA),

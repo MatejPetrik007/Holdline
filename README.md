@@ -72,7 +72,7 @@ They are the SHA-512 of each public key in [`site/pubkey.json`](site/pubkey.json
 | `tools/security/` | Security watch: looks for known bugs in everything we pin and for new ones in our code (see [Security watch](#security-watch)) |
 | `hardware/` | Parts list, wiring and accessibility add-ons |
 | `firmware/` | Public firmware of the household unit: [specification](firmware/SPEC.md), [protocol and test vectors](firmware/protocol/), the unit engine with tests that run on a computer, and the Meshtastic module. [Not yet run on hardware](firmware/README.md) |
-| `app/` | Phone app for Android and iPhone, in a Flutter and a native version. It installs signed firmware updates over Bluetooth, shows the current alert and lets a person confirm it, sends questions, shows whether they have arrived, and changes the unit's language. [Not yet tried with a real unit](app/README.md) |
+| `app/` | Phone app for Android and iPhone, written in Flutter. It installs signed firmware updates over Bluetooth, shows the current alert and lets a person confirm it, sends questions, shows whether they have arrived, and changes the unit's language. [Not yet tried with a real unit](app/README.md) |
 
 ## How the question channel works
 
@@ -101,7 +101,7 @@ Signed releases are listed in [`site/releases.json`](site/releases.json) and on 
 
 The image is identified by its SHA-512 and by nothing else. The manifest of `0.0.5-dev` still lists a SHA-256 beside it, which nothing reads any more. Later ones have only the SHA-512, so units with `0.0.5-dev` or older cannot take them as an update and need one flash by cable.
 
-The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is separate. Pushing a tag `v<version>` fills it with the [Flutter version](app/README.md#two-versions) of the phone app and with firmware images for a first flash by cable, see [`release.yml`](.github/workflows/release.yml). Those images come straight from CI and are not signed by the publisher. An entry `firmware-v<version>` there belongs to a signed test build. If it has factory images, they are the files from the Firmware page, and the signatures from there cover them. Until the real root keys exist, every release there is marked as a test build, whatever its version.
+The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is separate. Pushing a tag `v<version>` fills it with the [phone app](app/README.md) for Android and with firmware images for a first flash by cable, see [`release.yml`](.github/workflows/release.yml). Those images come straight from CI and are not signed by the publisher. An entry `firmware-v<version>` there belongs to a signed test build. If it has factory images, they are the files from the Firmware page, and the signatures from there cover them. Until the real root keys exist, every release there is marked as a test build, whatever its version.
 
 ## Signing a release
 
@@ -164,7 +164,7 @@ Critical and high ones do not wait for Monday. Their e-mail comes the same morni
 
 **What it looks at**
 
-- **Known bugs, every night.** `tools/security/sources.mjs` asks OSV, NVD and the GitHub advisories and release notes of the projects we use: npm, PyPI, Dart and Android packages, GitHub Actions, Meshtastic, Crypto, mldsa-native, mlkem-native, ESP-IDF, RadioLib, NimBLE and the ESP32 hardware. Claude then checks each new entry against our code. At most 30 a night, so the first nights work through the backlog. A night without new entries does not use Claude.
+- **Known bugs, every night.** `tools/security/sources.mjs` asks OSV, NVD and the GitHub advisories and release notes of the projects we use: npm, PyPI and Dart packages, GitHub Actions, Meshtastic, Crypto, mldsa-native, mlkem-native, ESP-IDF, RadioLib, NimBLE and the ESP32 hardware. Claude then checks each new entry against our code. At most 30 a night, so the first nights work through the backlog. A night without new entries does not use Claude.
 - **Cryptography, every night.** [`firmware/crypto.json`](firmware/crypto.json) lists which algorithms Holdline uses and for what, and under `target` what to move to. `tools/security/guidance.mjs` compares it with the [status that NIST gives each algorithm](https://csrc.nist.gov/projects/crypto-transitions/timelines) and reads the news of the authorities. A use is reported when none of its algorithms stays acceptable.
 - **Our own code, once a week.** One of four parts in turn (`protocol`, `module`, `tools`, `site`), and the changes of the week. A second agent tries to disprove every finding before it is reported.
 

@@ -32,7 +32,7 @@ test('OSV events for GitHub Actions', () => {
 
 test('the inventory finds every kind of pin', () => {
   const found = inventory(root).map((i) => i.component);
-  for (const c of ['pub:universal_ble', 'maven:org.bouncycastle:bcprov-jdk18on', 'npm:esbuild', 'npm:http-server', 'npm:@noble/post-quantum', 'pypi:pioarduino', 'action:actions/checkout',
+  for (const c of ['pub:universal_ble', 'npm:esbuild', 'npm:http-server', 'npm:@noble/post-quantum', 'pypi:pioarduino', 'action:actions/checkout',
     'upstream:MESHTASTIC', 'upstream:CRYPTO', 'upstream:MLDSA', 'upstream:MLKEM']) assert.ok(found.includes(c), c);
 });
 
@@ -74,7 +74,7 @@ test('what may become a public pull request', () => {
   assert.ok(publishable('package-lock.json', false));
   assert.ok(!publishable('firmware/household/core/hl_trust.cpp', false));
   assert.ok(publishable('firmware/household/core/hl_trust.cpp', true));
-  for (const f of ['.github/workflows/firmware.yml', 'site/pubkey.json', 'app/ios/Holdline/pubkey.json', 'firmware/household/keys/dev-roots.json', 'tools/security/watch.mjs', 'tools/sign.mjs']) {
+  for (const f of ['.github/workflows/firmware.yml', 'site/pubkey.json', 'app/flutter/assets/pubkey.json', 'firmware/household/keys/dev-roots.json', 'tools/security/watch.mjs', 'tools/sign.mjs']) {
     assert.ok(!publishable(f, true), f);
   }
 });

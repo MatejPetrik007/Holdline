@@ -1,5 +1,5 @@
 {
- "comment": "Bytes made with the official Meshtastic protobuf definitions (PyPI meshtastic 2.7.11), to check the small encoder and decoder in the apps against.",
+ "comment": "Bytes made with the official Meshtastic protobuf definitions (PyPI meshtastic 2.7.11), to check the small encoder and decoder in the app against.",
  "node": 1369899009,
  "to_radio": {
   "want_config": {

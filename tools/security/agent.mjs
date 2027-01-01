@@ -31,7 +31,7 @@ export const PIN_FILES = [
 const VECTORS = ['vectors.json', 'vectors.txt'].map((f) => `firmware/protocol/test-vectors/${f}`); // written by tools/hl-vectors.mjs
 // Never changed by an agent: keys, signed files, signing, this tool, and every script that runChecks() runs unprotected.
 const PROTECTED = [
-  'site/pubkey.json', 'app/android/app/src/main/assets/pubkey.json', 'app/flutter/assets/pubkey.json', 'app/ios/Holdline/pubkey.json',
+  'site/pubkey.json', 'app/flutter/assets/pubkey.json',
   'site/releases', 'site/releases.json', 'site/channel.json', 'firmware/household/keys', 'firmware/household/fetch-deps.sh',
   'firmware/household/apply-overlay.sh', 'firmware/household/gen-pinned-keys.mjs', 'firmware/household/patch-applets.py',
   'firmware/household/build.sh', 'tools/security', 'tools/sign.mjs', 'tools/sign-ci.sh', 'build', 'node_modules',
@@ -219,7 +219,7 @@ export const WRITE_TOOLS = [
   [tool('edit_file', 'Replace text that occurs exactly once in an existing file.',
     { path: string('File'), old_text: string('Exact text to replace, with enough context to be unique'), new_text: string('Replacement') }), editFile],
   [tool('set_version', 'Change a pinned version. Commit hashes and the lockfile are handled for you.',
-    { target: string('Component as given, e.g. npm:esbuild, pypi:pioarduino, upstream:MESHTASTIC, action:actions/checkout. Packages of the phone apps (pub:, maven:) cannot be changed here'),
+    { target: string('Component as given, e.g. npm:esbuild, pypi:pioarduino, upstream:MESHTASTIC, action:actions/checkout. Packages of the phone app (pub:) cannot be changed here'),
       version: string('npm and PyPI: the version, e.g. 1.2.3. upstream and action: the exact tag, e.g. v2.8.4.24904d0') }), setVersion],
   [tool('run_checks', 'Run all tests of the repository on your changes. Takes about a minute.', {}),
     (root) => { const { ok, log } = runChecks(root); return `${ok ? 'PASSED' : 'FAILED'}\n${log}`; }],

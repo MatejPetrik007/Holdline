@@ -46,10 +46,10 @@ tap() {
   # shellcheck disable=SC2086
   adb shell input tap $at
 }
-adb uninstall cz.holdline.app.flutter > /dev/null 2>&1 || true # one with another key would be in the way
+adb uninstall cz.holdline.app > /dev/null 2>&1 || true # one with another key would be in the way
 adb install "$RELEASE_APK"
 adb logcat -c
-adb shell am start -W -n cz.holdline.app.flutter/.MainActivity
+adb shell am start -W -n cz.holdline.app/.MainActivity
 tap "Try it without a unit"
 find_text "No real unit is connected"
 tap "Disconnect"

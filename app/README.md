@@ -1,6 +1,6 @@
-# Holdline phone apps
+# Holdline phone app
 
-Apps for Android and iPhone that connect to a household unit over Bluetooth and can:
+An app for Android and iPhone that connects to a household unit over Bluetooth and can:
 
 - **update its firmware**: download the newest signed release for its board from holdline.cz, check it, send it, and confirm the version after the restart;
 - show the alert that is on the unit's screen, and let the person confirm that he has read it;
@@ -8,72 +8,29 @@ Apps for Android and iPhone that connect to a household unit over Bluetooth and 
 - show what the unit reports to the crisis centre about itself, and when;
 - change the unit's language.
 
-A unit with firmware up to 0.0.3 knows no confirmations and no reports. The apps then leave them out.
+A unit with firmware up to 0.0.3 knows no confirmations and no reports. The app then leaves them out.
 
-## Two versions
+It is written in Dart with Flutter, one code base for both systems. Texts are in Czech, Polish and English, like the unit's. On the phone it is called Holdline, and its id is `cz.holdline.app`.
 
-There are two separate versions with the same functions. They share the texts and the test data, nothing else, and both can be installed on one phone.
+Version 0.0.1 was called "Holdline Flutter" and had the id `cz.holdline.app.flutter`. A phone takes it for a different app, so remove it by hand.
 
-| | Flutter version | Native version |
-|---|---|---|
-| Folder | [`flutter`](flutter/README.md) | `android` and `ios` |
-| Written in | Dart, one code for both systems | Android: Kotlin and Compose. iPhone: Swift and SwiftUI |
-| Name on the phone | Holdline Flutter | Holdline |
-| Id | `cz.holdline.app.flutter` | `cz.holdline.app` |
-| Version | `0.0.1` | `0.1.0` |
-| Workflow | App (Flutter) | App |
-| On the [Releases page](https://github.com/MatejPetrik007/Holdline/releases) | yes, together with the firmware | no |
+**Status: not yet tried with a real unit.** The protocol part is tested against the unit's own code, compiled for a computer. Bluetooth itself (pairing, speed, the restart) needs a board. Until then use "Try it without a unit" on the first screen.
 
-The Flutter version does not use the code of the native one. The few lines of Kotlin in `flutter/android` and Swift in `flutter/ios` are the frame that every Flutter app has: they start it, keep the screen on and open the phone's settings.
+## What the app is trusted with
 
-Texts are in Czech, Polish and English, like the unit's.
+Nothing. The unit accepts an update only if both publisher signatures, the board, the version and the hash are right, whoever sends it. It hands over an alert only after it has verified it itself. The app checks a download too, so that a damaged or false file shows up before the transfer.
 
-**Status: neither version has been tried with a real unit.** The protocol part of each is tested against the unit's own code, compiled for a computer. Bluetooth itself (pairing, speed, the restart) needs a board. Until then use "Try it without a unit" on the first screen.
-
-## What the apps are trusted with
-
-Nothing. The unit accepts an update only if both publisher signatures, the board, the version and the hash are right, whoever sends it. It hands over an alert only after it has verified it itself. The apps check a download too, so that a damaged or false file shows up before the transfer.
-
-The unit is the alarm, not the phone: the apps show an alert only while they are open and connected.
+The unit is the alarm, not the phone: the app shows an alert only while it is open and connected.
 
 ## Folders
 
 | Path | What |
 |---|---|
-| `flutter` | Flutter version. [Its own README](flutter/README.md) has its folders, build and tests |
-| `android/core` | Native Android: protocol, checks, demo unit. Plain Kotlin, no Android |
-| `android/app` | Native Android: Bluetooth, downloads, screens |
-| `ios/HoldlineCore` | Native iPhone: the same as `android/core`, as a Swift package |
-| `ios/Holdline` | Native iPhone: Bluetooth, downloads, screens |
-| `strings/strings.json` | All texts of both versions. After a change run `node app/strings/generate.mjs` |
+| `flutter` | The app. [Its own README](flutter/README.md) has its folders, build, signing keys and tests |
+| `strings/strings.json` | All texts. After a change run `node app/strings/generate.mjs` |
 | `testdata/meshtastic-wire.json` | Reference messages made with the official Meshtastic definitions |
 
-`flutter/assets/pubkey.json`, `android/app/src/main/assets/pubkey.json` and `ios/Holdline/pubkey.json` are copies of `site/pubkey.json`. A test fails when they differ.
-
-## Build the native version
-
-For the Flutter version see [its README](flutter/README.md).
-
-**Android:** open `app/android` in Android Studio, or:
-
-```bash
-cd app/android
-./gradlew :app:assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
-```
-
-Every push also builds the APK: GitHub → Actions → App → the run → Artifacts → `holdline-android-debug`. The release build is unsigned; Google Play needs it signed with a key of your own.
-
-**iPhone:** open `app/ios/Holdline.xcodeproj` in Xcode 16 or newer on a Mac, choose your team under Signing & Capabilities, and run. A free Apple account is enough for your own iPhone (the app then works for 7 days). TestFlight and the App Store need the paid Apple Developer Program.
-
-## Tests of the native version
-
-```bash
-app/build-simulator.sh                                   # the unit's code -> build/core/hl_unit_sim
-export HL_UNIT_SIM="$PWD/build/core/hl_unit_sim"
-(cd app/android && ./gradlew :core:test)
-(cd app/ios/HoldlineCore && swift test)                  # on a Mac
-app/android/emulator-test.sh                             # goes through the whole app with the demo unit
-```
+`flutter/assets/pubkey.json` is a copy of `site/pubkey.json`. A test fails when they differ.
 
 ## Trying an update on a real unit
 

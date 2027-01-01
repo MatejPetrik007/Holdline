@@ -89,7 +89,7 @@ const VERDICTS = {
 };
 
 function triage(candidates, items) {
-  if (candidates.some((c) => !/^(npm|pypi|action|pub|maven|crypto):|^guidance$/.test(c.component))) loadFirmware(root);
+  if (candidates.some((c) => !/^(npm|pypi|action|pub|crypto):|^guidance$/.test(c.component))) loadFirmware(root);
   return agent({
     root, result: VERDICTS,
     task: `Public databases list these bugs for components that Holdline uses or may use. Decide for each one whether Holdline is affected.

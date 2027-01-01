@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compiles the unit simulator that the tests of both apps talk to: build/core/hl_unit_sim
+# Compiles the unit simulator that the tests of the app talk to: build/core/hl_unit_sim
 # SPDX-License-Identifier: GPL-3.0-only
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

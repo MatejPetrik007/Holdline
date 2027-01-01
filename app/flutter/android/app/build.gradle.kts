@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "cz.holdline.app.flutter"
+    namespace = "cz.holdline.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -16,8 +16,7 @@ android {
     }
 
     defaultConfig {
-        // Not the id of the native app (app/android), so that both can be on one phone.
-        applicationId = "cz.holdline.app.flutter"
+        applicationId = "cz.holdline.app"
         minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
