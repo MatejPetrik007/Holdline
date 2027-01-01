@@ -1,26 +1,24 @@
 name: Security watch
-# Looks for bugs that concern Holdline and reports by e-mail, only when something should change.
-# Every day: known bugs (CVE, GitHub advisories, release notes) in the pinned dependencies, Meshtastic, the
+# Looks for bugs that concern Holdline, prepares the fixes and reports by e-mail: everything on Monday morning,
+# critical and high ones at once.
+# Every night: known bugs (CVE, GitHub advisories, release notes) in the pinned dependencies, Meshtastic, the
 # crypto libraries and the ESP32 / LoRa hardware, and what NIST, NSA, CISA and NUKIB say about the algorithms in
-# firmware/crypto.json. Every Monday: one part of our own code.
+# firmware/crypto.json. Once a week: one part of our own code, and what changed in main.
 # This log is public. See the notes in tools/security/watch.mjs before printing anything.
 on:
   schedule:
     # At night, because the agents share the usage limits of the plan: the five hours are over by the morning.
     - cron: "17 0 * * *"
-    - cron: "43 0 * * 1"
   workflow_dispatch:
     inputs:
       mode:
-        description: What to run
+        description: "report = everything now, with the full report; night = only what the nightly run does"
         type: choice
-        options: [known, review, mail-test]
-        default: known
-      area:
-        description: Part of the code for "review" (auto = the one whose turn it is)
-        type: choice
-        options: [auto, protocol, module, tools, site]
-        default: auto
+        options: [report, night, drop, mail-test]
+        default: report
+      codes:
+        description: 'Only for "drop": codes of the fixes you do not want, from the report'
+        type: string
 
 permissions: {}
 
@@ -30,47 +28,44 @@ concurrency:
 
 jobs:
   watch:
-    if: github.repository == 'MatejPetrik007/Holdline'
+    name: Agents
+    if: github.repository == 'MatejPetrik007/Holdline' && !contains(fromJSON('["drop", "mail-test"]'), inputs.mode)
     runs-on: ubuntu-24.04
     timeout-minutes: 350
-    # The agents read text from strangers, so this job can only read.
+    # The agents read text from strangers, so this job can only read, and it does not know the mail password.
     permissions:
       contents: read
-    env:
-      MODE: ${{ inputs.mode || (github.event.schedule == '43 0 * * 1' && 'review' || 'known') }}
+      pull-requests: read
     outputs:
+      weekly: ${{ steps.watch.outputs.weekly }}
       proposals: ${{ steps.watch.outputs.proposals }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { ref: main, persist-credentials: false }
+        with: { ref: main, persist-credentials: false, fetch-depth: 0 }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
       - name: Install Claude Code
         run: npm ci --ignore-scripts --prefix tools/security
       - run: node --test tools/security/watch.test.mjs
-      - name: What was reported before
+      - name: What was found before
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/security-state
-          key: security-state-${{ env.MODE }}-${{ github.run_id }}
-          restore-keys: security-state-${{ env.MODE }}-
+          key: security-memory-${{ github.run_id }}-${{ github.run_attempt }}-night
+          restore-keys: security-memory-
       - id: watch
-        run: node tools/security/watch.mjs "$MODE"
+        run: node tools/security/watch.mjs night
         env:
-          AREA: ${{ inputs.area }}
+          WEEKLY: ${{ inputs.mode == 'report' }}
           GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          SMTP_HOST: ${{ secrets.SMTP_HOST }}
-          SMTP_PORT: ${{ secrets.SMTP_PORT }}
-          SMTP_USER: ${{ secrets.SMTP_USER }}
-          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          SMTP_FROM: ${{ secrets.SMTP_FROM }}
-      - name: Remember what was reported
+      - name: Remember it
         if: always() && steps.watch.outputs.saved == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/security-state
-          key: security-state-${{ env.MODE }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: security-memory-${{ github.run_id }}-${{ github.run_attempt }}-night
       - if: always() && steps.watch.outputs.proposals == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -98,24 +93,47 @@ jobs:
       - id: publish
         run: node tools/security/watch.mjs publish "$RUNNER_TEMP/proposals"
 
-  built:
-    name: Report the test builds
-    needs: publish
-    if: always() && needs.publish.outputs.builds != ''
+  report:
+    name: E-mail
+    needs: [watch, publish]
+    if: always() && github.repository == 'MatejPetrik007/Holdline' && needs.watch.result != 'cancelled'
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    timeout-minutes: 120
+    # Runs no npm package and no agent. The Claude token only opens the encrypted memory.
     permissions:
       actions: read
       contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: main, persist-credentials: false }
-      - run: node tools/security/watch.mjs built
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/security-state
+          key: security-memory-${{ github.run_id }}-${{ github.run_attempt }}-night
+          restore-keys: security-memory-
+      - id: report
+        run: |
+          case "$MODE" in
+            drop) node tools/security/watch.mjs drop "$CODES" ;;
+            mail-test) node tools/security/watch.mjs mail-test ;;
+            *) node tools/security/watch.mjs report ;;
+          esac
         env:
+          MODE: ${{ inputs.mode }}
+          CODES: ${{ inputs.codes }}
+          WEEKLY: ${{ needs.watch.outputs.weekly || inputs.mode == 'report' }}
+          NIGHT: ${{ needs.watch.result }}
           BUILDS: ${{ needs.publish.outputs.builds }}
           GH_TOKEN: ${{ github.token }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SMTP_FROM: ${{ secrets.SMTP_FROM }}
+      - if: always() && steps.report.outputs.saved == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/security-state
+          key: security-memory-${{ github.run_id }}-${{ github.run_attempt }}-sent

@@ -8,8 +8,9 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { editFile, publishable, setVersion } from './agent.mjs';
 import { articles, compareWithNist, cryptoUses, isAboutCrypto } from './guidance.mjs';
-import { compose, mime, requireMail } from './report.mjs';
+import { mime, requireMail, urgentMail, weeklyMail } from './report.mjs';
 import { dedupe, inRange, inventory, osvAffects, scan } from './sources.mjs';
+import { weeklyDue } from './state.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -154,14 +155,55 @@ test('an agent that only judges gets no tool that changes something', () => {
   assert.deepEqual(ask('--write'), [['list_files', 'read_file', 'search', 'edit_file', 'set_version', 'run_checks'], 'nothing does not exist']);
 });
 
-test('the e-mail', () => {
-  assert.throws(() => requireMail({ SMTP_HOST: 'h' }), /SMTP_USER, SMTP_PASSWORD/);
-  const { subject, text } = compose({
-    kind: 'známe chyby', cleared: ['CVE-9'], problems: { NVD: 'HTTP 503' },
-    groups: [{ title: 'esbuild 0.25.10', severity: 'high', findings: [{ ids: 'GHSA-1', url: 'https://x', why: 'Dôvod', action: 'Aktualizovať' }], fix: { files: ['package.json'], passed: true, proposal: 'https://p' } }],
+test('when the Monday report is due', () => {
+  const at = (weekly, now) => weeklyDue({ weekly }, new Date(now));
+  assert.equal(at(null, '2027-01-02T00:17:00Z'), false); // Saturday, never reported
+  assert.equal(at(null, '2027-01-04T00:17:00Z'), true); // Monday
+  assert.equal(at('2027-01-04', '2027-01-04T09:00:00Z'), false); // sent already
+  assert.equal(at('2027-01-02', '2027-01-04T00:17:00Z'), true); // one by hand on Saturday does not replace it
+  assert.equal(at('2027-01-04', '2027-01-10T22:00:00Z'), false); // Sunday evening in Prague
+  assert.equal(at('2027-01-04', '2027-01-10T23:30:00Z'), true); // in Prague it is Monday already
+  assert.equal(at('2027-01-04', '2027-01-12T00:17:00Z'), true); // GitHub dropped the run on Monday
+});
+
+// Items the way the night leaves them in the state.
+const item = (rest) => ({ code: 'a1b2c3', key: 'npm:esbuild', kind: 'known', title: 'esbuild 0.25.10', severity: 'high', since: '2026-12-30', refs: [], findings: [{ id: 'GHSA-1', ids: 'GHSA-1', url: 'https://x', why: 'Dôvod', action: 'Aktualizovať' }], ...rest });
+const fix = (rest) => ({ name: 'esbuild-a1b2c3', summary: 'Stačí to.', changes: [{ where: 'package.json', before_sk: 'stará verzia', after_sk: 'nová verzia' }], manual: '', files: ['package.json'], versions: [{ component: 'npm:esbuild', from: '0.25.10', to: '0.25.12' }], passed: true, patch: 'diff', ...rest });
+const own = (name, rest) => item({ key: `${name}:1`, kind: 'own', area: 'protocol', title: `Chyba ${name}`, severity: 'medium', fix: fix({ name, versions: [], files: [name] }), ...rest });
+const state = (rest) => ({ releases: [], news: [], backlog: 0, done: [], notes: {}, broken: {}, repo: { commits: 0, changes: [] }, reviewed: null, together: null, ...rest });
+
+test('the weekly report', () => {
+  const items = [
+    item({ fix: fix(), published: 'https://github.com/x/pull/9', builds: [{ workflow: 'firmware.yml', status: 'completed', conclusion: 'failure', url: 'https://run' }] }),
+    own('one'), own('two'),
+    item({ code: 'd4e5f6', title: 'Bluetooth', told: 'fix', fix: { files: [], manual: 'Dlhý návrh' } }),
+    item({ code: '0a0b0c', title: 'Podpis', tries: 2 }),
+  ];
+  const { subject, text } = weeklyMail({
+    items, questions: [{ title: 'CVE-5', severity: 'low', why: 'Záleží na eFuse', url: 'https://q' }],
+    state: state({
+      together: { fits: ['one'], clash: ['two'], passed: true }, backlog: 12, notes: { review: 'došiel limit' }, broken: { NVD: { days: 2, error: 'HTTP 503' } },
+      releases: [{ repo: 'meshtastic/firmware', ours: '2.8.4', tag: 'v2.8.6', prerelease: true, published: '2027-01-02T10:00:00Z', url: 'https://r' }],
+      news: [{ id: 'CVE-9', component: 'hardware', verdict: 'not_affected' }, { component: 'guidance', title: 'Vyhlásenie NSA', verdict: 'affected', why: 'Ed25519 končí', url: 'https://n' }],
+      repo: { commits: 2, compare: 'https://c', changes: [{ what_sk: 'Nový podpis appky', effect_sk: '', watch_sk: 'Zálohuj kľúč' }] }, done: [{ title: 'undici', how: 'je v main' }],
+    }),
   });
-  assert.equal(subject, '[Holdline] známe chyby: 1, najvyššia závažnosť vysoká');
-  for (const part of ['Dôvod', 'Aktualizovať', 'https://p', 'Testy: prešli', 'CVE-9', 'HTTP 503']) assert.ok(text.includes(part), part);
+  assert.equal(subject, '[Holdline] týždenný report: 3 opravy na push, 3 veci bez hotovej opravy (kontrola nebola úplná)');
+  for (const part of ['zlúč pull request https://github.com/x/pull/9', 'verzia esbuild: 0.25.10 -> 0.25.12', 'package.json: stará verzia -> nová verzia', 'Testovací firmvér: ZLYHALO', 'git am -3 one.patch\n',
+    'S ostatnými sa bije: two.patch', 'nie sú verejné', '- Bluetooth (závažnosť: vysoká, kód: d4e5f6, od 30. 12.)', 'doteraz 2 pokusy', 'Záleží na eFuse', 'máme 2.8.4, vyšla v2.8.6 (predbežná), 2. 1.', 'Vyhlásenie NSA (týka sa nás',
+    'CVE-9', 'čaká 12', '2 commity', 'Pozor: Zálohuj kľúč', 'undici: je v main', 'došiel limit', 'NVD: nedostupné 2 dni (HTTP 503)']) assert.ok(text.includes(part), `${part}\n${text}`);
+  assert.ok(!text.includes('Dlhý návrh')); // was in an earlier report
+
+  const quiet = weeklyMail({ items: [], questions: [], state: state({ repo: null }) });
+  assert.equal(quiet.subject, '[Holdline] týždenný report: netreba nič meniť');
+  assert.ok(!quiet.text.includes('NA PUSH') && !quiet.text.includes('undefined'));
+});
+
+test('an urgent e-mail, and how it is sent', () => {
+  assert.throws(() => requireMail({ SMTP_HOST: 'h' }), /SMTP_USER, SMTP_PASSWORD/);
+  const { subject, text } = urgentMail({ items: [item({})], questions: [], runUrl: 'https://run' });
+  assert.equal(subject, '[Holdline] nepočká do pondelka: 1, najvyššia závažnosť vysoká');
+  for (const part of ['Dôvod', 'Aktualizovať', 'Oprava ešte nie je hotová']) assert.ok(text.includes(part), part);
   const mail = mime({ from: 'a@holdline.cz', subject: 'á\r\nBcc: x@example.com', text, attachments: [{ name: 'a.patch', data: 'diff' }] });
   assert.ok(!/^Bcc:/m.test(mail));
   assert.ok(mail.split('\r\n').every((l) => l.length < 998));

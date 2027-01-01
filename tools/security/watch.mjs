@@ -1,38 +1,42 @@
 #!/usr/bin/env node
 // Security watch, run by .github/workflows/security-watch.yml.
 //
-//   node tools/security/watch.mjs scan        print what the databases list for our versions; no keys, no e-mail
-//   node tools/security/watch.mjs known       new known bugs and new advice on cryptography: judge them, prepare fixes, send a report
-//   node tools/security/watch.mjs review      search one part of our own code for new bugs, prepare fixes, send a report
-//   node tools/security/watch.mjs mail-test   send a test e-mail
-//   node tools/security/watch.mjs publish <dir>   open pull requests from the proposals that "known" wrote, start test builds
-//   node tools/security/watch.mjs built       wait for those builds ($BUILDS) and send their result
+//   node tools/security/watch.mjs scan            print what the databases list for our versions; no keys, no e-mail
+//   node tools/security/watch.mjs night           the agents: judge what is new, review our own code, prepare fixes
+//   node tools/security/watch.mjs publish <dir>   open pull requests from the proposals of the night, start test builds
+//   node tools/security/watch.mjs report          on Mondays the full report, on other days only what is urgent
+//   node tools/security/watch.mjs drop <codes>    forget fixes that the owner does not want
+//   node tools/security/watch.mjs mail-test       send a test e-mail
+//
+// Each of them is a job of its own: the one with the agents cannot send and cannot push, the one that can push has no
+// other secrets, and the one that sends runs no agent. What the report needs travels in the encrypted state.
 //
 // The repository is public, and so is every log line and artifact of its workflows. Hence:
 // - Two kinds of fixes become a pull request: one that changes nothing but pinned versions, and one that replaces an
 //   algorithm because an authority said so in public. The text names what is public anyway.
 // - Everything else, and every judgement about what it means for Holdline, goes into the e-mail and nowhere else.
-// - "review" prints nothing about its result.
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+// - Steps that deal with our own code print nothing about their result.
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { agent, changedFiles, loadFirmware, publishable, run, runChecks } from './agent.mjs';
+import { agent, clock, loadFirmware, publishable, run } from './agent.mjs';
+import { applies, gitIdentity, isMerged, isPublic, prepareFix, renewFix, tryTogether, workflowsFor, writeProposal } from './fixes.mjs';
 import { cryptoUses } from './guidance.mjs';
-import { bySeverity, compose, requireMail, safe, send } from './report.mjs';
-import { inventory, scan } from './sources.mjs';
+import { bySeverity, requireMail, safe, send, urgentMail, weeklyMail } from './report.mjs';
+import { scan } from './sources.mjs';
+import { day, loadState, output, saveState, weeklyDue } from './state.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const REPO = process.env.GITHUB_REPOSITORY || 'MatejPetrik007/Holdline';
 const RUN_URL = process.env.GITHUB_RUN_ID && `https://github.com/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}`;
 const PROPOSALS = process.env.PROPOSALS_DIR || join(root, 'build', 'proposals');
-const STATE = process.env.STATE_FILE || join(root, 'build', 'security-state');
-const AUTHOR = { name: 'MatejPetrik007', email: '67949791+MatejPetrik007@users.noreply.github.com' };
-const MAX_PER_RUN = 30; // the rest waits for the next day
+const MAX_PER_RUN = 30; // entries to judge; the rest waits for the next night
 const MAX_FIXES = 5;
-const MAX_TRIES = 4; // runs in which a fix may meet the usage limit before a person has to do it
+const MAX_TRIES = 7; // nights that one fix may take
 const BROKEN_DAYS = 3; // a database may be down for a day or two before the run counts as failed, and then every two weeks
+const MAX_DIFF = 150_000; // characters of a week's changes that an agent reads
+const URGENT = ['critical', 'high'];
 
 const AREAS = {
   protocol: 'the unit engine in firmware/household/core: parsing, reassembly, trust, signatures, key exchange, relay limits, questions, updates',
@@ -41,108 +45,28 @@ const AREAS = {
   site: 'site/: the signature verifier, rendering of channel and form data, links, the question form',
 };
 
-// ---- state: what was already reported. Kept in the Actions cache, which others can read, so it is encrypted.
-// The key comes from the Claude token because that is long and random. A mail password could be guessed from the file.
-// Without a token there is no review, and the state of "known" lists public ids only.
+const git = (...args) => run('git', args, { cwd: root }).trim();
+const gh = (...args) => run('gh', args, { env: { GH_TOKEN: process.env.GH_TOKEN } });
+const ghJson = (...args) => JSON.parse(gh(...args));
 
-const stateKey = () => createHash('sha256').update(`holdline-security-state ${process.env.CLAUDE_CODE_OAUTH_TOKEN || ''}`).digest();
+// ---- what has to change
 
-function loadState() {
-  const empty = { handled: {}, broken: {}, findings: [], waiting: [] };
-  if (!existsSync(STATE)) return empty;
-  try {
-    const data = readFileSync(STATE);
-    const d = createDecipheriv('aes-256-gcm', stateKey(), data.subarray(0, 12)).setAuthTag(data.subarray(12, 28));
-    return { ...empty, ...JSON.parse(Buffer.concat([d.update(data.subarray(28)), d.final()])) };
-  } catch {
-    console.log('The saved state cannot be read (new Claude token?). Starting again.');
-    return empty;
+function addItem(state, { key, kind, area, title, severity, findings, refs = [] }) {
+  const open = kind !== 'own' && state.items.find((i) => i.key === key);
+  if (!open) {
+    const code = createHash('sha256').update([key, ...findings.map((f) => f.id)].join('\n')).digest('hex').slice(0, 6);
+    state.items.push({ code, key, kind, area, title, severity, findings, refs, since: day() });
+    return;
   }
+  // Another bug in something that is being fixed already: one change has to solve both.
+  open.findings = [...open.findings, ...findings].sort(bySeverity);
+  open.severity = open.findings[0].severity;
+  open.refs = open.refs.length && refs.length ? [...open.refs, ...refs] : [];
+  again(open);
 }
 
-function saveState(state) {
-  const iv = randomBytes(12);
-  const c = createCipheriv('aes-256-gcm', stateKey(), iv);
-  const data = Buffer.concat([c.update(JSON.stringify(state)), c.final()]);
-  mkdirSync(dirname(STATE), { recursive: true });
-  writeFileSync(STATE, Buffer.concat([iv, c.getAuthTag(), data]));
-  output('saved', 'true');
-}
-
-function output(name, value) {
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
-}
-
-// A new version of ours, or a new fixed version, makes an old bug worth another look.
-const stateId = (c) => [c.id, c.component, c.version, c.fixed.join(',')].join('|');
-
-// ---- preparing a fix
-
-const FIX_RESULT = {
-  status: { type: 'string', enum: ['fixed', 'manual'], description: 'manual: a person has to do it; explain in manual_sk' },
-  summary_sk: { type: 'string', description: 'What you changed and why it is enough. Empty if nothing' },
-  manual_sk: { type: 'string', description: 'What the owner still has to do or test, for example on hardware. Empty if nothing' },
-  notes_en: { type: 'string', description: 'English, for the pull request, if you changed cryptography or the protocol: what changes in the bytes, what the crisis centre and the apps must change, what it costs in airtime and memory. Otherwise empty' },
-  commit_subject: { type: 'string', description: 'English, under 70 characters, in the style "Firmware: check the length of a KEYS part". Names the change, not the attack' },
-};
-
-const CRYPTO_TASK = `An authority no longer accepts an algorithm that this use rests on. Move Holdline to one that it accepts, then run run_checks and repair what fails.
-- Take only finished standards and the libraries that are already here (mldsa-native and mlkem-native in the firmware, noble in the tools). Write no cryptography of your own.
-- An approved algorithm next to the old one is enough: a hybrid holds as long as one of the two does.
-- Never drop or weaken a check, and never accept both the old and the new form without a rule that ends the old one.
-- Radio is slow: 231 bytes a packet and a limited duty cycle. Count packets and seconds for a typical alert, before and after, and keep an alert working when single packets are lost. Memory of the unit is short, too.
-- Change everything that has to fit together: the core and its tests, firmware/protocol (README.md, holdline.proto, CRISIS-CENTRE.md for the software of the crisis centre, which is not here), firmware/SPEC.md, firmware/DECISIONS.md, tools/hl, the apps if they read these bytes, and firmware/crypto.json.
-- Say in manual_sk in which order the crisis centre, relays and households have to be updated.
-If no good solution exists, or the use belongs to somebody else's standard, change nothing and answer "manual" with a concrete proposal.`;
-const FIX_TASK = `Fix this problem in the repository with the smallest change that really solves it, then run run_checks and repair what fails.
-Prefer the lowest version that contains the fix. For a bug in our own code, add a test to firmware/household/core/test when the core is affected. Change nothing unrelated.
-If it cannot be fixed by a change here, change nothing and answer "manual".`;
-
-function prepareFix({ title, findings, name, subject, crypto = false }) {
-  const tree = join(mkdtempSync(join(tmpdir(), 'holdline-fix-')), 'tree');
-  run('git', ['worktree', 'add', '-q', '--detach', tree, 'HEAD'], { cwd: root });
-  try {
-    loadFirmware(tree);
-    const r = agent({
-      root: tree, write: true, deep: crypto, result: FIX_RESULT,
-      task: `${crypto ? CRYPTO_TASK : FIX_TASK}
-
-<problem title=${JSON.stringify(title)}>
-${JSON.stringify(findings, null, 1)}
-</problem>`,
-    });
-    const files = changedFiles(tree);
-    const fix = { summary: r.summary_sk, manual: r.manual_sk, notes: r.notes_en, files };
-    if (!files.length) return fix;
-    fix.passed = runChecks(tree).ok; // the agent's own word is not enough
-    fix.files = changedFiles(tree); // the checks may have rebuilt the vendor bundle
-    fix.versions = versionChanges(tree);
-    fix.subject = (subject?.(fix.versions) || r.commit_subject || 'Security fix').replace(/\s+/g, ' ').slice(0, 100);
-    run('git', ['commit', '-qam', fix.subject], { cwd: tree, env: gitIdentity() });
-    fix.patch = run('git', ['format-patch', '-1', '--stdout', '--binary'], { cwd: tree });
-    fix.attachment = `${name}.patch`;
-    return fix;
-  } catch (e) {
-    return { error: e.message.split('\n')[0], limit: e.limit };
-  } finally {
-    run('git', ['worktree', 'remove', '--force', tree], { cwd: root });
-    rmSync(dirname(tree), { recursive: true, force: true });
-  }
-}
-
-const gitIdentity = () => ({
-  GIT_AUTHOR_NAME: AUTHOR.name, GIT_AUTHOR_EMAIL: AUTHOR.email, GIT_COMMITTER_NAME: AUTHOR.name, GIT_COMMITTER_EMAIL: AUTHOR.email,
-});
-
-function versionChanges(tree) {
-  const versions = (dir) => {
-    const map = new Map();
-    for (const i of inventory(dir)) map.set(i.component, [...(map.get(i.component) ?? []), i.version]);
-    return map;
-  };
-  const [before, after] = [versions(root), versions(tree)];
-  return [...after].filter(([c, v]) => String(before.get(c)) !== String(v))
-    .map(([c, v]) => ({ component: c, from: (before.get(c) ?? ['-']).join(', '), to: v.join(', ') }));
+function again(item) {
+  Object.assign(item, { again: (item.again ?? 0) + 1, replaces: item.published ?? item.replaces, fix: null, unfinished: item.fix?.patch ?? item.unfinished, published: null, tries: 0, told: null });
 }
 
 // ---- known bugs
@@ -165,16 +89,8 @@ const VERDICTS = {
 };
 
 function triage(candidates, items) {
-  if (!process.env.CLAUDE_CODE_OAUTH_TOKEN) {
-    return candidates.map((c) => ({
-      ref: c.ref, verdict: 'needs_human', severity: c.severity, component: c.component, action_sk: '',
-      why_sk: `${c.title}\nBez posúdenia: chýba secret CLAUDE_CODE_OAUTH_TOKEN.`,
-    }));
-  }
-  if (candidates.some((c) => !/^(npm|pypi|action|pub|maven|crypto):|^guidance$/.test(c.component))) {
-    loadFirmware(root);
-  }
-  const { verdicts } = agent({
+  if (candidates.some((c) => !/^(npm|pypi|action|pub|maven|crypto):|^guidance$/.test(c.component))) loadFirmware(root);
+  return agent({
     root, result: VERDICTS,
     task: `Public databases list these bugs for components that Holdline uses or may use. Decide for each one whether Holdline is affected.
 "affected": the version in use has the bug and Holdline ships, builds with or runs that code. A bug in a build tool counts when an attacker could reach it in our workflows.
@@ -195,117 +111,53 @@ ${JSON.stringify(items.filter((i) => i.components), null, 1)}
 <bugs>
 ${JSON.stringify(candidates, null, 1)}
 </bugs>`,
-  });
-  return verdicts;
+  }).verdicts;
 }
 
-const shortName = (component) => component.replace(/^\w+:@?/, '').replace(/[^\w.-]+/g, '-').toLowerCase();
+// A new version of ours, or a new fixed version, makes an old bug worth another look.
+const stateId = (c) => [c.id, c.component, c.version, c.fixed.join(',')].join('|');
+// The same bug may be listed under another of its names tomorrow.
+const names = (c) => [c.id, ...c.aliases].map((id) => [id, c.component, c.version].join('|'));
 
-function pullRequestText(g, crypto) {
-  const { versions, notes, files } = g.fix;
-  const [main, rest] = [true, false].map((is) => versions.filter((v) => (v.component === g.key) === is));
-  return [
-    crypto ? `Replaces cryptography that authorities no longer accept: ${g.title}.` : 'Fixes publicly known bugs in a pinned dependency:', '',
-    ...g.findings.map((f) => `- ${f.ids}: ${f.url}`), '',
-    ...(crypto && notes ? [notes.replace(/@/g, '(at)'), ''] : []),
-    ...(versions.length ? ['| Component | From | To |', '|---|---|---|', ...[...main, ...rest.slice(0, 8)].map((v) => `| ${v.component} | ${v.from} | ${v.to} |`),
-      ...(rest.length > 8 ? [`| and ${rest.length - 8} packages that come with it | | |`] : []), ''] : []),
-    'An agent wrote this change. The tests of the unit core and the test vectors passed.',
-    workflowsFor(files).length ? 'A test build of this branch runs in Actions. It is not signed, so no unit accepts it over Bluetooth. Try it on hardware before a release.' : '', '',
-  ].join('\n');
-}
-
-// Which workflows build what a change touches.
-const workflowsFor = (files) => [
-  ...(files.some((f) => /^(firmware|tools\/hl)/.test(f)) ? ['firmware.yml'] : []),
-  ...(files.some((f) => /^(app\/|firmware\/(household\/core|protocol\/test-vectors)\/)/.test(f)) ? ['app-flutter.yml'] : []),
-];
-
-async function known() {
-  requireMail();
-  const state = loadState();
-  const { items: pinned, candidates, problems } = await scan(root, { isKnown: (c) => stateId(c) in state.handled });
+async function known(state) {
+  const { items: pinned, candidates, problems, releases } = await scan(root, { isKnown: (c) => stateId(c) in state.handled });
+  state.broken = Object.fromEntries(Object.entries(problems).map(([k, error]) => [k, { days: (state.broken[k]?.days ?? 0) + 1, error }]));
+  if (!Object.keys(problems).some((k) => k.startsWith('GitHub: '))) state.releases = releases;
   const items = [...pinned, ...cryptoUses(root)];
   const waiting = candidates.filter((c) => !state.handled[stateId(c)]);
   const fresh = waiting.slice(0, MAX_PER_RUN).map((c, i) => ({ ref: `B${i + 1}`, ...c }));
+  state.backlog = waiting.length;
   console.log(`${items.length} components, ${candidates.length} entries, ${waiting.length} not judged yet, ${fresh.length} now`);
 
   const byRef = new Map(fresh.map((c) => [c.ref, c]));
   const verdicts = fresh.length ? triage(fresh, items).filter((v) => byRef.has(v.ref)) : [];
-  const finding = (v) => {
-    const c = byRef.get(v.ref);
-    return { ids: [c.id, ...c.aliases].join(', '), url: c.url, why: v.why_sk, action: v.action_sk, severity: v.severity, fixed_in: c.fixed, details: c.details };
-  };
-
-  // One fix per component: a single update often solves several bugs.
+  // One item per component: a single update often solves several bugs.
   const groups = new Map();
-  for (const v of verdicts.filter((x) => x.verdict === 'affected')) {
+  for (const v of verdicts) {
+    const c = byRef.get(v.ref);
+    state.news.push({ id: c.id, component: c.component, title: c.title, url: c.url, severity: v.severity, verdict: v.verdict, why: v.why_sk });
+    if (v.verdict !== 'affected') continue;
     const item = items.find((i) => i.component === v.component);
-    const key = item ? v.component : byRef.get(v.ref).id;
-    if (!groups.has(key)) groups.set(key, { key, title: item ? `${item.name}${item.components ? `: ${item.version}` : ` ${item.version}`}` : byRef.get(v.ref).title, findings: [] });
-    groups.get(key).findings.push(finding(v));
+    const key = item ? v.component : c.id;
+    if (!groups.has(key)) {
+      groups.set(key, { key, kind: key.startsWith('crypto:') ? 'crypto' : 'known', title: item ? `${item.name}${item.components ? ':' : ''} ${item.version}` : c.title, findings: [], candidates: [] });
+    }
+    groups.get(key).candidates.push(c);
+    groups.get(key).findings.push({ id: c.id, ids: [c.id, ...c.aliases].join(', '), url: c.url, why: v.why_sk, action: v.action_sk, severity: v.severity, fixed_in: c.fixed, details: c.details });
   }
-  const list = [...groups.values()];
-  for (const g of list) g.severity = g.findings.sort(bySeverity)[0].severity;
-  // Fixes left over from earlier runs come first. Their report was sent already, so they are reported again only when done.
-  const queue = [...state.waiting, ...list.sort(bySeverity)];
-  state.waiting = [];
-
-  const attachments = [];
-  let proposals = 0;
-  for (const [i, g] of queue.entries()) {
-    const crypto = g.key.startsWith('crypto:');
-    const ids = [...new Set(g.findings.map((f) => f.ids.split(', ')[0]))];
-    const name = `${shortName(g.key)}-${createHash('sha256').update(ids.join()).digest('hex').slice(0, 6)}`;
-    g.silent = Boolean(g.fix?.later); // reported before, without its fix
-    if (i >= MAX_FIXES) {
-      g.fix = { later: true };
-      state.waiting.push(g);
-      continue;
-    }
-    g.fix = prepareFix({
-      title: g.title, findings: g.findings, name, crypto,
-      subject: (all) => {
-        const v = all.find((x) => x.component === g.key);
-        return v && `Security: update ${shortName(v.component)} to ${v.to}`;
-      },
-    });
-    if (g.fix.limit && (g.tries = (g.tries ?? 0) + 1) < MAX_TRIES) {
-      g.fix = { later: true };
-      state.waiting.push(g);
-      continue;
-    }
-    g.silent = false;
-    if (!g.fix.patch) continue;
-    attachments.push({ name: g.fix.attachment, data: g.fix.patch });
-    if (g.fix.passed && g.fix.files.every((f) => publishable(f, crypto))) {
-      const branch = `security/${name}`;
-      const dir = join(PROPOSALS, crypto ? 'crypto' : 'pins');
-      mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, `${name}.patch`), g.fix.patch);
-      writeFileSync(join(dir, `${name}.md`), pullRequestText(g, crypto));
-      g.fix.proposal = `https://github.com/${REPO}/compare/main...${branch}?expand=1`;
-      proposals++;
-    }
+  for (const { candidates: from, ...g } of groups.values()) {
+    g.findings.sort(bySeverity);
+    // News disappear from the page of an authority after a while, so their absence proves nothing.
+    addItem(state, { ...g, severity: g.findings[0].severity, refs: from.some((c) => c.component === 'guidance') ? [] : from.flatMap(names) });
   }
-  const report = queue.filter((g) => !g.silent);
-
-  // A database that fails for days must be noticed; one bad day is normal.
-  state.broken = Object.fromEntries(Object.keys(problems).map((k) => [k, (state.broken[k] ?? 0) + 1]));
-  const unsure = verdicts.filter((v) => v.verdict === 'needs_human').map(finding).sort(bySeverity);
-  if (report.length || unsure.length) {
-    send({
-      ...compose({ kind: 'známe chyby a šifrovanie', groups: report, unsure, cleared: verdicts.filter((v) => v.verdict === 'not_affected').map((v) => byRef.get(v.ref).id), problems, runUrl: RUN_URL }),
-      attachments,
-    });
-    console.log('Report sent.');
-  } else console.log('Nothing to change, no report.');
-
-  for (const v of verdicts) state.handled[stateId(byRef.get(v.ref))] = new Date().toISOString().slice(0, 10);
-  saveState(state);
-  if (proposals) output('proposals', 'true');
-  const long = Object.entries(state.broken).filter(([, days]) => days % 14 === BROKEN_DAYS);
-  if (long.length) throw new Error(`No data for ${BROKEN_DAYS} days or more: ${long.map(([k]) => `${k} (${problems[k]})`).join(', ')}`);
+  for (const v of verdicts) {
+    state.handled[stateId(byRef.get(v.ref))] = day();
+    state.backlog--;
+  }
+  // The databases no longer list any of its bugs for the versions in main: solved, by whatever change.
+  if (Object.keys(problems).length) return;
+  const listed = new Set(candidates.flatMap(names));
+  close(state, (i) => i.refs.length && !i.refs.some((r) => listed.has(r)) && 'vyriešené, pre naše verzie už nie je v databázach');
 }
 
 // ---- our own code
@@ -336,55 +188,202 @@ const CONFIRMED = {
   },
 };
 
-function review() {
-  requireMail();
-  if (!process.env.CLAUDE_CODE_OAUTH_TOKEN) throw safe('The review needs the secret CLAUDE_CODE_OAUTH_TOKEN');
+// A second agent tries to disprove them. What is left becomes an item.
+function confirm(state) {
+  const { area, findings } = state.unconfirmed;
+  const { results } = agent({
+    root, result: CONFIRMED,
+    task: `Another reviewer reported these security bugs. Try to disprove each one in the code: is the input really controlled by the attacker, is it checked somewhere else, can the state occur? Set "real" to true only if it holds.
+
+<findings>
+${JSON.stringify(findings.map((f, index) => ({ index, ...f })), null, 1)}
+</findings>`,
+  });
+  const real = results.filter((r) => r.real && findings[r.index]);
+  for (const r of real) {
+    const f = findings[r.index];
+    const place = `${f.file}:${f.line}`;
+    addItem(state, { key: place, kind: 'own', area, title: f.title_sk, severity: r.severity, findings: [{ id: `${place} ${f.title_sk}`, ids: place, why: `${f.scenario_sk}\n${r.reason_sk}`, severity: r.severity }] });
+  }
+  state.unconfirmed = null;
+  return real.length;
+}
+
+function remember(state, area, findings) {
+  state.findings = [...state.findings, ...findings.map(({ title_sk, file }) => ({ title_sk, file }))].slice(-100);
+  state.unconfirmed = findings.length ? { area, findings } : null;
+  saveState(state); // the search is the expensive part; a limit must not lose it
+}
+
+const reported = (state) => `Already reported, do not repeat:
+${state.findings.map((f) => `- ${f.file}: ${f.title_sk}`).join('\n') || '(nothing)'}`;
+
+function review(state) {
+  if (state.unconfirmed) confirm(state);
+  const area = Object.keys(AREAS)[state.area % Object.keys(AREAS).length];
   loadFirmware(root);
-  const names = Object.keys(AREAS);
-  const area = AREAS[process.env.AREA] ? process.env.AREA : names[Math.floor(Date.now() / (7 * 86400e3)) % names.length];
-  console.log(`Reviewing: ${area}. The result goes by e-mail only.`);
-  const state = loadState();
   const { findings } = agent({
     root, deep: true, result: FINDINGS,
     task: `Search this part of Holdline for security bugs that nobody has reported yet: ${AREAS[area]}.
 The attackers that matter: somebody with a radio in range, with a stolen or opened household unit, with a cable or a paired phone, a visitor of the website, and somebody who opens an issue or a pull request.
 Read the code completely. Follow untrusted data from where it enters to where it is used. Report only what you can show in the code, no style advice and no general hardening tips. Decisions and known limits in firmware/DECISIONS.md and firmware/README.md are not findings.
 
-Already reported, do not repeat:
-${state.findings.map((f) => `- ${f.file}: ${f.title_sk}`).join('\n') || '(nothing)'}`,
+${reported(state)}`,
   });
-  let real = [];
-  if (findings.length) {
-    const { results } = agent({
-      root, result: CONFIRMED,
-      task: `Another reviewer reported these security bugs. Try to disprove each one in the code: is the input really controlled by the attacker, is it checked somewhere else, can the state occur? Set "real" to true only if it holds.
+  state.area++;
+  state.reviewed = { area, date: day() };
+  remember(state, area, findings);
+  if (findings.length) confirm(state);
+}
 
-<findings>
-${JSON.stringify(findings.map((f, index) => ({ index, ...f })), null, 1)}
-</findings>`,
-    });
-    real = results.filter((r) => r.real && findings[r.index]).map((r) => ({ ...findings[r.index], severity: r.severity, reason_sk: r.reason_sk })).sort(bySeverity);
-  }
-  if (real.length) {
-    const attachments = [];
-    const groups = [];
-    for (const [i, f] of real.entries()) {
-      const fix = i < MAX_FIXES ? prepareFix({ title: f.title_sk, findings: [f], name: `holdline-${area}-${i + 1}` }) : null;
-      if (fix?.patch) attachments.push({ name: fix.attachment, data: fix.patch });
-      groups.push({ title: f.title_sk, severity: f.severity, fix, findings: [{ ids: `${f.file}:${f.line}`, why: `${f.scenario_sk}\n${f.reason_sk}` }] });
+const CHANGES = {
+  changes: {
+    type: 'array', description: 'At most 8, the important ones first. Put commits that belong together into one entry',
+    items: {
+      type: 'object', additionalProperties: false, required: ['what_sk', 'effect_sk', 'watch_sk'],
+      properties: {
+        what_sk: { type: 'string', description: 'What changed and how it works now, one or two plain sentences' },
+        effect_sk: { type: 'string', description: 'What it means for units, the crisis centre, the apps or releases. Empty if nothing' },
+        watch_sk: { type: 'string', description: 'What the owner has to test, set up or keep in mind because of it. Empty if nothing' },
+      },
+    },
+  },
+  ...FINDINGS,
+};
+
+function repoChanges(state) {
+  let base = state.head;
+  try { git('cat-file', '-e', `${base}^{commit}`); } catch { base = null; } // the first report, or main was rewritten
+  base ??= git('rev-list', '-1', '--before=7 days ago', 'HEAD') || git('rev-list', '--max-parents=0', 'HEAD').split('\n')[0];
+  const commits = git('log', '--no-merges', '--format=%h %an: %s', `${base}..HEAD`).split('\n').filter(Boolean);
+  state.repo = { commits: commits.length, changes: [], compare: `https://github.com/${REPO}/compare/${base.slice(0, 12)}...${git('rev-parse', 'HEAD').slice(0, 12)}` };
+  const head = git('rev-parse', 'HEAD');
+  if (!commits.length) return;
+  const diff = git('diff', base, 'HEAD', '--', '.', ':!*.lock', ':!*package-lock.json', ':!site/vendor', ':!*.svg');
+  const { changes, findings } = agent({
+    root, result: CHANGES,
+    task: `These commits went into main since the last weekly report. Explain to the owner what changed, and search the changes for security bugs that they brought in. Look at the rest of the code where you need it. An empty list of findings is a good answer.
+
+<commits>
+${commits.slice(0, 200).join('\n')}
+</commits>
+
+<files>
+${git('diff', '--stat=140', base, 'HEAD').slice(-8000)}
+</files>
+
+<diff>
+${diff.slice(0, MAX_DIFF)}${diff.length > MAX_DIFF ? '\n[cut; read the other files with your tools]' : ''}
+</diff>
+
+${reported(state)}`,
+  });
+  Object.assign(state.repo, { changes, head }); // without them the next report starts at the same place again
+  remember(state, 'repo', findings);
+  if (findings.length) confirm(state);
+}
+
+// ---- from night to night
+
+function close(state, reason) {
+  state.items = state.items.filter((item) => {
+    const how = reason(item);
+    if (how) state.done.push({ title: item.title, how, url: item.published });
+    return !how;
+  });
+}
+
+const branchOf = (item) => `security/${item.fix.name}`;
+// Anybody can open a pull request from a fork whose branch has the same name.
+const pullRequest = (item) => ghJson('pr', 'list', '--repo', REPO, '--head', branchOf(item), '--state', 'all', '--limit', '50', '--json', 'url,state,isCrossRepository').find((p) => !p.isCrossRepository);
+
+// What the owner did with the fixes, and whether they still fit on main.
+function follow(state, weekly) {
+  close(state, (i) => i.fix?.patch && isMerged(root, i) && 'je v main');
+  close(state, (i) => i.published && pullRequest(i)?.state === 'CLOSED' && 'pull request si zavrel bez zlúčenia, už to nepripomínam');
+  for (const item of state.items.filter((i) => i.fix?.patch)) {
+    if (!applies(root, item.fix.patch)) again(item);
+    else if (weekly && !item.published) {
+      const fix = renewFix(root, item);
+      if (fix) item.fix = fix;
+      else again(item);
     }
-    const mail = compose({ kind: 'chyby vo vlastnom kóde', groups, runUrl: RUN_URL });
-    mail.text += '\n\nTieto chyby nie sú verejné. Repozitár verejný je, preto z patchu nevznikol ani testovací build. Zostavíš si ho u seba: git am <patch> a firmware/household/build.sh <doska>.\n';
-    send({ ...mail, attachments });
   }
-  const today = new Date().toISOString().slice(0, 10);
-  state.findings.push(...findings.map(({ title_sk, file }) => ({ title_sk, file, date: today })));
-  state.findings = state.findings.slice(-100);
+}
+
+function fixes(state) {
+  let cut;
+  for (const item of state.items.filter((i) => !i.fix).sort(bySeverity).slice(0, MAX_FIXES)) {
+    const fix = prepareFix(root, item);
+    item.tries = (item.tries ?? 0) + 1;
+    if (fix.patch && !fix.passed && item.tries < 3) item.unfinished = fix.patch; // once more tomorrow
+    else if (!fix.limit && !fix.error) Object.assign(item, { fix, unfinished: null });
+    else {
+      if (fix.unfinished) item.unfinished = fix.unfinished;
+      if (item.tries >= MAX_TRIES) item.fix = { files: [], error: fix.error ?? `agent ju nestihol ani za ${MAX_TRIES} nocí` };
+    }
+    saveState(state);
+    cut ??= fix.limit;
+    if (fix.limit === 'plan' || Date.now() > clock.end - 10 * 60e3) break;
+  }
+  if (cut) throw Object.assign(safe('Some fixes were cut off.'), { limit: cut });
+}
+
+// The agents stop at five in the morning in Prague. A run started by hand later in the day gets three hours.
+function bedtime(now = new Date()) {
+  const [h, m] = now.toLocaleTimeString('en-GB', { timeZone: 'Europe/Prague' }).split(':').map(Number);
+  return now.getTime() + Math.max((5 * 60 - h * 60 - m) * 60e3, h < 3 ? 0 : 180 * 60e3);
+}
+
+const STEPS = {
+  known: 'kontrola databáz a úradov', follow: 'kontrola starších opráv', review: 'hľadanie chýb vo vlastnom kóde',
+  repo: 'prehľad zmien v repe', fixes: 'príprava opráv', together: 'skúška všetkých patchov naraz',
+};
+
+async function night() {
+  if (!process.env.CLAUDE_CODE_OAUTH_TOKEN) throw safe('The secret CLAUDE_CODE_OAUTH_TOKEN is not set');
+  const state = loadState();
+  const weekly = process.env.WEEKLY === 'true' || weeklyDue(state);
+  output('weekly', weekly);
+  state.weekly ??= weekly ? null : day();
+  clock.end = bedtime();
+  console.log(`${weekly ? 'The weekly report is due' : 'No weekly report'}; agents work until ${new Date(clock.end).toISOString()}`);
+
+  const failed = [];
+  const step = async (name, work) => {
+    try {
+      await work();
+      delete state.notes[name];
+    } catch (e) {
+      state.notes[name] = `${STEPS[name]}: ${e.limit === 'plan' ? 'došiel limit predplatného' : e.limit ? 'nestihlo sa to do rána' : 'chyba'}${e.limit ? ', agent pokračuje ďalšiu noc' : ` (${e.message.split('\n')[0]})`}`;
+      // The log is public. What an agent was working on must not end up in it.
+      console.log(`${name}: ${e.safe || name === 'known' ? e.message : e.constructor.name}`);
+      if (!e.limit) failed.push(name);
+    }
+    saveState(state);
+  };
+
+  await step('known', () => known(state));
+  await step('follow', () => follow(state, weekly));
+  // From Saturday on, so that a limit of the plan still leaves a night or two.
+  const weekend = [0, 1, 6].includes(new Date(day()).getUTCDay());
+  if (!state.reviewed && (weekend || weekly)) await step('review', () => review(state));
+  if (weekly) await step('repo', () => repoChanges(state));
+  await step('fixes', () => fixes(state));
+  const own = state.items.filter((i) => i.kind === 'own' && i.fix?.patch && i.fix.passed);
+  if (weekly) await step('together', () => { state.together = own.length > 1 ? tryTogether(root, own) : null; });
   saveState(state);
+
+  const proposals = state.items.filter((i) => isPublic(i) && !i.published);
+  for (const item of proposals) writeProposal(PROPOSALS, item);
+  if (proposals.length) output('proposals', 'true');
+  const long = Object.entries(state.broken).filter(([, { days }]) => days % 14 === BROKEN_DAYS);
+  if (long.length) throw new Error(`No data for ${BROKEN_DAYS} days or more: ${long.map(([k, { error }]) => `${k} (${error})`).join(', ')}`);
+  if (failed.length) throw new Error(`These steps did not work: ${failed.join(', ')}`);
   console.log('Done.');
 }
 
-// ---- pull requests and test builds. These jobs run no agent; the first one can write but has no other secrets.
+// ---- pull requests and test builds. This job runs no agent; it can write but has no other secrets.
 
 function publish(dir) {
   const env = { ...gitIdentity(), GH_TOKEN: process.env.GH_TOKEN };
@@ -419,55 +418,81 @@ function publish(dir) {
   if (builds.length) output('builds', JSON.stringify(builds));
 }
 
-async function built() {
-  const env = { GH_TOKEN: process.env.GH_TOKEN };
-  const lines = [];
-  let failed = 0;
-  for (const { branch, workflow } of JSON.parse(process.env.BUILDS)) {
-    let latest;
-    for (let i = 0; i < 240 && latest?.status !== 'completed'; i++) { // two hours
-      if (i) await new Promise((r) => setTimeout(r, 30_000));
-      [latest] = JSON.parse(run('gh', ['run', 'list', '--repo', REPO, '--workflow', workflow, '--branch', branch, '--event', 'workflow_dispatch', '--limit', '1', '--json', 'status,conclusion,url'], { env }));
-    }
-    const ok = latest?.conclusion === 'success';
-    if (!ok) failed++;
-    lines.push(`${branch}`, `  ${workflow === 'firmware.yml' ? 'Firmvér pre všetky dosky' : 'Appka'}: ${ok ? 'hotový, testy prešli' : latest?.status === 'completed' ? 'ZLYHAL' : 'ešte beží'}`, `  ${latest?.url ?? ''}`, '');
+// ---- the e-mail. This job runs no agent either.
+
+const latestRun = (branch, workflow) =>
+  ghJson('run', 'list', '--repo', REPO, '--workflow', workflow, '--branch', branch, '--event', 'workflow_dispatch', '--limit', '1', '--json', 'status,conclusion,url')[0];
+
+async function report() {
+  requireMail();
+  const state = loadState();
+  const weekly = process.env.WEEKLY === 'true' || weeklyDue(state);
+  delete state.notes.night;
+  if (!['success', 'skipped', undefined].includes(process.env.NIGHT) && !Object.keys(state.notes).length) state.notes.night = 'dnešný beh agentov zlyhal';
+
+  const wait = JSON.parse(process.env.BUILDS || '[]');
+  for (let i = 0; i < 180 && wait.some(({ branch, workflow }) => latestRun(branch, workflow)?.status !== 'completed'); i++) { // 90 minutes
+    await new Promise((r) => setTimeout(r, 30_000));
   }
-  send({
-    subject: `[Holdline] testovací build: ${failed ? 'pozri výsledok' : 'hotový'}`,
-    text: [...lines, 'Súbory sú na stránke behu dole v časti Artifacts, na prvé nahratie káblom je firmware.factory.bin.',
-      'Build nie je podpísaný, jednotky ho cez Bluetooth neprijmú. Vydanie: zlúčiť pull request, vyskúšať na doske,',
-      'dať tag firmware-v<verzia> a na počítači s kľúčmi spustiť tools/sign-ci.sh firmware-v<verzia>.', ''].join('\n'),
-  });
-  console.log('Build report sent.');
+  const isUrgent = (i) => URGENT.includes(i.severity) && i.told !== (i.fix ? 'fix' : 'bug');
+  const questions = state.news.filter((n) => n.verdict === 'needs_human' && (weekly || (URGENT.includes(n.severity) && !n.told)));
+  const items = (weekly ? state.items : state.items.filter(isUrgent)).sort(bySeverity);
+  for (const item of state.items.filter(isPublic)) {
+    const pr = pullRequest(item);
+    const pushed = pr || ghJson('api', `repos/${REPO}/git/matching-refs/heads/${branchOf(item)}`).length;
+    item.published = pr?.url ?? (pushed ? `https://github.com/${REPO}/compare/main...${branchOf(item)}?expand=1` : null);
+    item.builds = pushed ? workflowsFor(item.fix.files).map((workflow) => ({ workflow, ...latestRun(branchOf(item), workflow) })) : [];
+  }
+
+  if (weekly || items.length || questions.length) {
+    const mail = { state, items, questions, runUrl: RUN_URL };
+    send({
+      ...(weekly ? weeklyMail(mail) : urgentMail(mail)),
+      attachments: items.filter((i) => i.fix?.patch && !i.published).map((i) => ({ name: `${i.fix.name}.patch`, data: i.fix.patch })),
+    });
+    console.log(weekly ? 'Weekly report sent.' : 'Report sent.');
+  } else console.log('Nothing urgent, no report.');
+  for (const i of items) i.told = i.fix ? 'fix' : 'bug';
+  for (const q of questions) q.told = true;
+  if (weekly) Object.assign(state, { weekly: day(), head: state.repo?.head ?? state.head, news: [], done: [], reviewed: null, repo: null });
+  saveState(state);
+}
+
+function drop(codes) {
+  const state = loadState();
+  const wanted = codes.split(/[\s,]+/).filter(Boolean);
+  const before = state.items.length;
+  state.items = state.items.filter((i) => !wanted.includes(i.code));
+  saveState(state);
+  console.log(`${before - state.items.length} of ${wanted.length} dropped.`);
+  if (before - state.items.length !== wanted.length) throw safe('A code was not found. The codes are in the last report.');
 }
 
 // ----
 
-const mode = process.argv[2];
+const [mode, argument] = process.argv.slice(2);
 const work = {
   async scan() {
-    const { items, candidates, problems } = await scan(root);
+    const { items, candidates, problems, releases } = await scan(root);
     for (const c of candidates) console.log([c.component, c.version, c.id, c.severity, c.title].join('\t'));
-    console.error(`${items.length} components, ${candidates.length} entries`, problems);
+    console.error(`${items.length} components, ${candidates.length} entries`, problems, releases.map((r) => `${r.repo} ${r.tag}`));
   },
-  known,
-  review,
+  night,
+  publish: async () => publish(argument),
+  report,
+  drop: async () => drop(argument ?? ''),
   'mail-test': async () => {
     send({ subject: '[Holdline] skúška', text: 'Security watch vie posielať maily. Toto je len skúška, nič netreba robiť.\n' });
     console.log('Test e-mail sent.');
   },
-  publish: async () => publish(process.argv[3]),
-  built,
 }[mode];
 if (!work) {
-  console.error('usage: watch.mjs scan|known|review|mail-test|publish <dir>|built');
+  console.error('usage: watch.mjs scan|night|publish <dir>|report|drop <codes>|mail-test');
   process.exit(1);
 }
 try {
   await work();
 } catch (e) {
-  // The log is public. What an agent was working on in a review must not end up in it.
-  console.error(mode === 'review' && !e.safe ? `Review failed: ${e.constructor.name}` : `Failed: ${e.message}`);
+  console.error(mode === 'report' && !e.safe ? `Failed: ${e.constructor.name}` : `Failed: ${e.message}`);
   process.exit(1);
 }

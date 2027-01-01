@@ -17,6 +17,9 @@ import { inventory, read, readPins } from './sources.mjs';
 // The agents share the usage limits of the plan with the owner's own chats, so only the search for new bugs uses Opus.
 const MODELS = { default: 'claude-sonnet-5-6', deep: 'claude-opus-5-6' };
 const MAX_TURNS = { default: 60, deep: 200 };
+const MINUTES = { default: 60, deep: 150 };
+// No agent works past this moment, so that the report is out in the morning. The watch sets it.
+export const clock = { end: Infinity };
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CLAUDE = join(HERE, 'node_modules/@anthropic-ai/claude-code/cli-wrapper.cjs');
 
@@ -231,8 +234,13 @@ Judge from the code, not from titles. Say when you are not sure. Do not make a p
 Fields that end in _sk are for the owner, who reads them in an e-mail: write them in Slovak, short and concrete, for somebody who knows the project. Use no markdown.
 Your tools are the only access you have: there is no shell and no network.`;
 
+// Not a failure: the next run goes on.
+const outOf = (message, limit = 'time') => Object.assign(safe(message), { limit });
+
 export function agent({ root, task, result, write = false, deep = false }) {
   if (!existsSync(CLAUDE)) throw safe('Claude Code is not installed: npm ci --ignore-scripts --prefix tools/security');
+  const time = Math.min((deep ? MINUTES.deep : MINUTES.default) * 60e3, clock.end - Date.now());
+  if (time < 5 * 60e3) throw outOf('The time for tonight is over.');
   const home = mkdtempSync(join(tmpdir(), 'holdline-agent-')); // an empty folder: no settings, no memory, no CLAUDE.md
   try {
     const r = spawnSync(process.execPath, [CLAUDE, '--print',
@@ -241,18 +249,19 @@ export function agent({ root, task, result, write = false, deep = false }) {
       '--tools', '', '--allowedTools', 'mcp__holdline', '--permission-mode', 'dontAsk', '--strict-mcp-config', '--setting-sources', '', '--no-session-persistence',
       '--mcp-config', JSON.stringify({ mcpServers: { holdline: { type: 'stdio', command: process.execPath, args: [join(HERE, 'mcp.mjs'), root, ...(write ? ['--write'] : [])] } } }),
     ], {
-      cwd: home, input: task, encoding: 'utf8', maxBuffer: 64e6, timeout: (deep ? 150 : 60) * 60e3,
+      cwd: home, input: task, encoding: 'utf8', maxBuffer: 64e6, timeout: time,
       env: {
         ...SAFE_ENV, CLAUDE_CONFIG_DIR: home, CLAUDE_CODE_OAUTH_TOKEN: process.env.CLAUDE_CODE_OAUTH_TOKEN,
         CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1', // a test run must not move to the background
         MCP_TOOL_TIMEOUT: String(20 * 60e3), MAX_MCP_OUTPUT_TOKENS: '60000',
       },
     });
+    if (r.error?.code === 'ETIMEDOUT') throw outOf('The agent ran out of time.');
     let answer;
     try { answer = JSON.parse(r.stdout); } catch { throw new Error(`Claude Code stopped with code ${r.status}`); }
     if (answer.structured_output && !answer.is_error) return answer.structured_output;
     const why = `${answer.subtype} ${answer.api_error_status ?? ''} ${answer.is_error ? answer.result ?? '' : ''}`;
-    if (/limit/i.test(why)) throw Object.assign(safe('The usage limit of the Claude plan is reached. The next run tries again.'), { limit: true });
+    if (/limit/i.test(why)) throw outOf('The usage limit of the Claude plan is reached.', 'plan');
     if (/40[13]|log ?in|token|authenticat/i.test(why)) throw safe('Claude does not accept CLAUDE_CODE_OAUTH_TOKEN. It is valid for one year: make a new one with "claude setup-token".');
     throw new Error(`Claude did not finish the task: ${String((answer.is_error && answer.result) || answer.subtype).slice(0, 300)}`);
   } finally {
