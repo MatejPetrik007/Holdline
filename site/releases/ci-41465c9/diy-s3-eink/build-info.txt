@@ -1,0 +1,9 @@
+board=diy-s3-eink
+version=0.0.5-dev
+holdline_commit=41465c913ad6d4dd8d28fe2751660e785b322e2b
+upstream=v2.8.4.518d1da (518d1da5acdee1ac7d61f186f7c8f7dc87c5210a)
+source_date_epoch=1798740996
+platformio=PlatformIO Core, version 6.2.0
+size=1511152
+sha256=06e5973a327ff521cf021b0cec59502dee469afe2b62eedb04f95d0d70afdc1d
+factory_sha256=bd30137f26274823fda7307cc10dbe04d8d858a66f8e4d99665b7d6af64c871e

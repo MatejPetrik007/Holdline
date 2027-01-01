@@ -1,0 +1,9 @@
+board=heltec-wireless-paper
+version=0.0.5-dev
+holdline_commit=41465c913ad6d4dd8d28fe2751660e785b322e2b
+upstream=v2.8.4.518d1da (518d1da5acdee1ac7d61f186f7c8f7dc87c5210a)
+source_date_epoch=1798740996
+platformio=PlatformIO Core, version 6.2.0
+size=1494480
+sha256=07af957c9b031b02448d3395f3f640e72352e06b3feda39e9f0dcb2663d069dc
+factory_sha256=71cb072ad86fc87f4e794aad0ec4d330568531f008610dd67efe6658a85a7580
