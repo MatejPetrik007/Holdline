@@ -4,7 +4,6 @@ name: Firmware
 # every target board. The SHA-256 of each image is published in the job summary, so that anyone can
 # rebuild a commit and compare (SPEC 7.1).
 on:
-  workflow_call: # from release.yml
   push:
     branches: ["**"]
     tags: ["firmware-v*"]

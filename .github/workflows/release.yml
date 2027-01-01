@@ -1,8 +1,7 @@
 name: Release
 
-# A tag v<version> builds and tests that commit and puts the Android app and the firmware of every board on the
-# Releases page. The version has to be the one in app/flutter/pubspec.yaml. The firmware here is not signed by the
-# publisher: it is for a first flash by cable. Signed updates are on the website (tools/sign.mjs).
+# A tag v<version> builds and tests that commit and puts the Android app on the Releases page. The version has to be the
+# one in app/flutter/pubspec.yaml. The firmware has tags and signatures of its own (tools/sign-ci.sh).
 # The app is signed with the permanent keys of the environment "release", if they are there: app/flutter/README.md.
 on:
   push:
@@ -21,11 +20,6 @@ jobs:
         run: |
           grep -F "version: ${GITHUB_REF_NAME#v}+" app/flutter/pubspec.yaml
 
-  firmware:
-    name: Firmware
-    needs: version
-    uses: ./.github/workflows/firmware.yml
-
   app:
     name: App (Flutter)
     needs: version
@@ -33,7 +27,7 @@ jobs:
 
   publish:
     name: Publish
-    needs: [firmware, app]
+    needs: app
     runs-on: ubuntu-24.04
     environment: release
     permissions:
@@ -47,16 +41,9 @@ jobs:
         with: { path: source, persist-credentials: false }
       - name: Collect the files
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          gh run download "$GITHUB_RUN_ID" --dir built
+          gh run download "$GITHUB_RUN_ID" --name holdline-flutter-android --dir built
           mkdir files
-          cp built/holdline-flutter-android/holdline.apk "files/holdline-app-$version-android.apk"
-          for info in built/*/build-info.txt; do
-            board="$(sed -n 's/^board=//p' "$info")"
-            grep -qx "version=$version" "$info"
-            cp "$(dirname "$info")/firmware.factory.bin" "files/holdline-firmware-$version-$board.factory.bin"
-            cp "$(dirname "$info")/firmware.bin" "files/holdline-firmware-$version-$board.bin"
-          done
+          cp built/holdline.apk "files/holdline-app-${GITHUB_REF_NAME#v}-android.apk"
       - name: Sign the app with the permanent keys
         env:
           ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
@@ -78,10 +65,10 @@ jobs:
         run: cd files && sha256sum -- * | tee SHA256SUMS
       - name: Publish
         run: |
-          # Without the real root keys the firmware trusts a published test key, whatever its version says.
+          # Without the real root keys there are only test units, whatever the version of the app says.
           test=""
           if [ ! -f source/firmware/household/keys/roots.json ]; then
-            test="**Test build. Not tried on real hardware yet and not for deployment.** The firmware pins the development root keys."
+            test="**Test build. Not tried with a real unit yet and not for deployment.**"
           fi
           signed="It is signed with a one-time key, so remove an older one before you install it."
           if [ -n "${ANDROID_SIGNED:-}" ]; then
@@ -90,17 +77,17 @@ jobs:
           cat > notes.md <<NOTES
           $test
 
-          ### Phone app
-          \`holdline-app-*-android.apk\` is the app for Android 8 and newer. $signed "Try it without a unit" works without hardware. For an iPhone it has to be built in Xcode: [how](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/app/flutter/README.md#build).
+          $(grep -v '^<!--' source/app/flutter/NEWS.md)
 
-          ### Firmware
-          One pair of files for each board:
-          - \`*.factory.bin\` for the first flash by cable (bootloader, partitions and application): [how](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/firmware/README.md#flash),
-          - \`*.bin\` is the application alone, for comparing with a build of your own.
+          ## 📦 Files
 
-          These files are not signed by the publisher, so a unit does not accept them as an update over Bluetooth. Signed releases are on [holdline.cz](https://holdline.cz).
+          - \`holdline-app-${GITHUB_REF_NAME#v}-android.apk\` is the phone app for Android 8 and newer. $signed
+          - "Try it without a unit" works without hardware.
+          - For an iPhone, [build the app in Xcode](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/app/flutter/README.md#build).
+
+          Signed firmware for the units is on [holdline.cz](https://holdline.cz/en/firmware#releases).
 
           \`SHA256SUMS\` lists the hashes of all files. Everything was built from commit $GITHUB_SHA.
           NOTES
-          gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Holdline $GITHUB_REF_NAME" \
+          gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Holdline app ${GITHUB_REF_NAME#v}" \
             --notes-file notes.md ${test:+--prerelease}
