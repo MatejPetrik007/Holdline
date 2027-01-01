@@ -149,52 +149,6 @@ node tools/sign.mjs cosign site/releases/v1.0.0 --key keys/ed25519.json --note-c
 
 `cosign` first checks the other signature and the hashes of the images. Only then does it sign and add the release to `site/releases.json`.
 
-## Security watch
-
-`.github/workflows/security-watch.yml` runs every night, looks for bugs that concern Holdline, prepares the fixes and writes to bezpecnost@holdline.cz.
-
-**The Monday report** comes every Monday morning, also when nothing needs to change. It lists:
-
-- fixes that are ready to push: why, what changes and how, the result of the tests, and what is left for you (a try on hardware, for example);
-- problems without a finished fix;
-- what changed outside: new versions of Meshtastic and the libraries, known bugs, advice of NIST, NSA, CISA and NÚKIB;
-- what changed in `main`, and what to watch out for because of it.
-
-Critical and high ones do not wait for Monday. Their e-mail comes the same morning.
-
-**What it looks at**
-
-- **Known bugs, every night.** `tools/security/sources.mjs` asks OSV, NVD and the GitHub advisories and release notes of the projects we use: npm, PyPI and Dart packages, GitHub Actions, Meshtastic, Crypto, mldsa-native, mlkem-native, ESP-IDF, RadioLib, NimBLE and the ESP32 hardware. Claude then checks each new entry against our code. At most 30 a night, so the first nights work through the backlog. A night without new entries does not use Claude.
-- **Cryptography, every night.** [`firmware/crypto.json`](firmware/crypto.json) lists which algorithms Holdline uses and for what, and under `target` what to move to. `tools/security/guidance.mjs` compares it with the [status that NIST gives each algorithm](https://csrc.nist.gov/projects/crypto-transitions/timelines) and reads the news of the authorities. A use is reported when none of its algorithms stays acceptable.
-- **Our own code, once a week.** One of four parts in turn (`protocol`, `module`, `tools`, `site`), and the changes of the week. A second agent tries to disprove every finding before it is reported.
-
-**How fixes arrive**
-
-- If only pinned versions change, or if an authority has publicly rejected an algorithm, the fix is a pull request with a test build of the firmware and the app. Merge it to push it.
-- Any other fix is a patch in the e-mail, because this repository is public and the bug would be too. The report has the commands: `git am -3 <files>`, `git push`.
-- Nothing is ever pushed to `main`. Before every Monday report the patches are brought up to date with `main` and tested again, alone and all together. A pull request that no longer fits is made anew.
-- Do not want one? Close the pull request, or run the workflow with the mode `drop` and the code from the report.
-- Test builds are not signed, so no unit takes them over Bluetooth. A release still needs you: merge, try it on a board, tag, and `tools/sign-ci.sh` on the computer with the keys.
-
-The agents have no shell, no network and no mail password, and cannot push. Code they changed is tested as another user, without a network and without secrets. What the jobs pass on to each other is encrypted.
-
-**Setup** (Settings → Secrets and variables → Actions):
-
-| Secret | Value |
-|---|---|
-| `CLAUDE_CODE_OAUTH_TOKEN` | Signs in with a Claude subscription, no API key. Make it with `npx @anthropic-ai/claude-code setup-token`; it is valid for one year. The watch does not run without it |
-| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` | Mail server and login that may send as `bezpecnost@holdline.cz` |
-| `SMTP_PORT` | Only if it is not 465 (TLS). Any other port uses STARTTLS |
-| `SMTP_FROM` | Only if the login is not the sender address |
-
-Also allow "GitHub Actions to create and approve pull requests" (Settings → Actions → General). Without it, the branch is pushed and the e-mail links to it. Then run the workflow by hand: `mail-test` sends a test e-mail, `report` does everything at once and sends the full report.
-
-The agents use the same usage limits as the owner's own chats, so they work at night and stop at five in the morning. When a limit is reached, the next night goes on where they stopped. Replacing an algorithm is the most expensive job and may take several nights.
-
-GitHub pauses scheduled workflows of a public repository after 60 days without activity and sends an e-mail about it.
-
-`node tools/security/watch.mjs scan` prints the list for the current pins, on any computer and without keys.
-
 ## Run locally
 
 ```bash
