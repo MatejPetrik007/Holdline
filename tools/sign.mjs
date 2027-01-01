@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const hex = (u8) => Buffer.from(u8).toString('hex');
 const unhex = (s) => new Uint8Array(Buffer.from(s, 'hex'));
-const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
+const sha512 = (buf) => createHash('sha512').update(buf).digest('hex');
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const fail = (msg) => { console.error(msg); process.exit(1); };
 
@@ -135,7 +135,7 @@ if (cmd === 'keygen') {
   writeFileSync(join(root, 'site', 'pubkey.json'), JSON.stringify(pub, null, 2) + '\n');
   console.log('Private key  ->', keyFile, '(keep offline, never commit; `split` separates the two keys)');
   console.log('Public key   -> site/pubkey.json');
-  for (const [alg, k] of Object.entries(pub)) console.log(`Fingerprint ${alg}: ${sha256(unhex(k))}`);
+  for (const [alg, k] of Object.entries(pub)) console.log(`Fingerprint ${alg}: ${sha512(unhex(k))}`);
 } else if (cmd === 'split') {
   const keys = await loadKeys();
   if (missingFrom(keys).length) fail(`The key file has no ${missingFrom(keys).join(', ')} key.`);
@@ -172,7 +172,7 @@ if (cmd === 'keygen') {
     upstream_commit: arg('commit', 'unknown'),
     built_at: new Date().toISOString(),
     signature_algs: ['ML-DSA-65', 'Ed25519'],
-    files: Object.entries(images).map(([name, data]) => ({ name, size: data.length, sha256: sha256(data) })),
+    files: Object.entries(images).map(([name, data]) => ({ name, size: data.length, sha512: sha512(data) })),
     note: arg('note', undefined),
   };
   const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest, null, 2) + '\n');
@@ -206,12 +206,12 @@ if (cmd === 'keygen') {
   for (const alg of Object.keys(sig)) if (!ALGS[alg] || !verifies(alg, sig[alg], manifestBytes, pub)) fail(`The ${alg} signature is not valid for ${pubFile}.`);
   for (const f of manifest.files) {
     const data = readFileSync(join(outDir, basename(f.name)));
-    if (data.length !== f.size || sha256(data) !== f.sha256) fail(`${f.name} does not match the manifest.`);
+    if (data.length !== f.size || sha512(data) !== f.sha512) fail(`${f.name} does not match the manifest.`);
   }
   const before = missingFrom(sig);
   if (!before.length) fail('Both signatures are there already.');
   console.log(`version ${manifest.version}, board ${manifest.board}, upstream ${manifest.upstream_commit}, built ${manifest.built_at}`);
-  for (const f of manifest.files) console.log(`${f.name}  sha256 ${f.sha256}`);
+  for (const f of manifest.files) console.log(`${f.name}  sha512 ${f.sha512}`);
   console.log('Compare the hash with your own build before you go on.');
   const priv = await loadKeys();
   if (!before.some((alg) => priv[alg])) fail(`This key file has no ${before.join(', ')} key.`);

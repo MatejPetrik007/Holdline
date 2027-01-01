@@ -54,11 +54,11 @@
       "note": "Set by the Bluetooth standard and cannot be changed here. Firmware updates and alerts are verified by their own signatures as well; a question can be read by whoever breaks the pairing nearby."
     },
     {
-      "id": "sha-256",
-      "name": "Hash of images, messages and derived keys",
-      "components": [{ "name": "SHA-256", "record": "SHA-256" }],
-      "where": ["firmware/household/core/hl_sha256.cpp", "tools/sign.mjs"],
-      "note": "Also inside HMAC-SHA-256 and HKDF."
+      "id": "hash",
+      "name": "Hash of images, messages, keys and derived keys",
+      "components": [{ "name": "SHA-512", "record": "SHA-512" }],
+      "where": ["firmware/household/core/hl_sha512.cpp", "firmware/household/core/hl_kem.cpp", "firmware/household/core/hl_manifest.cpp", "tools/hl/codec.mjs", "tools/sign.mjs", "site/app.js", "app/flutter/core/lib/src/release.dart"],
+      "note": "Also inside HMAC-SHA-512 and HKDF. Meshtastic itself still uses SHA-256 for the key of direct messages and for its proof of receipt, and so do the ESP32-S3 image format, Android's certificate fingerprints and GitHub; those are not ours to change."
     },
     {
       "id": "symmetric",

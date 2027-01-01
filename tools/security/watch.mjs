@@ -54,7 +54,7 @@ const ghJson = (...args) => JSON.parse(gh(...args));
 function addItem(state, { key, kind, area, title, severity, findings, refs = [] }) {
   const open = kind !== 'own' && state.items.find((i) => i.key === key);
   if (!open) {
-    const code = createHash('sha256').update([key, ...findings.map((f) => f.id)].join('\n')).digest('hex').slice(0, 6);
+    const code = createHash('sha512').update([key, ...findings.map((f) => f.id)].join('\n')).digest('hex').slice(0, 6);
     state.items.push({ code, key, kind, area, title, severity, findings, refs, since: day() });
     return;
   }

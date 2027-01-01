@@ -70,13 +70,13 @@ export default {
     },
     verify: {
       waiting: 'čekám na soubory: {n}/3',
-      hash: 'SHA-256 firmwaru odpovídá manifestu', sig: 'Podpis', sigOk: 'platný pro klíč vydavatele', sigBad: 'NEPLATNÝ nebo chybí',
+      hash: 'SHA-512 firmwaru odpovídá manifestu', noHash: 'Manifest nemá SHA-512. Vydání do 0.0.4-dev tady ověřit nejde.', sig: 'Podpis', sigOk: 'platný pro klíč vydavatele', sigBad: 'NEPLATNÝ nebo chybí',
       fp: 'Otisk klíče vydavatele', meta: 'Vydání', error: 'Nelze ověřit',
       pass: 'PASS · pravé vydání', fail: 'FAIL · nenahrávat', test: 'TEST · pravé, ale nenasazovat',
       testNote: 'Soubor opravdu vydal tento projekt, ale jde jen o testovací sestavení. Testovací firmware věří vývojovému klíči, který je veřejný, takže pro něj falešné varování podepíše kdokoli. Do domácnosti takový uzel nepatří.',
       compare: 'Porovnejte otisky klíčů výše s otisky zveřejněnými jinde, v README na GitHubu nebo na tištěné kartičce. Pokud se liší, výsledku PASS nevěřte.',
     },
-    releases: { testOnly: '<b>Zatím jsou tu jen testovací vydání.</b> Nejsou vyzkoušená na hardwaru a nejsou určená k nasazení.', board: 'Deska', commit: 'Upstream commit', built: 'Sestaveno', algs: 'Podpisové algoritmy', file: 'Soubor', size: 'Velikost', verify: 'Ověřit toto vydání', none: 'Zatím žádná vydání.' },
+    releases: { testOnly: '<b>Zatím jsou tu jen testovací vydání.</b> Nejsou vyzkoušená na hardwaru a nejsou určená k nasazení.', board: 'Deska', commit: 'Upstream commit', built: 'Sestaveno', algs: 'Podpisové algoritmy', file: 'Soubor', size: 'Velikost', verify: 'Ověřit toto vydání', none: 'Zatím žádná vydání.', noHash: 'není, starší vydání' },
     ask: { place: { cz: ['Kraj', 'Okres', 'Obec'], pl: ['Vojvodství (województwo)', 'Okres (powiat)', 'Obec (gmina)'], pick: 'Vyberte…', failed: 'Seznam obcí se nepodařilo načíst. Obnovte stránku nebo zvolte obecný dotaz.' }, tooShort: 'Napište prosím trochu víc, alespoň 10 znaků.', opened: 'V nové záložce se otevřel formulář na GitHubu. Odešlete ho tam. Po schválení se otázka přeloží a objeví se v kanálu níže.' },
     channel: { answered: 'zodpovězeno', pending: 'čeká na odpověď', authority: 'Odpověď', translatedFrom: 'přeloženo z', empty: 'Zatím tu nejsou žádné otázky.' },
     footer: DISCLAIMER + '<p><a href="#/crisis">72 hodin a blackout: co dělat při výpadku proudu</a></p>' + `<p class="stamp">Web nepoužívá cookies, nikoho nesleduje a nic nenačítá od třetích stran. Firmware ověřuje přímo ve vašem prohlížeči. <a href="{{REPO}}">Zdrojový kód je na GitHubu</a>, hardware má licenci CERN-OHL-S-2.0, firmware GPL-3.0.</p>`,
@@ -158,7 +158,7 @@ export default {
 <div class="grid">
   <div class="card"><div class="feature-icon">⌁</div><span class="num">01</span><h3>Zprávy bez internetu</h3><p>Uzly tvoří síť LoRa a zprávu si předávají jeden druhému. Nepotřebují k tomu internet, SIM karty ani mobilní síť. Které desky podporujeme, najdete na stránce <a href="#/hardware#boards">Hardware</a>.</p></div>
   <div class="card"><div class="feature-icon">▤</div><span class="num">02</span><h3>Úsporný E-Ink displej</h3><p>E-Ink drží poslední obraz i bez proudu, takže zprávu přečtete, i když se baterie vybije. Zapojení pinů je na stránce <a href="#/hardware#pins">Hardware</a>.</p></div>
-  <div class="card"><div class="feature-icon">✓</div><span class="num">03</span><h3>Ověřitelný firmware</h3><p>Každé vydání má manifest s hashi SHA-256, podepsaný postkvantovým algoritmem ML-DSA-65 (FIPS 204) a algoritmem Ed25519. Platný podpis dokazuje, že soubor pochází od vydavatele. Neznamená, že ho schválil nějaký úřad.</p></div>
+  <div class="card"><div class="feature-icon">✓</div><span class="num">03</span><h3>Ověřitelný firmware</h3><p>Každé vydání má manifest s hashi SHA-512, podepsaný postkvantovým algoritmem ML-DSA-65 (FIPS 204) a algoritmem Ed25519. Platný podpis dokazuje, že soubor pochází od vydavatele. Neznamená, že ho schválil nějaký úřad.</p></div>
   <a class="card" href="#/solar"><div class="feature-icon">☀</div><span class="num">04</span><h3>Běží na slunce</h3><p>Panel 2–6 W a jeden článek 18650 udrží uzel v chodu i v noci a za zataženo. →</p></a>
   <a class="card" href="#/hardware#pins"><div class="feature-icon">⚒</div><span class="num">05</span><h3>Hotový uzel, nebo vlastní stavba</h3><p>V navrhovaném modelu uzel dorazí složený a stačí zapojit solární panel a umístit ho. Schéma, zapojení pinů i seznam dílů jsou veřejné pro ty, kdo si chtějí postavit vlastní. →</p></a>
   <a class="card" href="#/access"><div class="feature-icon">⠿</div><span class="num">06</span><h3>Doplňky pro neslyšící a nevidomé</h3><p>K uzlu jsou navržené doplňky, například Braillova klávesnice a haptický náramek. Také jsou open source, takže si je můžete postavit. →</p></a>
@@ -169,7 +169,7 @@ export default {
 <div class="two">
   <div>
     <h2>Ověření firmwaru</h2>
-    <p>Stránka <a href="#/firmware#verify">Firmware</a> spočítá hash SHA-256 vašeho <code>.bin</code>, porovná ho s manifestem a ověří podpisy ML-DSA-65 a Ed25519 veřejným klíčem vydavatele. Všechno proběhne ve vašem prohlížeči. Zobrazený otisk klíče pak porovnejte s otiskem v repozitáři na GitHubu nebo na tištěné kartičce. Podrobnosti jsou na stránce <a href="#/security">Bezpečnost</a>.</p>
+    <p>Stránka <a href="#/firmware#verify">Firmware</a> spočítá hash SHA-512 vašeho <code>.bin</code>, porovná ho s manifestem a ověří podpisy ML-DSA-65 a Ed25519 veřejným klíčem vydavatele. Všechno proběhne ve vašem prohlížeči. Zobrazený otisk klíče pak porovnejte s otiskem v repozitáři na GitHubu nebo na tištěné kartičce. Podrobnosti jsou na stránce <a href="#/security">Bezpečnost</a>.</p>
     <p>Firmware Holdline je Meshtastic s naším modulem a úpravami. Jak ho sestavit a nahrát do desky, najdete na stránce <a href="#/firmware#flash">Firmware</a>, podrobnosti v <a href="{{REPO}}/blob/main/firmware/README.md" rel="noopener">repozitáři Holdline</a>.</p>
   </div>
   <div>
@@ -337,7 +337,7 @@ export default {
 sudo chown -R "$USER" /home/runner
 cd /home/runner/work/Holdline
 export PLATFORMIO_CORE_DIR=/home/runner/.platformio</code></pre></li>
-  <li><h3>Naklonujte repozitář Holdline</h3><p>Do <code>version</code> napište verzi, kterou chcete sestavit. Najdete ji nahoře v seznamu vydání.</p><pre><code>version=0.0.4-dev
+  <li><h3>Naklonujte repozitář Holdline</h3><p>Do <code>version</code> napište verzi, kterou chcete sestavit. Najdete ji nahoře v seznamu vydání.</p><pre><code>version=0.0.5-dev
 git clone https://github.com/MatejPetrik007/Holdline.git
 cd Holdline
 git checkout "firmware-v$version"</code></pre></li>
@@ -345,7 +345,7 @@ git checkout "firmware-v$version"</code></pre></li>
 source build/venv/bin/activate
 PIP_CONSTRAINT=firmware/household/constraints-build.txt pip install -r firmware/household/requirements-build.txt</code></pre></li>
   <li><h3>Sestavte firmware</h3><p>Pro jinou desku napište <code>heltec-vision-master-e213</code>, <code>heltec-vision-master-e290</code> nebo <code>diy-s3-eink</code>. První sestavení trvá asi 10 až 20 minut a zabere na disku 8 GB.</p><pre><code>HOLDLINE_VERSION="$version" firmware/household/build.sh heltec-wireless-paper</code></pre></li>
-  <li><h3>Porovnejte hash</h3><p>Skript nakonec vypíše <code>sha256</code> souboru <code>firmware.bin</code>. Ve složkách z kroku 2 má vyjít stejný jako u téhož vydání nahoře.</p></li>
+  <li><h3>Porovnejte hash</h3><p>Spočítejte hash SHA-512 souboru <code>firmware.bin</code>. Ve složkách z kroku 2 má vyjít stejný jako u téhož vydání nahoře.</p><pre><code>sha512sum build/out/heltec-wireless-paper/firmware.bin</code></pre></li>
   <li><h3>Nahrajte ho do desky</h3><p>Pro novou desku je v <code>build/out/heltec-wireless-paper/</code> soubor <code>firmware.factory.bin</code>. Dál pokračujte jako při <a href="#/firmware#flash">prvním nahrání kabelem</a>.</p></li>
 </ol>
 <p>Podrobnosti a testy bez hardwaru jsou v souboru <a href="{{REPO}}/blob/main/firmware/README.md" rel="noopener">firmware/README.md</a> v repozitáři Holdline. Holdline stojí na projektu <a href="https://github.com/meshtastic/firmware" rel="noopener">Meshtastic</a>.</p>`,
@@ -514,7 +514,7 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <details class="qa"><summary>Jakou frekvenci použít v Česku a Polsku?</summary><div><p>Pásmo EU 868 MHz. Firmware Holdline ho má nastavené napevno a jiné nepodporuje. Pro vlastní stavbu kupte rádio i anténu ve verzi 868 MHz.</p></div></details>
 <details class="qa"><summary>Displej zůstává prázdný. Co teď?</summary><div><p>U hotového uzlu zkontrolujte solární konektor a nechte baterii pár hodin nabíjet na denním světle. Pokud to nepomůže, <a href="#/faq#ask">položte otázku</a>. U vlastní stavby zkontrolujte zapojení BUSY a RST, ověřte, že model displeje ve variantě odpovídá vašemu panelu (2,13″ a 2,9″ mají jiné ovladače), a změřte 3,3 V na modulu. Na deskách Heltec se displej napájí přes Vext (GPIO45, LOW = zapnuto).</p></div></details>
 <details class="qa"><summary>Jak připojím uzel do sítě?</summary><div><p>Dodávané uzly by byly už připojené. Do vlastního uzlu nejdřív nahrajte firmware Holdline. Kanál a klíče sítě do něj pak kabelem nahraje krizové centrum. Postup: <a href="#/hardware#connect">Hardware → připojení vlastního uzlu</a>.</p></div></details>
-<details class="qa"><summary>Jak poznám, že je firmware pravý?</summary><div><p>Stránka <a href="#/firmware#verify">Firmware</a> v prohlížeči zkontroluje hash SHA-256 a podpisy ML-DSA-65 a Ed25519. Potom porovnejte otisk klíče s tím, který je v README na GitHubu.</p></div></details>
+<details class="qa"><summary>Jak poznám, že je firmware pravý?</summary><div><p>Stránka <a href="#/firmware#verify">Firmware</a> v prohlížeči zkontroluje hash SHA-512 a podpisy ML-DSA-65 a Ed25519. Potom porovnejte otisk klíče s tím, který je v README na GitHubu.</p></div></details>
 <details class="qa"><summary>Můžu si Braillovu klávesnici nebo haptický náramek připojit sám?</summary><div><p>Ano. Oba doplňky jsou open hardware. Klávesnice používá I²C na GPIO17/18, haptický náramek Pro sériový modul na GPIO15/16. Postup: <a href="#/access#build">Přístupnost → vlastní stavba</a>.</p></div></details>
 <details class="qa"><summary>Co mesh dělá při blackoutu?</summary><div><p>Doručuje zprávy dál, i když mobilní vysílače utichnou. Jak to vypadá, ukazuje <a href="#/demo">simulace blackoutu</a>.</p></div></details>
 <details class="qa"><summary>Můžu si tu psát s ostatními uživateli?</summary><div><p>Ne. Na webu lze jen položit otázku. Otázky a odpovědi se objevují v kanálu jen pro čtení a uživatelé je nemohou komentovat.</p></div></details>
@@ -555,13 +555,13 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 <p class="eyebrow">bezpečnostní model</p>
 <h1>Co chrání hash a podpisy firmwaru</h1>
 <h2>Rozdíl mezi hashem a podpisem</h2>
-<p><b>Hash SHA-256</b> je otisk souboru. Když se ve firmwaru změní jediný bit, hash vyjde úplně jiný. Manifest obsahuje očekávaný hash, takže stránka <a href="#/firmware#verify">Firmware</a> pozná, jestli se váš <code>.bin</code> bit po bitu shoduje se souborem, který sestavil vydavatel. Kdo ho sestavil, ale ze samotného hashe nepoznáte.</p>
+<p><b>Hash SHA-512</b> je otisk souboru. Když se ve firmwaru změní jediný bit, hash vyjde úplně jiný. Manifest obsahuje očekávaný hash, takže stránka <a href="#/firmware#verify">Firmware</a> pozná, jestli se váš <code>.bin</code> bit po bitu shoduje se souborem, který sestavil vydavatel. Kdo ho sestavil, ale ze samotného hashe nepoznáte.</p>
 <p><b>Podpis</b> je kryptografické razítko vydavatele na manifestu. Když někdo manifest upraví nebo firmware vymění, podpis přestane sedět. Stránka Firmware ho kontroluje klíčem vydavatele, který je součástí webu jako <code>pubkey.json</code>.</p>
 <h2>Proč postkvantová kryptografie</h2>
 <p>Dnešní podpisy, například Ed25519, stojí na matematice, kterou by budoucí velké kvantové počítače mohly prolomit. ML-DSA (FIPS 204) je standard NIST navržený tak, aby odolal i jim. Ed25519 zůstává vedle něj jako hybridní záloha.</p>
 <div class="callout"><p>Platný podpis dokazuje, že vydání zveřejnil držitel soukromého klíče tohoto webu. <b>Není</b> to schválení vládou, regulátorem ani jinou autoritou. Nepotvrzuje ani, že je firmware bezpečný, bez chyb nebo ve vaší zemi legální.</p></div>
 <h2>Jak ověřit veřejný klíč</h2>
-<p>Podpis je jen tak důvěryhodný jako klíč, kterým ho ověřujete. Stránka Firmware ukazuje otisk SHA-256 každého klíče vydavatele. Porovnejte ho s otiskem z jiného zdroje, například z README na GitHubu nebo z tištěné kartičky předané osobně. Pokud se liší, žádnému výsledku PASS nevěřte.</p>
+<p>Podpis je jen tak důvěryhodný jako klíč, kterým ho ověřujete. Stránka Firmware ukazuje otisk SHA-512 každého klíče vydavatele. Porovnejte ho s otiskem z jiného zdroje, například z README na GitHubu nebo z tištěné kartičky předané osobně. Pokud se liší, žádnému výsledku PASS nevěřte.</p>
 <h2>Co podepisování firmwaru neřeší</h2>
 <ul>
   <li>Šifrování zpráv. To zajišťuje Meshtastic vlastním mechanismem pro každý kanál, viz <a href="https://meshtastic.org/docs/overview/encryption/" rel="noopener">oficiální dokumentace</a>.</li>
@@ -570,9 +570,9 @@ Středoevropská zima (≈ 1 sluneční hodina): panel 5–6 W a 2 články ✓<
 </ul>
 <h2>Technický postup ověření</h2>
 <ol>
-  <li>Z obrazu firmwaru se přes WebCrypto spočítá SHA-256 a porovná se s hashi v <code>manifest.json</code>.</li>
+  <li>Z obrazu firmwaru se přes WebCrypto spočítá SHA-512 a porovná se s hashi v <code>manifest.json</code>.</li>
   <li>Přesné bajty <code>manifest.json</code> se ověří proti <code>manifest.sig</code> algoritmy ML-DSA-65 a Ed25519 z přibalené knihovny noble. Pro výsledek PASS musí sedět hash a zároveň platit podpisy všech algoritmů ze <code>signature_algs</code>.</li>
-  <li>Zobrazí se otisky klíčů (SHA-256 každého veřejného klíče), abyste je mohli porovnat s jiným zdrojem.</li>
+  <li>Zobrazí se otisky klíčů (SHA-512 každého veřejného klíče), abyste je mohli porovnat s jiným zdrojem.</li>
   <li>Nic se přitom nikam nenahrává.</li>
 </ol>
 <p>Vydavatelé podepisují vydání příkazem <code>node tools/sign.mjs</code>, viz README.</p>`,

@@ -2,7 +2,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart' show sha256;
+import 'package:crypto/crypto.dart' show sha512;
 import 'package:cryptography/cryptography.dart' show KeyPairType, Signature, SimplePublicKey;
 import 'package:cryptography/dart.dart' show DartEd25519;
 import 'package:pqcrypto/pqcrypto.dart' show DilithiumParams, MlDsa;
@@ -17,7 +17,7 @@ final class Release {
     required this.version,
     required this.versionText,
     required this.size,
-    required this.sha256,
+    required this.sha512,
     this.path = '',
     this.notes = const {},
   });
@@ -26,7 +26,7 @@ final class Release {
   final Version version;
   final String versionText;
   final int size;
-  final String sha256;
+  final String sha512;
 
   /// Where the three files are, relative to the site. Empty in a manifest.
   final String path;
@@ -35,7 +35,7 @@ final class Release {
   /// Larger than any application partition of the boards.
   static const maxImage = 8 * 1024 * 1024;
   static final _path = RegExp(r'^releases/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$');
-  static final _hash = RegExp(r'^[0-9a-f]{64}$');
+  static final _hash = RegExp(r'^[0-9a-f]{128}$');
 
   /// The unit's own rules (hl::checkInstallable).
   bool installableOn(UnitInfo unit) => board == unit.board && version > unit.versionFloor && (!version.preRelease || unit.testKeys);
@@ -73,7 +73,7 @@ final class Release {
           'name': 'holdline',
           'version': final String text,
           'board': final String board,
-          'files': [{'size': final int size, 'sha256': final String hash}, ...],
+          'files': [{'size': final int size, 'sha512': final String hash}, ...],
         }
         when size >= 1 && size <= maxImage && _hash.hasMatch(hash)) {
       final version = Version.parse(text);
@@ -83,7 +83,7 @@ final class Release {
         version: version,
         versionText: text,
         size: size,
-        sha256: hash,
+        sha512: hash,
         path: switch (o['path']) {
           final String p => p,
           _ => '',
@@ -163,13 +163,13 @@ final class Firmware {
     // Authentic from here on.
     final release = Release._of(_json(manifest));
     if (release == null) throw const BadFirmware('the manifest cannot be read');
-    if (image.length != release.size || hashOf(image) != release.sha256) {
+    if (image.length != release.size || hashOf(image) != release.sha512) {
       throw const BadFirmware('the image is not the one that was signed');
     }
     return Firmware._(release, manifest, signature, image);
   }
 
-  static String hashOf(Uint8List bytes) => sha256.convert(bytes).toString();
+  static String hashOf(Uint8List bytes) => sha512.convert(bytes).toString();
 
   static Map<String, Object?>? _json(Uint8List bytes) {
     try {

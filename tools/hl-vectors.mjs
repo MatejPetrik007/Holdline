@@ -17,8 +17,8 @@ import * as hl from './hl/codec.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, 'firmware', 'protocol', 'test-vectors');
-const { hex, sha256, concat, Type } = hl;
-const seed = (s) => sha256(new TextEncoder().encode(`holdline throwaway test key: ${s}`));
+const { hex, sha512, concat, Type } = hl;
+const seed = (s) => sha512(new TextEncoder().encode(`holdline throwaway test key: ${s}`)).slice(0, 32);
 
 // ---- throwaway keys
 function mkRoot(root_id, name) {

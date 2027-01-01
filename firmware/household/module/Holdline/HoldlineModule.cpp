@@ -14,7 +14,7 @@
 #include "Router.h"
 #include "airtime.h"
 #include "configuration.h"
-#include "core/hl_sha256.h"
+#include "core/hl_sha512.h"
 #include "main.h"
 #include "mesh/Channels.h"
 #include "mesh/generated/meshtastic/admin.pb.h"
@@ -206,8 +206,8 @@ HoldlineCopy holdlineCompareCopy(const meshtastic_MeshPacket *p)
 {
     if (p->which_payload_variant != meshtastic_MeshPacket_encrypted_tag || p->id == 0 || isFromUs(p))
         return HoldlineCopy::Same; // upstream knows what this node has sent itself
-    uint8_t digest[32];
-    hl::sha256(hl::Bytes(p->encrypted.bytes, p->encrypted.size), digest);
+    uint8_t digest[hl::kHashLen];
+    hl::sha512(hl::Bytes(p->encrypted.bytes, p->encrypted.size), digest);
     Heard *h = findHeard(getFrom(p), p->id);
     if (!h) { // the first copy: upstream's own history decides
         h = &heard[heardNext];

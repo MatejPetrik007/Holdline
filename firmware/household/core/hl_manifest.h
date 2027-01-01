@@ -1,6 +1,6 @@
 // Signed firmware releases (SPEC 7.1): the unit accepts exactly what the website's
 // verifier accepts: the manifest bytes signed with ML-DSA-65 AND Ed25519 by the publisher
-// keys (tools/sign.mjs), plus the SHA-256 of the image, the board and anti-rollback.
+// keys (tools/sign.mjs), plus the SHA-512 of the image, the board and anti-rollback.
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 #include "hl_base.h"
@@ -27,7 +27,7 @@ struct ReleaseInfo {
     char board[48] = {0};
     char file[32] = {0};
     uint32_t size = 0;
-    uint8_t sha256[32] = {0};
+    uint8_t sha512[64] = {0};
 };
 
 // 1. Verify both signatures over the exact manifest bytes (manifest.sig is the JSON

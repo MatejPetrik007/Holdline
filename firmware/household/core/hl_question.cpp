@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "hl_question.h"
 #include "hl_crypto.h"
-#include "hl_sha256.h"
+#include "hl_sha512.h"
 
 namespace hl
 {
@@ -43,11 +43,11 @@ Result sealQuestion(const uint8_t unit_key[32], uint32_t unit_id, uint32_t quest
 
 uint32_t questionRef(const uint8_t unit_key[32], uint32_t unit_id, uint32_t question_id)
 {
-    uint8_t in[8], mac[32];
+    uint8_t in[8], mac[kHashLen];
     wr32(in, unit_id);
     wr32(in + 4, question_id);
-    HmacSha256 h(unit_key, 32);
-    h.update((const uint8_t *)"HLv1-qref", 9);
+    HmacSha512 h(unit_key, 32);
+    h.update((const uint8_t *)"HLv2-qref", 9);
     h.update(in, 8);
     h.finish(mac);
     uint32_t v = rd32(mac);

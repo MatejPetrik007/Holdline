@@ -3,7 +3,7 @@
 #pragma once
 #include "../hl_crypto.h"
 #include "../hl_manifest.h"
-#include "../hl_sha256.h"
+#include "../hl_sha512.h"
 #include "../hl_unit.h"
 
 #include <fstream>

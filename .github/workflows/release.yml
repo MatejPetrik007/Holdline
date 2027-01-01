@@ -48,9 +48,9 @@ jobs:
         env:
           ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+          ANDROID_CERT_SHA512: ${{ vars.ANDROID_CERT_SHA512 }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE$ANDROID_CERT_SHA256" ]; then
+          if [ -z "$ANDROID_KEYSTORE$ANDROID_CERT_SHA512" ]; then
             echo "::warning::No permanent keys for the Android app (app/flutter/README.md). It keeps the one-time key of its build."
             exit 0
           fi
@@ -62,7 +62,7 @@ jobs:
           mv signed.apk "$apk"
           echo "ANDROID_SIGNED=1" >> "$GITHUB_ENV"
       - name: Checksums
-        run: cd files && sha256sum -- * | tee SHA256SUMS
+        run: cd files && sha512sum -- * | tee SHA512SUMS
       - name: Publish
         run: |
           # Without the real root keys there are only test units, whatever the version of the app says.
@@ -87,7 +87,7 @@ jobs:
 
           Signed firmware for the units is on [holdline.cz](https://holdline.cz/en/firmware#releases).
 
-          \`SHA256SUMS\` lists the hashes of all files. Everything was built from commit $GITHUB_SHA.
+          \`SHA512SUMS\` lists the hashes of all files. Everything was built from commit $GITHUB_SHA.
           NOTES
           gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Holdline app ${GITHUB_REF_NAME#v}" \
             --notes-file notes.md ${test:+--prerelease}

@@ -63,9 +63,9 @@ fi
 count=0
 for dir in "$ci"/holdline-*; do
   info="$dir/build-info.txt"
-  sha="$(shasum -a 256 "$dir/firmware.bin" | cut -d' ' -f1)"
-  factory="$(shasum -a 256 "$dir/firmware.factory.bin" | cut -d' ' -f1)"
-  for line in "board=${dir##*/holdline-}" "version=$version" "holdline_commit=$commit" "sha256=$sha" "factory_sha256=$factory"; do
+  sha="$(shasum -a 512 "$dir/firmware.bin" | cut -d' ' -f1)"
+  factory="$(shasum -a 512 "$dir/firmware.factory.bin" | cut -d' ' -f1)"
+  for line in "board=${dir##*/holdline-}" "version=$version" "holdline_commit=$commit" "sha512=$sha" "factory_sha512=$factory"; do
     grep -qxF "$line" "$info" || die "$dir: expected $line"
   done
   echo "${dir##*/holdline-}"

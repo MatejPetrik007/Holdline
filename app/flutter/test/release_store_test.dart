@@ -38,10 +38,10 @@ void main() {
   test('a release is downloaded once and stays on the phone', () async {
     final release = (await store.list()).first;
     final firmware = await store.download(release);
-    expect(firmware.release.sha256, release.sha256);
+    expect(firmware.release.sha512, release.sha512);
     online = false;
     asked.clear();
-    expect((await store.list()).first.sha256, release.sha256);
+    expect((await store.list()).first.sha512, release.sha512);
     expect((await store.download(release)).image, firmware.image);
     expect(asked, ['releases.json']);
   });
@@ -72,7 +72,7 @@ void main() {
     await File('${phone.path}/full').create();
     final full = ReleaseStore(folder: () async => Directory('${phone.path}/full'), keys: store.keys, fetch: store.fetch);
     final release = (await full.list()).first;
-    expect((await full.download(release)).release.sha256, release.sha256);
+    expect((await full.download(release)).release.sha512, release.sha512);
   });
 
   test('a copy on the phone has to be the promised release too', () async {
@@ -83,7 +83,7 @@ void main() {
       version: const Version(9, 9, 9),
       versionText: '9.9.9',
       size: release.size,
-      sha256: release.sha256,
+      sha512: release.sha512,
       path: release.path,
     );
     await expectLater(store.download(renamed), throwsA(isA<BadFirmware>()));
@@ -92,7 +92,7 @@ void main() {
   test('a copy that got damaged is downloaded again', () async {
     final release = (await store.list()).first;
     await store.download(release);
-    final image = File('${phone.path}/releases/${release.sha256}/firmware.bin');
+    final image = File('${phone.path}/releases/${release.sha512}/firmware.bin');
     await image.writeAsBytes((await image.readAsBytes())..[7] ^= 1);
     asked.clear();
     await store.download(release);
@@ -103,7 +103,7 @@ void main() {
     final [release, other, ...] = await store.list();
     change = (path, bytes) => path.endsWith('.bin') ? (bytes..[1000] ^= 1) : bytes;
     await expectLater(store.download(release), throwsA(isA<BadFirmware>()));
-    expect(Directory('${phone.path}/releases/${release.sha256}').existsSync(), isFalse);
+    expect(Directory('${phone.path}/releases/${release.sha512}').existsSync(), isFalse);
 
     // Properly signed, but not what the list has promised.
     change = (_, bytes) => bytes;
@@ -112,7 +112,7 @@ void main() {
       version: release.version,
       versionText: release.versionText,
       size: 8 << 20,
-      sha256: release.sha256,
+      sha512: release.sha512,
       path: other.path,
     );
     await expectLater(store.download(swapped), throwsA(isA<BadFirmware>()));
@@ -123,6 +123,6 @@ void main() {
     await store.download(first);
     await store.download(second);
     final kept = Directory('${phone.path}/releases').listSync().whereType<Directory>().map((d) => d.uri.pathSegments.reversed.elementAt(1));
-    expect(kept, [second.sha256]);
+    expect(kept, [second.sha512]);
   });
 }

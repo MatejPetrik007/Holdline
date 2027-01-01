@@ -22,7 +22,9 @@ sign_alone() { # <keystore> <alias> <signed.apk>
     --v4-signing-enabled false --out "$work/$3" "$work/app.apk"
 }
 sign_release() { # <keystore> <keystore with the expected fingerprints> <signed.apk>
-  ANDROID_CERT_SHA256="$(keytool -list -v -keystore "$work/$2" -storepass:env ANDROID_KEYSTORE_PASSWORD | sed -n 's/^.*SHA256: //p')" \
+  ANDROID_CERT_SHA512="$(for alias in holdline hybrid-classical hybrid-pqc; do
+    keytool -exportcert -keystore "$work/$2" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$alias" | sha512sum
+  done)" \
     ./sign-release.sh "$work/$1" "$work/once.apk" "$work/$3"
 }
 

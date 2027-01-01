@@ -28,9 +28,9 @@
 //   publisher <ed25519> <mldsa65> <board> <version>
 //                            accept signed updates like a real unit running <version> on <board>;
 //                            without it UPDATE_* answers Unsupported   -> publisher ok
-//   image                    the last installed update                 -> image <version> <size> <sha256> | image none
+//   image                    the last installed update                 -> image <version> <size> <sha512> | image none
 #include "../hl_local.h"
-#include "../hl_sha256.h"
+#include "../hl_sha512.h"
 #include "test_util.h"
 #include <iostream>
 
@@ -96,11 +96,11 @@ struct SimHost : LocalHost, Listener {
         if (!updating)
             return ed.empty() ? Result::Unsupported : Result::NotAuthorized;
         updating = false;
-        uint8_t digest[32];
-        Sha256 h;
+        uint8_t digest[kHashLen];
+        Sha512 h;
         h.update(Bytes(image.data(), image.size()));
         h.finish(digest);
-        if (image.size() != release.size || !ctEqual(digest, release.sha256, 32))
+        if (image.size() != release.size || !ctEqual(digest, release.sha512, kHashLen))
             return Result::BadSignature;
         const Version &v = release.version;
         runs = std::to_string(v.major) + "." + std::to_string(v.minor) + "." + std::to_string(v.patch) + (v.prerelease ? "-pre" : "");
@@ -264,7 +264,7 @@ int main(int argc, char **argv)
             printf("publisher %s\n", ok ? "ok" : "error");
         } else if (cmd == "image") {
             if (host.installed)
-                printf("image %s %u %s\n", host.runs.c_str(), host.release.size, hexOf(host.release.sha256, 32).c_str());
+                printf("image %s %u %s\n", host.runs.c_str(), host.release.size, hexOf(host.release.sha512, kHashLen).c_str());
             else
                 printf("image none\n");
         } else if (!cmd.empty())

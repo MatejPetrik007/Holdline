@@ -1,7 +1,7 @@
 name: Firmware
 
 # Tests the Holdline core and the whole firmware on the host and builds the firmware for
-# every target board. The SHA-256 of each image is published in the job summary, so that anyone can
+# every target board. The SHA-512 of each image is published in the job summary, so that anyone can
 # rebuild a commit and compare (SPEC 7.1).
 on:
   push:

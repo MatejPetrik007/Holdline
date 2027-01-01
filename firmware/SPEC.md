@@ -38,7 +38,7 @@ Security must **not** depend on keeping the public firmware secret. A unit that 
 | `firmware/household/variants/diy_s3_eink/` | Meshtastic variant for the DIY board (ESP32-S3-DevKitC-1 + SX1262 + SPI e-paper). Pin map in `variant.h`; marked "not yet tested on hardware". |
 | `site/pins.js` | Pin maps for the DIY board and the Heltec Wireless Paper, plus add-on pins |
 | `hardware/`, `hardware/addons/README.md` | Parts list, wiring, Braille keyboard and haptic band Pro reference designs |
-| `tools/sign.mjs` | Release signing: ML-DSA-65 (FIPS 204) + Ed25519 over a JSON manifest with SHA-256 per file |
+| `tools/sign.mjs` | Release signing: ML-DSA-65 (FIPS 204) + Ed25519 over a JSON manifest with SHA-512 per file |
 | `site/app.js` (`runVerify`), `site/vendor/noble.js` | In-browser verifier; the unit's update check must accept exactly what this accepts |
 | `site/pubkey.json`, `README.md` | Current publisher public keys and fingerprints |
 | `site/demo.js` | Reference behaviour: managed flooding, hop limit, per-node display language, translation modes, packet splitting |
@@ -184,10 +184,10 @@ STATUS: the report of section 5.9, encrypted like a QUESTION, single packet. REC
 
 ### 7.1 Firmware authenticity (post-quantum)
 
-- Every public release is a manifest (`tools/sign.mjs` format: name, version, board, upstream commit, build time, files with SHA-256) signed with **both ML-DSA-65 and Ed25519**. A release is valid only if **both** signatures verify against the publisher keys pinned in the currently installed firmware.
+- Every public release is a manifest (`tools/sign.mjs` format: name, version, board, upstream commit, build time, files with SHA-512) signed with **both ML-DSA-65 and Ed25519**. A release is valid only if **both** signatures verify against the publisher keys pinned in the currently installed firmware.
 - The unit accepts an update (USB serial; BLE OTA optional) only after verifying the manifest and the image hash. Anti-rollback: refuse a version lower than the one stored in a monotonic counter (eFuse or protected NVS).
 - Use ESP32-S3 **Secure Boot V2** and flash encryption on production units. Secure Boot is not post-quantum; it protects the boot chain, and the PQ signature protects the update path. Document this clearly.
-- **Reproducible builds**: a pinned toolchain (PlatformIO platform and package versions, Docker image digest) so that anyone can rebuild a tagged release and get the same SHA-256 as the signed manifest. CI publishes the hash for every tag.
+- **Reproducible builds**: a pinned toolchain (PlatformIO platform and package versions, Docker image digest) so that anyone can rebuild a tagged release and get the same SHA-512 as the signed manifest. CI publishes the hash for every tag.
 - The website verifier (`site/app.js` → `runVerify`) and the unit must agree byte for byte on what is signed: the exact `manifest.json` bytes.
 
 ### 7.2 Alert authenticity over LoRa

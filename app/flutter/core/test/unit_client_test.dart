@@ -3,7 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart' show Hmac, sha256;
+import 'package:crypto/crypto.dart' show Hmac, sha512;
 import 'package:cryptography/cryptography.dart' show SimpleKeyPair, SimplePublicKey;
 import 'package:cryptography/dart.dart' show DartEd25519;
 import 'package:holdline_core/holdline_core.dart';
@@ -36,7 +36,7 @@ class Publisher {
         'version': version,
         'board': board,
         'files': [
-          {'name': 'firmware.bin', 'size': image.length, 'sha256': Firmware.hashOf(image)},
+          {'name': 'firmware.bin', 'size': image.length, 'sha512': Firmware.hashOf(image)},
         ],
       }),
     );
@@ -56,7 +56,7 @@ class Publisher {
 /// section 9). [type]: 3 for a question, 7 for a report.
 String receipt(int type, int id) {
   final unit = le32(int.parse(vectors['unit.unit_id']!));
-  final code = Hmac(sha256, unhex(vectors['unit.key']!)).convert([...ascii.encode('HLv1-rcpt'), type, ...unit, ...le32(id)]);
+  final code = Hmac(sha512, unhex(vectors['unit.key']!)).convert([...ascii.encode('HLv2-rcpt'), type, ...unit, ...le32(id)]);
   return toHex(Uint8List.fromList([1, 8, ...le32(id + 1000), 0, 1, ...Uint8List(6), ...code.bytes.take(4)]));
 }
 

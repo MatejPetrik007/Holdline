@@ -50,7 +50,7 @@ export function releasesHtml(list, strings, l) {
   const version = (r) => `<span class="ver">v${esc(r.version)}</span> <span class="when">${R.built} ${esc(fmtDate(r.built_at, l))}</span>`;
   const files = (r) => `${(r.notes?.[l] || r.note) ? `<p class="small">${esc(r.notes?.[l] || r.note)}</p>` : ''}
     <dl class="meta"><dt>${R.board}</dt><dd><code>${esc(r.board)}</code></dd><dt>${R.commit}</dt><dd><code>${esc(r.upstream_commit)}</code></dd><dt>${R.algs}</dt><dd>${esc((r.signature_algs || []).join(' + '))}</dd></dl>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${R.file}</th><th>${R.size}</th><th>SHA-256</th></tr></thead><tbody>${(r.files || []).map((f) => `<tr><td><a href="/${esc(r.path)}/${esc(f.name)}" download>${esc(f.name)}</a></td><td>${f.size.toLocaleString(LOCALE[l])} B</td><td><code class="hash">${esc(f.sha256)}</code></td></tr>`).join('')}</tbody></table></div>
+    <div class="tbl-wrap"><table class="tbl files"><thead><tr><th>${R.file}</th><th>${R.size}</th><th>SHA-512</th></tr></thead><tbody>${(r.files || []).map((f) => `<tr><td><a href="/${esc(r.path)}/${esc(f.name)}" download>${esc(f.name)}</a></td><td>${f.size.toLocaleString(LOCALE[l])} B</td><td>${f.sha512 ? `<code class="hash">${esc(f.sha512)}</code>` : R.noHash}</td></tr>`).join('')}</tbody></table></div>
     <p class="links"><a href="/${esc(r.path)}/manifest.json" download>manifest.json</a> · <a href="/${esc(r.path)}/manifest.sig" download>manifest.sig</a> · <a href="${href('firmware', l, 'verify')}">${R.verify} →</a></p>`;
   return notice + [...boards.values()].map(([newest, ...older]) => `<details class="qa release">
     <summary><span class="name">${esc(newest.board)} <span class="ver">v${esc(newest.version)}</span></span>${pill(newest)}</summary><div>

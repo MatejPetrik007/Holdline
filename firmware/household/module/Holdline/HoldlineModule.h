@@ -109,7 +109,7 @@ constexpr uint32_t kEmptySleepS = 3600; // with an empty battery the unit looks 
 // Signed update (SPEC 7.1). begin(): manifest || signature JSON, as uploaded.
 hl::Result updateBegin(hl::Bytes manifest, hl::Bytes signature);
 hl::Result updateWrite(hl::Bytes chunk);
-hl::Result updateFinish(); // verifies size and SHA-256, switches the boot partition
+hl::Result updateFinish(); // verifies size and SHA-512, switches the boot partition
 hl::Version firmwareFloor();
 // The running firmware has shown whether it works. If it was just installed, this keeps it or goes back to the
 // previous one. Only a version that works raises the floor.

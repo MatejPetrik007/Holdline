@@ -18,7 +18,7 @@ import 'package:universal_ble/universal_ble.dart';
 const cs = Strings('cs');
 
 Release release(String version) =>
-    Release(board: 'heltec-wireless-paper', version: Version.parse(version)!, versionText: version, size: 1457904, sha256: '');
+    Release(board: 'heltec-wireless-paper', version: Version.parse(version)!, versionText: version, size: 1457904, sha512: '');
 
 UnitInfo unit({bool activated = true, bool router = false, bool testKeys = false, bool reports = true, String language = 'cs'}) => UnitInfo(
   activated: activated,
