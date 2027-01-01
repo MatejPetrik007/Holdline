@@ -59,7 +59,7 @@ cmake --build build/core -j
 ctest --test-dir build/core --output-on-failure
 ```
 
-This runs more than 1,000 checks against the test vectors (codec, signatures, bulletins and revocation, forged and altered parts, stolen keys and the clock, tampered storage, relay policy and rate limits, questions, reports and receipts, key agreement, the provisioning protocol of the local link, the signed demo release from `site/releases/`) and the flooding simulator on the website demo's topology. `build/core/hl_unit_sim` is a unit on stdin/stdout for testing other tooling; its commands are at the top of [`household/core/test/hl_unit_sim.cpp`](household/core/test/hl_unit_sim.cpp). A small crisis centre that talks to it:
+This runs more than 1,000 checks against the test vectors (codec, signatures, bulletins and revocation, forged and altered parts, stolen keys and the clock, tampered storage, relay policy and rate limits, questions, reports and receipts, key agreement, the provisioning protocol of the local link, a signed release from `site/releases/`) and the flooding simulator on the website demo's topology. `build/core/hl_unit_sim` is a unit on stdin/stdout for testing other tooling; its commands are at the top of [`household/core/test/hl_unit_sim.cpp`](household/core/test/hl_unit_sim.cpp). A small crisis centre that talks to it:
 
 ```bash
 node tools/hl/centre-example.mjs build/core/hl_unit_sim

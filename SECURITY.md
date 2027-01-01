@@ -12,4 +12,4 @@ Holdline is meant to carry civil-protection alerts, so please report a vulnerabi
 
 ## Supported versions
 
-There is no production release yet. The builds on the website are test and demo builds: they trust a public development key and are not for deployment. Fixes go to `main`.
+There is no production release yet. The builds on the website are test builds: they trust a public development key and are not for deployment. Fixes go to `main`.

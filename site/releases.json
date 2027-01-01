@@ -286,30 +286,5 @@
       "pl": "Wydanie TESTOWE: kompilacja z CI dla commita Holdline 6a93dcc (deweloperskie klucze główne, nietestowane na sprzęcie). Nie do wdrożenia."
     },
     "path": "releases/ci-6a93dcc/heltec-wireless-paper"
-  },
-  {
-    "name": "holdline",
-    "version": "0.0.1-demo",
-    "board": "heltec-wireless-paper",
-    "upstream_commit": "DEMO-not-a-real-build",
-    "built_at": "2026-11-28T22:42:25.625Z",
-    "signature_algs": [
-      "ML-DSA-65",
-      "Ed25519"
-    ],
-    "files": [
-      {
-        "name": "firmware.bin",
-        "size": 4096,
-        "sha256": "f2e4bb5ecd498b26931440cca9d2ce58fd350fc3297754fb3b48de7025db9ebd"
-      }
-    ],
-    "note": "DEMO release: random bytes, NOT real firmware. Use it only to try the verifier.",
-    "path": "releases/demo-0.0.1",
-    "notes": {
-      "en": "Demo version for verifying a firmware build. Do not flash it to a device.",
-      "cs": "Demo verze pro ověření buildu firmwaru. Nenahrávej ji do zařízení.",
-      "pl": "Wersja demo do weryfikacji kompilacji firmware'u. Nie wgrywaj jej na urządzenie."
-    }
   }
 ]

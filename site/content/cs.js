@@ -73,10 +73,10 @@ export default {
       hash: 'SHA-256 firmwaru odpovídá manifestu', sig: 'Podpis', sigOk: 'platný pro klíč vydavatele', sigBad: 'NEPLATNÝ nebo chybí',
       fp: 'Otisk klíče vydavatele', meta: 'Vydání', error: 'Nelze ověřit',
       pass: 'PASS · pravé vydání', fail: 'FAIL · nenahrávat', test: 'TEST · pravé, ale nenasazovat',
-      testNote: 'Soubor opravdu vydal tento projekt, ale jde jen o testovací nebo ukázkové sestavení. Testovací firmware věří vývojovému klíči, který je veřejný, takže pro něj falešné varování podepíše kdokoli. Do domácnosti takový uzel nepatří.',
+      testNote: 'Soubor opravdu vydal tento projekt, ale jde jen o testovací sestavení. Testovací firmware věří vývojovému klíči, který je veřejný, takže pro něj falešné varování podepíše kdokoli. Do domácnosti takový uzel nepatří.',
       compare: 'Porovnejte otisky klíčů výše s otisky zveřejněnými jinde, v README na GitHubu nebo na tištěné kartičce. Pokud se liší, výsledku PASS nevěřte.',
     },
-    releases: { testOnly: '<b>Zatím jsou tu jen testovací a ukázková vydání.</b> Nejsou vyzkoušená na hardwaru a nejsou určená k nasazení.', board: 'Deska', commit: 'Upstream commit', built: 'Sestaveno', algs: 'Podpisové algoritmy', file: 'Soubor', size: 'Velikost', verify: 'Ověřit toto vydání', none: 'Zatím žádná vydání.' },
+    releases: { testOnly: '<b>Zatím jsou tu jen testovací vydání.</b> Nejsou vyzkoušená na hardwaru a nejsou určená k nasazení.', board: 'Deska', commit: 'Upstream commit', built: 'Sestaveno', algs: 'Podpisové algoritmy', file: 'Soubor', size: 'Velikost', verify: 'Ověřit toto vydání', none: 'Zatím žádná vydání.' },
     ask: { place: { cz: ['Kraj', 'Okres', 'Obec'], pl: ['Vojvodství (województwo)', 'Okres (powiat)', 'Obec (gmina)'], pick: 'Vyberte…', failed: 'Seznam obcí se nepodařilo načíst. Obnovte stránku nebo zvolte obecný dotaz.' }, tooShort: 'Napište prosím trochu víc, alespoň 10 znaků.', opened: 'V nové záložce se otevřel formulář na GitHubu. Odešlete ho tam. Po schválení se otázka přeloží a objeví se v kanálu níže.' },
     channel: { answered: 'zodpovězeno', pending: 'čeká na odpověď', authority: 'Odpověď', translatedFrom: 'přeloženo z', empty: 'Zatím tu nejsou žádné otázky.' },
     footer: DISCLAIMER + '<p><a href="#/crisis">72 hodin a blackout: co dělat při výpadku proudu</a></p>' + `<p class="stamp">Web nepoužívá cookies, nikoho nesleduje a nic nenačítá od třetích stran. Firmware ověřuje přímo ve vašem prohlížeči. <a href="{{REPO}}">Zdrojový kód je na GitHubu</a>, hardware má licenci CERN-OHL-S-2.0, firmware GPL-3.0.</p>`,
@@ -317,7 +317,7 @@ export default {
   <label class="drop" data-kind="manifest"><b>manifest.json</b><span class="small">obsahuje hash souboru</span><span class="fname">přetáhněte soubor nebo klikněte</span><input type="file" accept=".json,application/json"></label>
   <label class="drop" data-kind="sig"><b>manifest.sig</b><span class="small">{ "ML-DSA-65": "…", "Ed25519": "…" }</span><span class="fname">přetáhněte soubor nebo klikněte</span><input type="file"></label>
 </div>
-<div class="cta" style="margin-top:0"><button class="btn" id="v-demo" type="button">Vyzkoušet na ukázkovém vydání</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">čekám na soubory: 0/3</span></div>
+<div class="cta" style="margin-top:0"><button class="btn" id="v-try" type="button">Vyzkoušet na nejnovějším vydání</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">čekám na soubory: 0/3</span></div>
 <div id="v-result" aria-live="polite"></div>
 
 <h2 id="flash">První nahrání kabelem</h2>

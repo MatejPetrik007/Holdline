@@ -1743,10 +1743,10 @@ static void testReportNote()
 
 static void testManifest()
 {
-    auto manifest = readFile(repoRoot + "/site/releases/demo-0.0.1/manifest.json");
-    auto sig = readFile(repoRoot + "/site/releases/demo-0.0.1/manifest.sig");
+    auto manifest = readFile(repoRoot + "/site/releases/ci-bdfc733/heltec-wireless-paper/manifest.json");
+    auto sig = readFile(repoRoot + "/site/releases/ci-bdfc733/heltec-wireless-paper/manifest.sig");
     auto pub = readFile(repoRoot + "/site/pubkey.json");
-    auto image = readFile(repoRoot + "/site/releases/demo-0.0.1/firmware.bin");
+    auto image = readFile(repoRoot + "/site/releases/ci-bdfc733/heltec-wireless-paper/firmware.bin");
     Bytes edHex, pqHex;
     CHECK(jsonGet(B(pub), "Ed25519", edHex) && jsonGet(B(pub), "ML-DSA-65", pqHex));
     std::vector<uint8_t> ed(32), pq(kMldsaPubLen);
@@ -1763,7 +1763,7 @@ static void testManifest()
     uint8_t d[32];
     sha256(B(image), d);
     CHECK(memcmp(d, rel.sha256, 32) == 0);
-    CHECK(rel.version.prerelease && rel.version.patch == 1);
+    CHECK(rel.version.prerelease && rel.version.patch == 4);
 
     auto m2 = manifest;
     m2[30] ^= 1;
@@ -1783,7 +1783,7 @@ static void testManifest()
     CHECK(verifyManifest(B(manifest), B(sig), keys, rel) == Result::Ok);
     Version floor;
     CHECK(checkInstallable(rel, "heltec-wireless-paper", floor, true) == Result::Ok);
-    CHECK(checkInstallable(rel, "heltec-wireless-paper", floor, false) == Result::NotAuthorized); // demo/pre-release on a production unit
+    CHECK(checkInstallable(rel, "heltec-wireless-paper", floor, false) == Result::NotAuthorized); // pre-release on a production unit
     CHECK(checkInstallable(rel, "diy-s3-eink", floor, true) == Result::Unsupported);
     Version v;
     CHECK(parseVersion("1.4.2", 5, v) && v.major == 1 && v.minor == 4 && v.patch == 2 && !v.prerelease);
