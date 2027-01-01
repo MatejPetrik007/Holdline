@@ -10,7 +10,7 @@ Written in Dart with Flutter, one code base for Android and iPhone. What the app
 |---|---|
 | `core` | Protocol, checks of a release, demo unit, and the reading and writing order over Bluetooth. Plain Dart, no Flutter |
 | `lib` | Bluetooth, downloads, state, screens |
-| `android`, `ios` | The frame that every Flutter app has. Its few lines of Kotlin and Swift start the app, keep the screen on and open the phone's settings |
+| `android`, `ios` | The frame that every Flutter app has. Its few lines of Kotlin and Swift start the app, keep the screen on, open the phone's settings and keep the language of the app |
 | `lib/strings.g.dart` | Texts, written by `node app/strings/generate.mjs` from `app/strings/strings.json` |
 | `assets/pubkey.json` | Copy of `site/pubkey.json`. A test fails when they differ |
 | `test` | The app with a make-believe Bluetooth behind the plugin, downloads, readability |
@@ -26,7 +26,7 @@ flutter build apk --debug           # build/app/outputs/flutter-apk/app-debug.ap
 flutter run                         # on a connected phone
 ```
 
-A ready APK is on the [Releases page](https://github.com/MatejPetrik007/Holdline/releases), together with the firmware. Every push also builds one: GitHub → Actions → App (Flutter) → the run → Artifacts → `holdline-flutter-android`, compiled ahead and signed with a one-time key. `holdline-flutter-android-debug` is the slower one for developers.
+A ready APK is on the [Releases page](https://github.com/MatejPetrik007/Holdline/releases). Every push also builds one: GitHub → Actions → App (Flutter) → the run → Artifacts → `holdline-flutter-android`, compiled ahead and signed with a one-time key. `holdline-flutter-android-debug` is the slower one for developers.
 
 ### The permanent Android keys
 
@@ -60,7 +60,7 @@ There are three of them, in one file:
    keytool -list -v -keystore holdline-android.jks | sed -n 's/^.*SHA256: //p' | gh variable set ANDROID_CERT_SHA256 --env release --repo MatejPetrik007/Holdline
    ```
 
-For each release raise the number after `+` in `pubspec.yaml`. Android refuses a lower one.
+For each release raise the version in `pubspec.yaml`, also the number after `+`, because Android refuses a lower one. Write what is new into [`NEWS.md`](NEWS.md); `release.yml` puts it on the Releases page. Then push the tag `v<version>`.
 
 **iPhone:** run `flutter build ios --config-only` once, open `ios/Runner.xcworkspace` in Xcode on a Mac, choose your team under Signing & Capabilities, and run. A free Apple account is enough for your own iPhone (the app then works for 7 days). TestFlight and the App Store need the paid Apple Developer Program. A release for Google Play or the App Store needs signing keys of your own; there are none here.
 

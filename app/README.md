@@ -10,7 +10,11 @@ An app for Android and iPhone that connects to a household unit over Bluetooth a
 
 A unit with firmware up to 0.0.3 knows no confirmations and no reports. The app then leaves them out.
 
-It is written in Dart with Flutter, one code base for both systems. Texts are in Czech, Polish and English, like the unit's. On the phone it is called Holdline, and its id is `cz.holdline.app`.
+It is written in Dart with Flutter, one code base for both systems. On the phone it is called Holdline, and its id is `cz.holdline.app`.
+
+A menu at the bottom leads to four pages: the alert, the question, the unit and the settings. An alert that nobody has confirmed, and a running update, show above the menu on the other pages.
+
+Texts are in Czech, Slovak, Polish and English. The app takes the language of the phone, or the one that the person chooses under Settings. Android (from 13) and iOS offer that choice in their own settings as well, and both places change the same value. The unit has a language of its own: Czech, Polish or English.
 
 Version 0.0.1 was called "Holdline Flutter" and had the id `cz.holdline.app.flutter`. A phone takes it for a different app, so remove it by hand.
 

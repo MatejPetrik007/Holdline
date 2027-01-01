@@ -7,18 +7,24 @@ import '../phone.dart';
 import 'common.dart';
 
 class ConnectScreen extends StatelessWidget {
-  const ConnectScreen(this.model, this.link, {super.key});
+  const ConnectScreen(this.model, this.link, {super.key, required this.onLanguage});
   final HoldlineModel model;
   final Link link;
+  final VoidCallback onLanguage;
 
   @override
   Widget build(BuildContext context) {
     final t = context.strings;
     return Screen(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       spacing: 20,
       children: [
-        Text('Holdline', style: context.texts.titleMedium!.copyWith(color: context.colors.primary)),
+        Brand(
+          // For a person who cannot read the rest of this page.
+          action: Tooltip(
+            message: t.appLanguage,
+            child: TextButton.icon(onPressed: onLanguage, icon: const Icon(Icons.language), label: Text(languageNames[t.language]!)),
+          ),
+        ),
         Semantics(header: true, child: Text(t.connectTitle, style: context.texts.headlineLarge)),
         ...switch (link) {
           Connecting(:final name) => _waiting(context, t.connectConnecting(name), t.connectPin),

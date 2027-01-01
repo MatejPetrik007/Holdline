@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holdline/bluetooth.dart';
+import 'package:holdline/language.dart';
 import 'package:holdline/model.dart';
 import 'package:holdline/release_store.dart';
 import 'package:holdline/strings.g.dart';
@@ -19,9 +20,9 @@ const cs = Strings('cs');
 Release release(String version) =>
     Release(board: 'heltec-wireless-paper', version: Version.parse(version)!, versionText: version, size: 1457904, sha256: '');
 
-UnitInfo unit({bool activated = true, bool testKeys = false, bool reports = true, String language = 'cs'}) => UnitInfo(
+UnitInfo unit({bool activated = true, bool router = false, bool testKeys = false, bool reports = true, String language = 'cs'}) => UnitInfo(
   activated: activated,
-  router: false,
+  router: router,
   reports: reports,
   testKeys: testKeys,
   unitId: 0x0a0b0c0d,
@@ -195,12 +196,18 @@ class FakeRadio extends UniversalBlePlatform {
 
 extension Going on WidgetTester {
   /// Starts the app in Czech. The model ends with the test.
-  Future<HoldlineModel> start({ReleaseStore? store}) async {
+  Future<HoldlineModel> start({ReleaseStore? store, AppLanguage? language}) async {
     platformDispatcher.localesTestValue = const [Locale('cs')];
     addTearDown(platformDispatcher.clearLocalesTestValue);
     final model = HoldlineModel(PhoneBluetooth(), store ?? DemoStore());
-    await pumpWidget(_Owner(model));
+    await pumpWidget(_Owner(model, language ?? AppLanguage()));
     return model;
+  }
+
+  /// Chooses a page in the menu at the bottom.
+  Future<void> open(String page) async {
+    await tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(page)));
+    await pump(const Duration(milliseconds: 600));
   }
 
   /// The person goes to another app, or comes back.
@@ -228,8 +235,9 @@ extension Going on WidgetTester {
 
 /// Ends the model together with its app: a test may leave no timer behind.
 class _Owner extends StatefulWidget {
-  const _Owner(this.model);
+  const _Owner(this.model, this.language);
   final HoldlineModel model;
+  final AppLanguage language;
 
   @override
   State<_Owner> createState() => _OwnerState();
@@ -243,5 +251,5 @@ class _OwnerState extends State<_Owner> {
   }
 
   @override
-  Widget build(BuildContext context) => HoldlineApp(widget.model);
+  Widget build(BuildContext context) => HoldlineApp(widget.model, widget.language);
 }

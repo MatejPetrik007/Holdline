@@ -28,6 +28,7 @@ void main() {
   testWidgets('search, connect, language, question', (tester) async {
     final (radio, _) = await connected(tester);
     expect(find.text(cs.bannerDemo), findsNothing); // the unit is real as far as the app knows
+    await tester.open(cs.tabUnit);
     expect(find.text('51a7de30'), findsNothing);
     expect(find.text('de300001'), findsOneWidget);
 
@@ -35,6 +36,7 @@ void main() {
     await tester.until(find.textContaining('Example: Tap water'));
     expect(radio.flash.language, 'en');
 
+    await tester.open(cs.tabAsk);
     await tester.choose(cs.topic2);
     expect(find.text(cs.topic2Text), findsOneWidget);
     await tester.choose(cs.askSend);
@@ -45,57 +47,95 @@ void main() {
     await tester.choose(cs.askSend);
     await tester.until(find.text(cs.askWait(10)));
 
+    await tester.open(cs.tabUnit);
     await tester.choose(cs.disconnect);
     await tester.until(find.text(cs.connectSearch));
     expect(radio.unit, isNull);
   });
 
+  testWidgets('without a unit, the pages that need one lead to the search', (tester) async {
+    final radio = FakeRadio();
+    await tester.start();
+    await tester.open(cs.tabUnit);
+    expect(find.text(cs.noUnit), findsOneWidget);
+    await tester.open(cs.tabAsk);
+    expect(find.text(cs.ask112), findsOneWidget);
+    await tester.choose(cs.connectSearch);
+    await tester.until(find.text('Meshtastic_a1b2'));
+    // A look at another page does not stop the search, and coming back does not start a second one.
+    await tester.open(cs.tabUnit);
+    expect(radio.scanning, isTrue);
+    await tester.choose(cs.connectSearch);
+    await tester.choose('Meshtastic_a1b2');
+    await tester.until(find.textContaining('Ukázka: Voda'));
+    expect(radio.connections, 1);
+  });
+
   testWidgets('a confirmation and a question reach the crisis centre', (tester) async {
     await connected(tester);
+    await tester.open(cs.tabUnit);
     await tester.until(find.textContaining(cs.reportReceived));
+    await tester.open(cs.alertTitle);
     await tester.choose(cs.alertConfirm);
     await tester.until(find.text(cs.alertConfirmed));
     expect(find.text(cs.alertConfirm), findsNothing);
     await tester.until(find.text(cs.alertKnown), within: const Duration(minutes: 1));
 
+    await tester.open(cs.tabAsk);
     await tester.choose(cs.topic5);
     await tester.choose(cs.askSend);
     await tester.until(find.text(cs.askAccepted));
     await tester.until(find.text(cs.askArrived), within: const Duration(seconds: 12));
   });
 
-  testWidgets('an update: progress on top, restart, version confirmed', (tester) async {
-    final asked = <Object?>[];
+  testWidgets('an update: progress on every page, restart, version confirmed', (tester) async {
+    final screenOn = <Object?>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('cz.holdline.app/phone'), (call) async {
-      asked.add((call.method, call.arguments));
+      if (call.method == 'keepScreenOn') screenOn.add(call.arguments);
       return null;
     });
     final (radio, model) = await connected(tester);
+    await tester.choose(cs.alertConfirm); // an alert that waits for this comes before an update
+    await tester.open(cs.tabUnit);
     await tester.until(find.text(cs.updateStart('1.1.0')));
-    // It waits below the alert and the question, and comes up when it starts.
-    expect(tester.getTopLeft(find.text(cs.updateTitle)).dy, greaterThan(tester.getTopLeft(find.text(cs.askTitle)).dy));
     await tester.choose(cs.updateStart('1.1.0'));
-    await tester.until(find.textContaining('Posílám do jednotky').hitTestable());
-    expect(tester.getRect(find.text(cs.updateTitle)).bottom, lessThan(tester.getTopLeft(find.textContaining('Ukázka: Voda')).dy));
+    final progress = find.textContaining('Posílám do jednotky').hitTestable();
+    await tester.until(progress);
     expect(tester.widget<TextButton>(find.widgetWithText(TextButton, cs.disconnect)).onPressed, isNull);
-    // Back does not end it either.
+    // Back does not end it, neither from this page nor from the first one.
     await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.textContaining('Ukázka: Voda'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
     expect(model.value.update.busy, isTrue);
+    // The other pages show how far it is, and lead back.
+    for (final page in [cs.tabAsk, cs.tabSettings, cs.alertTitle]) {
+      await tester.open(page);
+      expect(progress, findsOneWidget, reason: page);
+    }
 
     await tester.until(find.text(cs.updateRestarting), within: const Duration(minutes: 2));
-    await tester.until(find.text(cs.updateDone('1.1.0')).hitTestable(), within: const Duration(minutes: 1));
+    await tester.until(find.text(cs.updateDone('1.1.0')), within: const Duration(minutes: 1));
     expect(radio.connections, 2);
     // The phone's screen stayed on the whole time, and no longer.
-    expect(asked, [('keepScreenOn', true), ('keepScreenOn', false)]);
+    expect(screenOn, [true, false]);
     expect(radio.flash.version, const Version(1, 1, 0));
+    await tester.choose(cs.updateDone('1.1.0'));
     expect(find.text('1.1.0'), findsOneWidget); // in the details
+    // Seen once is enough.
+    await tester.open(cs.alertTitle);
+    expect(find.text(cs.updateDone('1.1.0')), findsNothing);
     // The new connection works: the alert is asked for again.
+    await tester.open(cs.tabUnit);
     await tester.choose('Polski');
+    await tester.open(cs.alertTitle);
     await tester.until(find.textContaining('Przykład: Woda'));
   });
 
   testWidgets('an update starts over once after a lost answer, and then lets the person decide', (tester) async {
     final (radio, _) = await connected(tester);
+    await tester.open(cs.tabUnit);
     await tester.until(find.text(cs.updateStart('1.1.0')));
     await tester.choose(cs.updateStart('1.1.0'));
     final halfWay = find.textContaining(RegExp(r'jednotky, [45]\d'));
@@ -112,6 +152,7 @@ void main() {
 
   testWidgets('a unit that does not come back after its update', (tester) async {
     final (radio, _) = await connected(tester);
+    await tester.open(cs.tabUnit);
     await tester.until(find.text(cs.updateStart('1.1.0')));
     await tester.choose(cs.updateStart('1.1.0'));
     await tester.until(find.text(cs.updateRestarting), within: const Duration(minutes: 1));
@@ -121,7 +162,9 @@ void main() {
 
   testWidgets('a connection that breaks', (tester) async {
     final (radio, _) = await connected(tester);
+    await tester.open(cs.tabUnit);
     radio.unit!.close();
+    // The first page says so, wherever the person is.
     await tester.until(find.text(cs.errorLost));
     expect(find.text(cs.connectSearch), findsOneWidget);
   });
@@ -129,6 +172,7 @@ void main() {
   testWidgets('a connection that breaks while the update is still being downloaded', (tester) async {
     final store = SlowStore();
     final (radio, _) = await connected(tester, store: store);
+    await tester.open(cs.tabUnit);
     await tester.until(find.text(cs.updateStart('1.1.0')));
     await tester.choose(cs.updateStart('1.1.0'));
     await tester.until(find.text(cs.updateDownloading));
