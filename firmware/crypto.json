@@ -1,12 +1,13 @@
 {
-  "about": "The cryptography Holdline relies on. The security watch (tools/security) compares it every day with what NIST, NSA, CISA and NUKIB say. Change it together with the protocol. One use may have several components: it holds as long as one of them does. record, value and use name the entry in NIST's catalogue, https://csrc.nist.gov/projects/crypto-transitions/timelines. A component without a record is not in that catalogue and is only judged from the news.",
+  "about": "The cryptography Holdline relies on. The security watch (tools/security) compares it every day with what NIST, NSA, CISA and NUKIB say. Change it together with the protocol. One use may have several components: it holds as long as one of them does. record, value and use name the entry in NIST's catalogue, https://csrc.nist.gov/projects/crypto-transitions/timelines. A component without a record is not in that catalogue and is only judged from the news. target says what the owner wants to move to.",
   "uses": [
     {
       "id": "alert-signature",
       "name": "Signature of alerts, FAQ entries and cancellations",
       "components": [{ "name": "Ed25519", "record": "EdDSA", "value": "edwards25519", "use": "sign" }],
       "where": ["firmware/household/core/hl_trust.cpp", "tools/hl/codec.mjs", "tools/hl-vectors.mjs", "firmware/protocol/README.md", "firmware/protocol/holdline.proto", "firmware/SPEC.md"],
-      "note": "The only proof that an alert is real. ML-DSA-65 was left out because its 3309 bytes take about 15 radio packets (SPEC 7.2). KeyEntry.alg is there for a successor."
+      "note": "The only proof that an alert is real. ML-DSA-65 was left out because its 3309 bytes take about 15 radio packets (SPEC 7.2). KeyEntry.alg is there for a successor.",
+      "target": "Ed25519 and ML-DSA-65 side by side; a unit accepts a message only if both verify. Decided on 1 January 2027: for hybrids NUKIB lists ML-DSA-65 and ML-DSA-87, not ML-DSA-44 (Minimalni pozadavky na kryptograficke algoritmy 4.1, chapter 4 e), and the unit verifies ML-DSA-65 already. A typical alert grows from 2 to about 17 packets, so raise the limit of 8 parts for ALERT, FAQ and CANCEL, raise the limit of 24 parts for KEYS (the public keys have 1952 bytes each), and let repeated broadcasts fill in missing parts."
     },
     {
       "id": "root-signature",
