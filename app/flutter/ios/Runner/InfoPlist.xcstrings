@@ -21,6 +21,12 @@
             "state": "translated",
             "value": "The app connects to your Holdline unit over Bluetooth."
           }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikácia sa cez Bluetooth spája s vašou jednotkou Holdline."
+          }
         }
       }
     }

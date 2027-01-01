@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Texts of the app, from strings.json: { key: [Czech, Polish, English] }, `{0}` = first argument.
+// Texts of the app, from strings.json: { key: [Czech, Polish, English, Slovak] }, `{0}` = first argument.
 // SPDX-License-Identifier: GPL-3.0-only
 //
 //   node app/strings/generate.mjs            writes the files in app/flutter
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');
 const strings = JSON.parse(readFileSync(join(app, 'strings', 'strings.json'), 'utf8'));
-const langs = ['cs', 'pl', 'en'];
+const langs = ['cs', 'pl', 'en', 'sk'];
 const args = (s) => [...s.matchAll(/\{(\d)\}/g)].map((m) => m[1]).sort().join();
 for (const [key, texts] of Object.entries(strings)) {
   if (texts.length !== langs.length || texts.some((t) => !t.trim())) throw new Error(`${key}: a language is missing`);
@@ -46,11 +46,12 @@ final class Strings {
   final String language;
 
   /// The first one is for phones in any other language.
-  static const languages = ['en', 'cs', 'pl'];
+  static const languages = ['en', 'cs', 'sk', 'pl'];
 
-  String _in(String cs, String pl, String en) => switch (language) {
+  String _in(String cs, String pl, String en, String sk) => switch (language) {
     'cs' => cs,
     'pl' => pl,
+    'sk' => sk,
     _ => en,
   };
 

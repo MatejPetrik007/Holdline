@@ -158,6 +158,7 @@
 				en,
 				Base,
 				cs,
+				sk,
 				pl,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;

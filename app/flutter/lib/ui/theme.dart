@@ -81,11 +81,35 @@ class AlertColors extends ThemeExtension<AlertColors> {
   AlertColors lerp(AlertColors? other, double t) => other == null || t < 0.5 ? this : other;
 }
 
-ThemeData holdlineTheme(Brightness brightness) => ThemeData(
-  colorScheme: brightness == Brightness.dark ? _dark : _light,
-  extensions: [brightness == Brightness.dark ? AlertColors.dark : AlertColors.light],
-  textTheme: defaultTargetPlatform == TargetPlatform.iOS ? _iphone : _android,
-);
+ThemeData holdlineTheme(Brightness brightness) {
+  final colors = brightness == Brightness.dark ? _dark : _light;
+  return ThemeData(
+    colorScheme: colors,
+    extensions: [brightness == Brightness.dark ? AlertColors.dark : AlertColors.light],
+    textTheme: defaultTargetPlatform == TargetPlatform.iOS ? _iphone : _android,
+    navigationBarTheme: _menu(colors),
+  );
+}
+
+/// Flat, and low enough for a small phone. The chosen page has a filled icon, bold letters and the colour of Holdline.
+NavigationBarThemeData _menu(ColorScheme colors) {
+  Color color(Set<WidgetState> states) => states.contains(WidgetState.selected) ? colors.primary : colors.onSurfaceVariant;
+  return NavigationBarThemeData(
+    height: 64,
+    backgroundColor: colors.surfaceContainerLow,
+    indicatorColor: const Color(0x00000000),
+    iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(size: 26, color: color(states))),
+    labelPadding: EdgeInsets.zero,
+    labelTextStyle: WidgetStateProperty.resolveWith(
+      (states) => TextStyle(
+        fontSize: 12,
+        fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+        letterSpacing: 0,
+        color: color(states),
+      ),
+    ),
+  );
+}
 
 const _android = TextTheme(
   headlineLarge: TextStyle(fontWeight: FontWeight.w600, letterSpacing: -0.64),

@@ -49,11 +49,21 @@ tap() {
 adb uninstall cz.holdline.app > /dev/null 2>&1 || true # one with another key would be in the way
 adb install "$RELEASE_APK"
 adb logcat -c
-adb shell am start -W -n cz.holdline.app/.MainActivity
+start="adb shell am start -W -n cz.holdline.app/.MainActivity"
+$start
 tap "Try it without a unit"
 find_text "No real unit is connected"
-tap "Disconnect"
+tap "Tab 4 of 4" # Settings
+tap "Slovenčina"
+find_text "Jazyk aplikácie"
+adb shell am force-stop cz.holdline.app
+$start
+find_text "Vyskúšať bez jednotky" # the language is still there
+tap "Slovenčina" # the button on the first page
+tap "English"
+find_text "App language"
+tap "Tab 1 of 4"
 tap "Find the unit"
 find_text "nearby devices" # Android asks for the permission: the Bluetooth plugin has survived the shrinking
 if adb logcat -d | grep -A 20 -F "FATAL EXCEPTION"; then exit 1; fi
-echo "the release build starts, shows the demo unit and asks for Bluetooth"
+echo "the release build starts, shows the demo unit, keeps its language and asks for Bluetooth"

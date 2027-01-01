@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holdline/bluetooth.dart';
+import 'package:holdline/language.dart';
 import 'package:holdline/model.dart';
 import 'package:holdline/strings.g.dart';
 import 'package:holdline/ui/common.dart';
@@ -53,6 +55,19 @@ void main() {
     'failed': UiState(link: Connected(unit()), alert: const NoAlert(), update: UpdateFailed((t) => t.errorSignature, release('1.3.0'))),
   };
 
+  /// Shows every state on every page of the menu.
+  Future<void> everywhere(WidgetTester tester, HoldlineModel model, Strings t, Future<void> Function(String name) look) async {
+    for (final MapEntry(key: name, value: state) in states.entries) {
+      model.value = state;
+      await tester.pump();
+      for (final page in [t.alertTitle, t.tabAsk, t.tabUnit, t.tabSettings]) {
+        await tester.open(page);
+        await tester.pump(const Duration(seconds: 1));
+        await look('$name, $page');
+      }
+    }
+  }
+
   for (final brightness in Brightness.values) {
     testWidgets('every screen is readable and easy to hit, ${brightness.name}', (tester) async {
       final semantics = tester.ensureSemantics();
@@ -63,21 +78,18 @@ void main() {
       addTearDown(tester.view.reset);
       final model = await tester.start();
       final problems = <String>[];
-      for (final MapEntry(key: name, value: state) in states.entries) {
-        model.value = state;
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
+      await everywhere(tester, model, cs, (name) async {
         for (final guideline in [
           androidTapTargetGuideline,
           iOSTapTargetGuideline,
           labeledTapTargetGuideline,
           // While an update runs, the language is switched off, and what is switched off may be pale.
-          if (!state.update.busy) textContrastGuideline,
+          if (!model.value.update.busy) textContrastGuideline,
         ]) {
           final result = await guideline.evaluate(tester);
           if (!result.passed) problems.add('$name: ${result.reason}');
         }
-      }
+      });
       expect(problems, isEmpty);
       semantics.dispose();
     });
@@ -92,12 +104,8 @@ void main() {
       addTearDown(tester.view.reset);
       final model = await tester.start();
       tester.platformDispatcher.localesTestValue = [Locale(language)];
-      for (final MapEntry(key: name, value: state) in states.entries) {
-        model.value = state;
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-        expect(tester.takeException(), isNull, reason: name);
-      }
+      await tester.pump();
+      await everywhere(tester, model, Strings(language), (name) async => expect(tester.takeException(), isNull, reason: name));
     });
   }
 
@@ -123,6 +131,8 @@ void main() {
       expect([AlertColors.light.danger, AlertColors.light.warning, colors.errorContainer], isNot(contains(banner.color)));
     }
     // A unit that is not activated sends no questions, so the app does not offer any.
+    await tester.open(cs.tabAsk);
+    expect(find.text(cs.ask112), findsOneWidget);
     expect(find.text(cs.askSend), findsNothing);
   });
 
@@ -152,6 +162,7 @@ void main() {
     final model = await tester.start();
     model.value = UiState(link: Connected(unit()), alert: const NoAlert());
     await tester.pump();
+    await tester.open(cs.tabUnit);
     expect(find.text(cs.reportTitle), findsNothing); // the unit has not told yet
     final last = DateTime(2026, 12, 25, 18, 5), next = DateTime(2026, 12, 26, 9, 30);
     for (final (report, text) in [
@@ -173,8 +184,15 @@ void main() {
     final model = await tester.start();
     model.value = UiState(link: Connected(unit()), alert: AlertShown(alert()), update: const Sending(37));
     await tester.pump();
-    for (final text in [cs.disconnect, cs.alertConfirm, 'Polski', cs.askSend]) {
-      expect(tester.getSemantics(find.text(text)), isSemantics(hasEnabledState: true, isEnabled: false), reason: text);
+    for (final (page, texts) in [
+      (cs.alertTitle, [cs.alertConfirm]),
+      (cs.tabAsk, [cs.askSend]),
+      (cs.tabUnit, [cs.disconnect, 'Polski']),
+    ]) {
+      await tester.open(page);
+      for (final text in texts) {
+        expect(tester.getSemantics(find.text(text)), isSemantics(hasEnabledState: true, isEnabled: false), reason: text);
+      }
     }
     semantics.dispose();
   });
@@ -183,6 +201,7 @@ void main() {
     final model = await tester.start();
     model.value = UiState(link: Connected(unit()), alert: const NoAlert());
     await tester.pump();
+    await tester.open(cs.tabAsk);
     bool canSend() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, cs.askSend)).onPressed != null;
     expect(canSend(), isFalse);
     await tester.enterText(find.byType(TextField), 'ř' * 100);
@@ -203,10 +222,116 @@ void main() {
     expect(find.text(cs.topic4Text), findsNothing);
   });
 
-  testWidgets('a phone in another language gets English', (tester) async {
+  testWidgets('a half-written question survives a look at another page', (tester) async {
+    final model = await tester.start();
+    model.value = UiState(link: Connected(unit()), alert: const NoAlert());
+    await tester.pump();
+    await tester.open(cs.tabAsk);
+    await tester.enterText(find.byType(TextField), 'Kde je lékař?');
+    await tester.open(cs.alertTitle);
+    expect(tester.testTextInput.isVisible, isFalse); // the keyboard is gone
+    await tester.open(cs.tabAsk);
+    expect(find.text('Kde je lékař?'), findsOneWidget);
+  });
+
+  testWidgets('a relay sends no questions', (tester) async {
+    final model = await tester.start();
+    model.value = UiState(link: Connected(unit(router: true)), alert: const NoAlert());
+    await tester.pump();
+    await tester.open(cs.tabAsk);
+    expect(find.text(cs.askRelay), findsOneWidget);
+    expect(find.text(cs.askSend), findsNothing);
+  });
+
+  testWidgets('an alert is not missed on the other pages', (tester) async {
+    final model = await tester.start();
+    final strip = find.text('${cs.alertDanger}: ${alert().text}');
+    Future<void> shows(UnitAlert alert, Matcher matcher) async {
+      model.value = UiState(link: Connected(unit()), alert: AlertShown(alert));
+      await tester.pump();
+      for (final page in [cs.tabAsk, cs.tabUnit, cs.tabSettings]) {
+        await tester.open(page);
+        expect(strip, matcher, reason: page);
+      }
+    }
+
+    await shows(alert(expired: true), findsNothing);
+    await shows(alert(confirmed: true), findsNothing);
+    await shows(alert(), findsOneWidget);
+    await tester.tap(strip);
+    await tester.pump();
+    expect(find.text(alert().text), findsOneWidget);
+    expect(find.text(cs.alertConfirm), findsOneWidget);
+    expect(strip, findsNothing);
+  });
+
+  testWidgets('back leads to the first page before it leads away', (tester) async {
+    final model = await tester.start();
+    model.value = UiState(link: Connected(unit()), alert: const NoAlert());
+    await tester.pump();
+    await tester.open(cs.tabSettings);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text(cs.alertNone), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text(cs.connectSearch), findsOneWidget);
+  });
+
+  testWidgets('a phone in another language gets English, a Slovak one Slovak', (tester) async {
     await tester.start();
+    for (final (locale, title) in const [(Locale('de'), 'Your unit'), (Locale('sk', 'SK'), 'Vaša jednotka')]) {
+      tester.platformDispatcher.localesTestValue = [locale];
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+    }
+  });
+
+  testWidgets('the person chooses the language of the app, and the phone keeps it', (tester) async {
+    String? kept;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('cz.holdline.app/phone'), (call) async {
+      if (call.method == 'setLanguage') kept = call.arguments as String?;
+      return switch (call.method) {
+        'language' => kept,
+        'version' => '1.2.3',
+        _ => null,
+      };
+    });
+    final language = AppLanguage();
+    await language.load();
+    final model = await tester.start(language: language);
     tester.platformDispatcher.localesTestValue = const [Locale('de')];
     await tester.pumpAndSettle();
-    expect(find.text('Your unit'), findsOneWidget);
+    // From the first page, for somebody who does not understand it. Each language has its own name.
+    await tester.choose('English');
+    expect(find.text('1.2.3'), findsOneWidget);
+    await tester.choose('Slovenčina');
+    await tester.pump();
+    expect((kept, find.text('Jazyk aplikácie').evaluate().length), ('sk', 1));
+    await tester.open('Výstraha');
+    expect(find.text('Vaša jednotka'), findsOneWidget);
+
+    // The unit has its own language, and the app does not touch it.
+    model.value = UiState(
+      link: Connected(unit(language: 'pl')),
+      alert: const NoAlert(),
+    );
+    await tester.pump();
+    await tester.open('Jednotka');
+    expect(tester.widget<SegmentedButton<String>>(find.byType(SegmentedButton<String>)).selected, {'pl'});
+
+    // The next start, and a change in the phone's settings while the app is in the background.
+    final again = AppLanguage();
+    await again.load();
+    expect(again.value, 'sk');
+    kept = 'pl';
+    tester.leave();
+    tester.comeBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Język urządzenia'), findsOneWidget);
+    await tester.open('Ustawienia');
+    await tester.choose('Taki jak w telefonie');
+    await tester.pump();
+    expect((kept, find.text('App language').evaluate().length), (null, 1));
   });
 }

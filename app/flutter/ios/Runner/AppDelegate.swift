@@ -17,6 +17,19 @@ import UIKit
       case "openSettings":
         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         result(nil)
+      // iOS keeps the app's own language under this name, and its settings change the same value.
+      case "language":
+        let own = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"] as? [String]
+        result(own?.first.map { String($0.prefix(2)) })
+      case "setLanguage":
+        if let code = call.arguments as? String {
+          UserDefaults.standard.set([code], forKey: "AppleLanguages")
+        } else {
+          UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+        }
+        result(nil)
+      case "version":
+        result(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String)
       default:
         result(FlutterMethodNotImplemented)
       }
