@@ -73,10 +73,10 @@ export default {
       hash: 'SHA-256 firmware\'u zgadza się z manifestem', sig: 'Podpis', sigOk: 'ważny dla klucza wydawcy', sigBad: 'NIEWAŻNY lub brak',
       fp: 'Odcisk klucza wydawcy', meta: 'Wydanie', error: 'Nie można zweryfikować',
       pass: 'PASS · autentyczne wydanie', fail: 'FAIL · nie wgrywaj', test: 'TEST · autentyczne, ale nie wdrażaj',
-      testNote: 'Ten plik naprawdę opublikował ten projekt, ale to tylko kompilacja testowa lub demonstracyjna. Testowy firmware ufa kluczowi deweloperskiemu, który jest publiczny, więc fałszywe ostrzeżenie dla niego może podpisać każdy. Nie wgrywaj go na węzeł dla gospodarstwa domowego.',
+      testNote: 'Ten plik naprawdę opublikował ten projekt, ale to tylko kompilacja testowa. Testowy firmware ufa kluczowi deweloperskiemu, który jest publiczny, więc fałszywe ostrzeżenie dla niego może podpisać każdy. Nie wgrywaj go na węzeł dla gospodarstwa domowego.',
       compare: 'Porównaj powyższe odciski kluczy z odciskami opublikowanymi gdzie indziej, w README na GitHubie lub na wydrukowanej karcie. Jeśli się różnią, nie ufaj wynikowi PASS.',
     },
-    releases: { testOnly: '<b>Na razie tylko wydania testowe i demonstracyjne.</b> Nie były sprawdzone na sprzęcie i nie są przeznaczone do wdrożenia.', board: 'Płytka', commit: 'Commit upstream', built: 'Zbudowano', algs: 'Algorytmy podpisu', file: 'Plik', size: 'Rozmiar', verify: 'Zweryfikuj to wydanie', none: 'Brak wydań.' },
+    releases: { testOnly: '<b>Na razie tylko wydania testowe.</b> Nie były sprawdzone na sprzęcie i nie są przeznaczone do wdrożenia.', board: 'Płytka', commit: 'Commit upstream', built: 'Zbudowano', algs: 'Algorytmy podpisu', file: 'Plik', size: 'Rozmiar', verify: 'Zweryfikuj to wydanie', none: 'Brak wydań.' },
     ask: { place: { cz: ['Kraj (region)', 'Okres (powiat)', 'Obec (gmina)'], pl: ['Województwo', 'Powiat', 'Gmina'], pick: 'Wybierz…', failed: 'Nie udało się wczytać listy gmin. Odśwież stronę albo wybierz pytanie ogólne.' }, tooShort: 'Napisz proszę trochę więcej, co najmniej 10 znaków.', opened: 'W nowej karcie otworzył się formularz na GitHubie. Wyślij go tam. Po zatwierdzeniu pytanie zostanie przetłumaczone i pojawi się w kanale poniżej.' },
     channel: { answered: 'odpowiedziano', pending: 'czeka na odpowiedź', authority: 'Odpowiedź', translatedFrom: 'przetłumaczono z', empty: 'Nie ma jeszcze żadnych pytań.' },
     footer: DISCLAIMER + '<p><a href="#/crisis">72 godziny i blackout: co robić przy braku prądu</a></p>' + `<p class="stamp">Strona nie używa cookies, nikogo nie śledzi i nie pobiera niczego od stron trzecich. Firmware weryfikuje bezpośrednio w twojej przeglądarce. <a href="{{REPO}}">Kod źródłowy jest na GitHubie</a>, sprzęt ma licencję CERN-OHL-S-2.0, a firmware GPL-3.0.</p>`,
@@ -317,7 +317,7 @@ export default {
   <label class="drop" data-kind="manifest"><b>manifest.json</b><span class="small">zawiera hash pliku</span><span class="fname">upuść plik lub kliknij</span><input type="file" accept=".json,application/json"></label>
   <label class="drop" data-kind="sig"><b>manifest.sig</b><span class="small">{ "ML-DSA-65": "…", "Ed25519": "…" }</span><span class="fname">upuść plik lub kliknij</span><input type="file"></label>
 </div>
-<div class="cta" style="margin-top:0"><button class="btn" id="v-demo" type="button">Wypróbuj na wydaniu demo</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">czekam na pliki: 0/3</span></div>
+<div class="cta" style="margin-top:0"><button class="btn" id="v-try" type="button">Wypróbuj na najnowszym wydaniu</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">czekam na pliki: 0/3</span></div>
 <div id="v-result" aria-live="polite"></div>
 
 <h2 id="flash">Pierwsze wgranie kablem</h2>

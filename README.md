@@ -56,7 +56,7 @@ Ed25519    68ee6a866ac118bec01c312a440611961c9ecaac1f73a77dbd3add9d9dba2c4e
 | `site/channel.json` | Questions and answers in the channel, written by a workflow |
 | `site/theme.js` | Applies the chosen light or dark theme before anything is painted |
 | `site/data/` | Municipalities for the question form. `cz.json` has 6254 Czech ones, with districts and regions as of 1 January 2021 and counts checked against the Czech Statistical Office list of 1 January 2026. `pl.json` has 2479 Polish ones from TERYT TERC as of 1 January 2026 |
-| `site/releases.json`, `site/releases/` | Signed test builds from CI and a demo release, see [Signed releases](#signed-releases) |
+| `site/releases.json`, `site/releases/` | Signed test builds from CI, see [Signed releases](#signed-releases) |
 | `site/demo.js` | Blackout simulation: the cell network and Meshtastic managed flooding |
 | `site/lab.js` | Calculators at the bottom of the Solar page: airtime, LoRa chirps, solar power |
 | `site/extras.js` | Animated E-Ink screen and background on the home page, search (⌘K), heading links |
@@ -88,13 +88,12 @@ The Form page is a placeholder, and nobody collects registrations yet. Whoever d
 
 ## Signed releases
 
-Signed releases are listed in [`site/releases.json`](site/releases.json) and on the [Firmware page](https://holdline.cz/en/firmware). Each directory holds `manifest.json`, `manifest.sig` and the images they sign: `firmware.bin` is the application, which a signed update carries, and `firmware.factory.bin` (from 0.0.5-dev on) is the complete image for a first flash by cable. To check a release, drop an image, the manifest and its signatures on that page, or press the demo button there to try it out.
+Signed releases are listed in [`site/releases.json`](site/releases.json) and on the [Firmware page](https://holdline.cz/en/firmware). Each directory holds `manifest.json`, `manifest.sig` and the images they sign: `firmware.bin` is the application, which a signed update carries, and `firmware.factory.bin` (from 0.0.5-dev on) is the complete image for a first flash by cable. To check a release, drop an image, the manifest and its signatures on that page, or press the button there to try it with the newest release.
 
 | Directory | What |
 |---|---|
 | [`site/releases/ci-7aa217f/<board>/`](site/releases/ci-7aa217f/) | **Test builds**, version `0.0.3-dev`, from the [Firmware workflow](.github/workflows/firmware.yml) run on commit `7aa217f` (tag `firmware-v0.0.3-dev`), one per board: `diy-s3-eink`, `heltec-vision-master-e213`, `heltec-vision-master-e290`, `heltec-wireless-paper`. `build-info.txt` is the CI's own record (SHA-256 included). They pin the publisher key above and the **development root keys**, and have not run on hardware: not for deployment. A first flash needs the factory image from the CI artifact. |
 | [`site/releases/ci-6a93dcc/<board>/`](site/releases/ci-6a93dcc/) | The previous test builds, version `0.0.2-dev`, from commit `6a93dcc` (tag `firmware-v0.0.2-dev`), for the same boards and with the same limits. |
-| [`site/releases/demo-0.0.1/`](site/releases/demo-0.0.1/) | **Demo**: 4096 random bytes, not firmware. Only for trying the verifier. |
 
 The [Releases page on GitHub](https://github.com/MatejPetrik007/Holdline/releases) is separate. Pushing a tag `v<version>` fills it with the [Flutter version](app/README.md#two-versions) of the phone app and with firmware images for a first flash by cable, see [`release.yml`](.github/workflows/release.yml). Those images come straight from CI and are not signed by the publisher. An entry `firmware-v<version>` there belongs to a signed test build. If it has factory images, they are the files from the Firmware page, and the signatures from there cover them. Until the real root keys exist, every release there is marked as a test build, whatever its version.
 

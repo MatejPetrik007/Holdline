@@ -73,10 +73,10 @@ export default {
       hash: 'SHA-256 of firmware matches manifest', sig: 'Signature', sigOk: 'valid for publisher key', sigBad: 'INVALID or missing',
       fp: 'Publisher key fingerprint', meta: 'Release', error: 'Could not verify',
       pass: 'PASS · authentic release', fail: 'FAIL · do not flash', test: 'TEST · authentic, do not deploy',
-      testNote: 'This project really did publish this file, but it is only a test or demo build. Test firmware trusts the development key, which is public, so anyone can sign a false alert for it. Do not put it on a node for a household.',
+      testNote: 'This project really did publish this file, but it is only a test build. Test firmware trusts the development key, which is public, so anyone can sign a false alert for it. Do not put it on a node for a household.',
       compare: 'Compare the key fingerprints above with the ones published elsewhere, in the GitHub README or on a printed card. If they differ, do not trust a PASS.',
     },
-    releases: { testOnly: '<b>Only test and demo releases so far.</b> They have not been tried on hardware and are not for deployment.', board: 'Board', commit: 'Upstream commit', built: 'Built at', algs: 'Signature algs', file: 'File', size: 'Size', verify: 'Verify this release', none: 'No releases yet.' },
+    releases: { testOnly: '<b>Only test releases so far.</b> They have not been tried on hardware and are not for deployment.', board: 'Board', commit: 'Upstream commit', built: 'Built at', algs: 'Signature algs', file: 'File', size: 'Size', verify: 'Verify this release', none: 'No releases yet.' },
     ask: { place: { cz: ['Region (kraj)', 'District (okres)', 'Municipality (obec)'], pl: ['Voivodeship (województwo)', 'County (powiat)', 'Municipality (gmina)'], pick: 'Choose…', failed: 'The list of municipalities could not be loaded. Reload the page or choose a general question.' }, tooShort: 'Please write a bit more, at least 10 characters.', opened: 'A GitHub form opened in a new tab. Submit it there. Once approved, your question will be translated and appear in the channel below.' },
     channel: { answered: 'answered', pending: 'waiting for answer', authority: 'Answer', translatedFrom: 'translated from', empty: 'No questions yet.' },
     footer: DISCLAIMER + '<p><a href="#/crisis">72 hours without power: what to do in a blackout</a></p>' + `<p class="stamp">This site uses no cookies or tracking and loads nothing from third parties. It verifies firmware in your own browser. The <a href="{{REPO}}">source is on GitHub</a>, with hardware under CERN-OHL-S-2.0 and firmware under GPL-3.0.</p>`,
@@ -317,7 +317,7 @@ export default {
   <label class="drop" data-kind="manifest"><b>manifest.json</b><span class="small">lists the file hash</span><span class="fname">drop file or click</span><input type="file" accept=".json,application/json"></label>
   <label class="drop" data-kind="sig"><b>manifest.sig</b><span class="small">{ "ML-DSA-65": "…", "Ed25519": "…" }</span><span class="fname">drop file or click</span><input type="file"></label>
 </div>
-<div class="cta" style="margin-top:0"><button class="btn" id="v-demo" type="button">Try with the demo release</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">waiting for files: 0/3</span></div>
+<div class="cta" style="margin-top:0"><button class="btn" id="v-try" type="button">Try with the newest release</button><button class="btn" id="v-reset" type="button">Reset</button><span class="small" id="v-status" style="align-self:center">waiting for files: 0/3</span></div>
 <div id="v-result" aria-live="polite"></div>
 
 <h2 id="flash">First flash by cable</h2>

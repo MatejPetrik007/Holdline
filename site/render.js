@@ -1,7 +1,7 @@
 // Turns the content strings into HTML. No DOM access, so both the browser (app.js) and the build (tools/pages.mjs) use it.
-import { CONFIG } from './config.js?v=34';
-import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=34';
-import { ROUTES, HIDDEN, href, localizeLinks } from './routes.js?v=34';
+import { CONFIG } from './config.js?v=35';
+import { PINS, BOM, BOM_ADDONS, BOM_SIGN, COMPUTE } from './pins.js?v=35';
+import { ROUTES, HIDDEN, href, localizeLinks } from './routes.js?v=35';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -39,17 +39,14 @@ const LOCALE = { cs: 'cs-CZ', pl: 'pl-PL', en: 'en-GB' };
 const fmtDate = (iso, l) => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString(LOCALE[l], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC'; };
 export function releasesHtml(list, strings, l) {
   const R = strings.ui.releases;
-  // Development and demo builds are labelled as such; a notice shows while there is nothing else to download.
-  const kind = (r) => (/demo/i.test(r.version) ? 'DEMO' : /dev/i.test(r.version) ? 'TEST' : '');
-  const notice = list.length && list.every(kind) ? `<div class="callout warn"><p>${R.testOnly}</p></div>` : '';
+  // Development builds are labelled as such; a notice shows while there is nothing else to download.
+  const isTest = (r) => /dev/i.test(r.version);
+  const notice = list.length && list.every(isTest) ? `<div class="callout warn"><p>${R.testOnly}</p></div>` : '';
   // One entry for each board. The list starts with the newest release, so that one comes first and the older ones fold
-  // out below it. A demo is no firmware for its board, so it stays an entry of its own.
+  // out below it.
   const boards = new Map();
-  for (const r of list) {
-    const key = kind(r) === 'DEMO' ? r.path : r.board;
-    boards.set(key, [...(boards.get(key) || []), r]);
-  }
-  const pill = (r) => (kind(r) ? `<span class="pill warn">${kind(r)}</span>` : '');
+  for (const r of list) boards.set(r.board, [...(boards.get(r.board) || []), r]);
+  const pill = (r) => (isTest(r) ? '<span class="pill warn">TEST</span>' : '');
   const version = (r) => `<span class="ver">v${esc(r.version)}</span> <span class="when">${R.built} ${esc(fmtDate(r.built_at, l))}</span>`;
   const files = (r) => `${(r.notes?.[l] || r.note) ? `<p class="small">${esc(r.notes?.[l] || r.note)}</p>` : ''}
     <dl class="meta"><dt>${R.board}</dt><dd><code>${esc(r.board)}</code></dd><dt>${R.commit}</dt><dd><code>${esc(r.upstream_commit)}</code></dd><dt>${R.algs}</dt><dd>${esc((r.signature_algs || []).join(' + '))}</dd></dl>

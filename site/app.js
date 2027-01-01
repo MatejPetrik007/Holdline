@@ -1,16 +1,16 @@
-import { CONFIG } from './config.js?v=34';
-import { esc, makeFill, navHtml, releasesHtml } from './render.js?v=34';
-import { META } from './content/meta.js?v=34';
-import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette } from './extras.js?v=34';
-import { ROUTES, LANG_CODES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=34';
+import { CONFIG } from './config.js?v=35';
+import { esc, makeFill, navHtml, releasesHtml } from './render.js?v=35';
+import { META } from './content/meta.js?v=35';
+import { EXTRA, mountEink, mountMesh, anchorize, buildIndex, mountPalette } from './extras.js?v=35';
+import { ROUTES, LANG_CODES, href, parseLocation, parseOldHash, detectLang } from './routes.js?v=35';
 
 // Loaded when they are needed: the texts of a language, the blackout demo, the lab under Solar and the list of releases.
 const PARTS = {
-  en: () => import('./content/en.js?v=34'),
-  cs: () => import('./content/cs.js?v=34'),
-  pl: () => import('./content/pl.js?v=34'),
-  demo: () => import('./demo.js?v=34'),
-  lab: () => import('./lab.js?v=34'),
+  en: () => import('./content/en.js?v=35'),
+  cs: () => import('./content/cs.js?v=35'),
+  pl: () => import('./content/pl.js?v=35'),
+  demo: () => import('./demo.js?v=35'),
+  lab: () => import('./lab.js?v=35'),
   releases: async () => (await fetch('/releases.json', { cache: 'no-cache' })).json(),
 };
 const PART_OF = { demo: 'demo', solar: 'lab', firmware: 'releases' }; // page -> part
@@ -292,11 +292,12 @@ function initVerify() {
     slot.addEventListener('drop', (e) => { e.preventDefault(); slot.classList.remove('over'); take(e.dataTransfer.files[0]); });
   });
   $('#v-reset').addEventListener('click', () => render());
-  $('#v-demo').addEventListener('click', async () => {
+  $('#v-try').addEventListener('click', async () => {
     const names = { bin: 'firmware.bin', manifest: 'manifest.json', sig: 'manifest.sig' };
+    const [newest] = parts.releases;
     try {
       const got = await Promise.all(Object.entries(names).map(async ([kind, name]) => {
-        const r = await fetch('/releases/demo-0.0.1/' + name);
+        const r = await fetch(`/${newest.path}/${name}`);
         if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
         return [kind, new Uint8Array(await r.arrayBuffer())];
       }));
@@ -307,7 +308,7 @@ function initVerify() {
     }
     slots.forEach((slot) => {
       slot.classList.add('has');
-      $('.fname', slot).textContent = `${names[slot.dataset.kind]} (demo)`;
+      $('.fname', slot).textContent = `${names[slot.dataset.kind]} · v${newest.version} · ${newest.board}`;
     });
     update();
   });
@@ -317,7 +318,7 @@ async function runVerify(files, show) {
   const V = T.ui.verify;
   const rows = [];
   let pass = true;
-  let test = false; // a version with a suffix (0.0.0-dev, 0.0.1-demo, 1.0.0-rc1) is never meant for deployment
+  let test = false; // a version with a suffix (0.0.0-dev, 1.0.0-rc1) is never meant for deployment
   const row = (ok, label, detail) => { if (ok !== null && !ok) pass = false; rows.push({ ok, label, detail }); };
   try {
     const manifestText = new TextDecoder().decode(files.manifest);
