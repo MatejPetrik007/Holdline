@@ -208,11 +208,14 @@ async function scanAdvisories(repo, pin, cleared) {
 }
 
 // Bugs that were fixed upstream without an advisory: releases newer than our pin whose notes sound like security.
-async function scanReleases(repo, pin) {
+// `newer` collects the newest one of each project, whatever its notes say.
+async function scanReleases(repo, pin, newer) {
   if (!pin.tagged) return [];
-  const releases = await (await github(`/repos/${repo}/releases?per_page=50`)).json();
+  const releases = (await (await github(`/repos/${repo}/releases?per_page=50`)).json())
+    .filter((r) => !r.draft && compareVersions(r.tag_name, pin.version) === 1);
+  const newest = [...releases].sort((a, b) => a.prerelease - b.prerelease || compareVersions(b.tag_name, a.tag_name))[0];
+  if (newest) newer.push({ repo, ours: pin.version, tag: newest.tag_name, prerelease: Boolean(newest.prerelease), published: newest.published_at, url: newest.html_url });
   return releases.flatMap((r) => {
-    if (r.draft || compareVersions(r.tag_name, pin.version) !== 1) return [];
     const lines = (r.body ?? '').split('\n').filter((l) => SECURITY_WORDS.test(l));
     return lines.length ? [{
       id: `${repo}@${r.tag_name}`, aliases: [], component: pin.component, version: pin.version,
@@ -269,12 +272,13 @@ export async function scan(root, { nvdPause, isKnown = () => false } = {}) {
   const guidance = await scanGuidance(root, { attempt, request, isKnown });
   const osv = await attempt('OSV', () => scanOsv(items));
   const advisories = [];
+  const releases = [];
   for (const pin of pins) {
     advisories.push(...await attempt(`GitHub: ${pin.repo}`, async () => [
-      ...await scanAdvisories(pin.repo, pin, cleared), ...await scanReleases(pin.repo, pin)]));
+      ...await scanAdvisories(pin.repo, pin, cleared), ...await scanReleases(pin.repo, pin, releases)]));
   }
   for (const repo of EMBEDDED_REPOS) advisories.push(...await attempt(`GitHub: ${repo}`, () => scanAdvisories(repo, null, cleared)));
   const nvd = await attempt('NVD', () => scanNvd(nvdPause));
   nvd.sort((a, b) => b.published.localeCompare(a.published));
-  return { items, candidates: dedupe([...guidance, ...osv, ...advisories, ...nvd], cleared), problems };
+  return { items, candidates: dedupe([...guidance, ...osv, ...advisories, ...nvd], cleared), problems, releases };
 }
